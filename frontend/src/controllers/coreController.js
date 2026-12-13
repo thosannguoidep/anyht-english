@@ -104,6 +104,111 @@ window.App = {
       this.bindKeyboardShortcuts();
     }
     this.switchTab("dashboard");
+    this.maybeShowWelcomeAnnouncement();
+  },
+
+  maybeShowWelcomeAnnouncement() {
+    try {
+      if (sessionStorage.getItem("anyht_welcome_update_seen_v1")) return;
+      sessionStorage.setItem("anyht_welcome_update_seen_v1", "1");
+    } catch (e) {}
+    setTimeout(() => this.openWelcomeAnnouncementModal(), 180);
+  },
+
+  openWelcomeAnnouncementModal() {
+    const mount = document.getElementById("appModalContainer");
+    if (!mount) return;
+    const espUnlocked = this.hasEspKeyAccess();
+
+    mount.innerHTML = `
+      <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 view-animate my-auto">
+          <!-- Top Gradient Header -->
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="space-y-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-extrabold">
+                  <i class="fa-solid fa-bullhorn text-[10px]"></i>
+                  <span>THÔNG BÁO CẬP NHẬT MỚI</span>
+                </span>
+                <h3 class="text-lg sm:text-xl font-display font-extrabold text-white leading-snug">
+                  Cập Nhật Trọn Bộ Ôn Thi Cuối Kỳ & Tiếng Anh CNTT
+                </h3>
+              </div>
+              <button
+                type="button"
+                onclick="App.closeAppModal()"
+                class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition shrink-0"
+                title="Đóng"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Update Highlights & Key API Notice -->
+          <div class="p-6 space-y-4">
+            <div class="space-y-2.5 text-xs sm:text-[13px] text-slate-700">
+              <div class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <p class="leading-relaxed">
+                  <strong>Ôn Thi TACN 1 & Unit 1–8 CNTT:</strong> Cập nhật đầy đủ ngân hàng câu hỏi trắc nghiệm, bài nghe, đọc hiểu, nối từ và dịch thuật (tự động đảo câu & đáp án sau mỗi lần ôn).
+                </p>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <p class="leading-relaxed">
+                  <strong>Phòng Thi Thử 70 Câu (60 phút):</strong> Mô phỏng chuẩn đề thi cuối kỳ của trường theo thang điểm <strong>10.00</strong> kèm 10 câu dịch song ngữ.
+                </p>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-check"></i>
+                </span>
+                <p class="leading-relaxed">
+                  <strong>Flashcard Nhớ Lâu 4 Chế Độ:</strong> Bổ sung Lật thẻ 3D SM-2, Phản xạ 4 đáp án, Nghe & Gõ từ và Kho bộ thẻ nạp nhanh.
+                </p>
+              </div>
+            </div>
+
+            <!-- Highlighted Inbox Admin Callout -->
+            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300/80 space-y-1.5">
+              <p class="text-xs sm:text-[13px] font-extrabold text-amber-950 flex items-center gap-2">
+                <i class="fa-solid fa-key text-amber-600"></i>
+                <span>NHẮN TIN (INBOX) ADMIN ĐỂ NHẬN KEY API MỞ KHÓA</span>
+              </p>
+              <p class="text-xs text-amber-900/90 leading-relaxed">
+                Hai mục <strong>Tiếng Anh CNTT</strong> và <strong>Ôn Thi TACN 1</strong> yêu cầu mã Key kích hoạt riêng. Các bạn vui lòng <strong>inbox trực tiếp cho Admin</strong> để lấy Key API nhé! <em>(Mỗi Key chỉ dùng cố định cho 1 tài khoản đăng nhập duy nhất).</em>
+              </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onclick="App.closeAppModal()"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              >
+                Để sau
+              </button>
+              <button
+                type="button"
+                onclick="App.closeAppModal(); App.switchTab('tacn1_final')"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-md transition inline-flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid ${espUnlocked ? "fa-graduation-cap" : "fa-unlock-keyhole"} text-[11px]"></i>
+                <span>${espUnlocked ? "Vào Ôn Thi TACN 1 Ngay" : "Đăng Nhập & Nhập Key Ngay"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
   },
 
   getNextRecommendedRoadmapDay() {
@@ -333,13 +438,13 @@ window.App = {
     this.state.keyGateInput = rawKey;
 
     if (!rawKey) {
-      this.state.keyGateError = "Vui lòng nhập mã Key API bắt đầu bằng 'anyht'.";
+      this.state.keyGateError = "Vui lòng nhập mã Key API do Admin cấp.";
       this.render();
       return;
     }
 
     if (!rawKey.toLowerCase().startsWith("anyht")) {
-      this.state.keyGateError = "Mã Key không đúng định dạng! Key API hợp lệ phải bắt đầu bằng 'anyht'.";
+      this.state.keyGateError = "Mã Key API không chính xác. Vui lòng kiểm tra lại hoặc inbox Admin để nhận Key!";
       window.AudioEngine?.playTone?.("error");
       this.render();
       return;
@@ -399,8 +504,8 @@ window.App = {
     const authUser = this.getAuthenticatedUser();
     const isTacn1 = targetTab === "tacn1_final";
     const featureName = isTacn1
-      ? "Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1"
-      : "Học Phần Tiếng Anh Chuyên Ngành CNTT (8 Unit & Đề Cương)";
+      ? "Ôn Thi Cuối Kỳ — Tiếng Anh Chuyên Ngành 1"
+      : "Tiếng Anh Chuyên Ngành CNTT";
 
     const escHtml = s =>
       String(s || "")
@@ -413,27 +518,27 @@ window.App = {
       <div class="max-w-xl mx-auto py-4 sm:py-6 view-animate">
         <div class="academic-card overflow-hidden border-slate-200 shadow-lg">
           <!-- Header Banner -->
-          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-7 space-y-3 relative overflow-hidden">
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-7 space-y-2.5 relative overflow-hidden">
             <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-indigo-500/15 blur-2xl pointer-events-none"></div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-[11px] font-extrabold">
               <i class="fa-solid fa-lock text-[10px]"></i>
-              <span>Tính Năng Giới Hạn • Yêu Cầu Key API (anyht)</span>
+              <span>Yêu Cầu Key Kích Hoạt</span>
             </div>
             <h1 class="text-lg sm:text-xl font-display font-extrabold leading-snug text-white">
               Mở Khóa ${featureName}
             </h1>
             <p class="text-xs text-slate-300 leading-relaxed">
-              Chỉ cần kích hoạt <strong class="text-white">1 mã Key API</strong> duy nhất (bắt đầu bằng <code class="px-1.5 py-0.5 rounded bg-white/10 text-amber-300 font-mono">anyht</code>), tài khoản của bạn sẽ mở khóa vĩnh viễn cả 2 mục <strong class="text-white">Tiếng Anh CNTT</strong> và <strong class="text-white">Ôn Thi TACN 1</strong>.
+              Kích hoạt 1 lần để mở khóa trọn bộ <strong class="text-white">Tiếng Anh CNTT</strong> và <strong class="text-white">Ôn Thi TACN 1</strong>. Vui lòng <strong class="text-amber-300">inbox trực tiếp cho Admin</strong> để lấy mã Key API.
             </p>
           </div>
 
           <div class="p-6 sm:p-7 space-y-5 bg-white">
-            <!-- BƯỚC 1: BẮT BUỘC ĐĂNG NHẬP -->
+            <!-- BƯỚC 1: ĐĂNG NHẬP -->
             <div class="p-4 rounded-2xl border ${
               authUser
                 ? "bg-emerald-50/60 border-emerald-200"
                 : "bg-amber-50/70 border-amber-200"
-            } space-y-3">
+            } space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold ${authUser ? "text-emerald-800" : "text-amber-900"} flex items-center gap-2">
                   <span class="w-5 h-5 rounded-full ${
@@ -441,7 +546,7 @@ window.App = {
                   } text-[11px] flex items-center justify-center font-mono">
                     ${authUser ? "✓" : "1"}
                   </span>
-                  <span>Bước 1: Đăng nhập tài khoản cá nhân (Bắt buộc)</span>
+                  <span>Bước 1: Đăng nhập tài khoản</span>
                 </span>
                 ${
                   authUser
@@ -462,38 +567,35 @@ window.App = {
               `
                   : `
                 <p class="text-xs text-slate-700 leading-relaxed pl-7">
-                  Mỗi Key API chỉ được gắn cố định với <strong>1 tài khoản duy nhất</strong>. Bạn cần đăng nhập (hoặc tạo tài khoản mới) trước khi nhập mã Key.
+                  Đăng nhập tài khoản để gắn quyền mở khóa cố định cho riêng bạn.
                 </p>
                 <div class="flex flex-wrap gap-2.5 pl-7 pt-0.5">
                   <button
                     type="button"
                     onclick="window.AuthSystem && window.AuthSystem.openModal('login')"
-                    class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-2"
+                    class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-2"
                   >
                     <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-                    <span>Đăng nhập ngay</span>
+                    <span>Đăng nhập</span>
                   </button>
                   <button
                     type="button"
                     onclick="window.AuthSystem && window.AuthSystem.openModal('register')"
-                    class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition"
+                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition"
                   >
-                    Tạo tài khoản mới
+                    Tạo tài khoản
                   </button>
                 </div>
               `
               }
             </div>
 
-            <!-- BƯỚC 2: NHẬP KEY API ANYHT -->
-            <form onsubmit="event.preventDefault(); App.submitActivateEspKey()" class="space-y-3.5 ${!authUser ? "opacity-60" : ""}">
-              <div class="flex items-center justify-between">
-                <label for="espApiKeyInput" class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
-                  <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-mono">2</span>
-                  <span>Bước 2: Nhập mã Key API kích hoạt</span>
-                </label>
-                <span class="text-[11px] font-mono text-slate-400">Định dạng: anyht-...</span>
-              </div>
+            <!-- BƯỚC 2: NHẬP KEY API -->
+            <form onsubmit="event.preventDefault(); App.submitActivateEspKey()" class="space-y-3 ${!authUser ? "opacity-60" : ""}">
+              <label for="espApiKeyInput" class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-mono">2</span>
+                <span>Bước 2: Nhập mã Key API</span>
+              </label>
 
               ${
                 this.state.keyGateError
@@ -516,7 +618,7 @@ window.App = {
                   spellcheck="false"
                   value="${escHtml(this.state.keyGateInput || "")}"
                   oninput="App.onKeyGateInput(this.value)"
-                  placeholder="${authUser ? "Nhập mã Key bắt đầu bằng anyht... (VD: anyht-XXXX-XXXX-XXXX)" : "Vui lòng đăng nhập ở Bước 1 trước khi nhập Key..."}"
+                  placeholder="${authUser ? "Nhập mã Key API do Admin cấp..." : "Đăng nhập tài khoản trước khi nhập Key..."}"
                   class="w-full pl-10 pr-4 py-3.5 rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900 disabled:cursor-not-allowed"
                 />
               </div>
@@ -531,12 +633,12 @@ window.App = {
                 }"
               >
                 <i class="fa-solid ${this.state.keyGateSubmitting ? "fa-spinner fa-spin" : "fa-unlock-keyhole"}"></i>
-                <span>${this.state.keyGateSubmitting ? "Đang xác thực Key API..." : "Kích Hoạt Key & Mở Khóa Ngay"}</span>
+                <span>${this.state.keyGateSubmitting ? "Đang kiểm tra..." : "Kích Hoạt Mở Khóa"}</span>
               </button>
             </form>
 
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span><i class="fa-solid fa-shield-halved text-indigo-500 mr-1"></i>Bảo mật 1:1 — Key đã nạp không thể dùng lại trên tài khoản thứ 2.</span>
+              <span class="font-medium text-slate-600"><i class="fa-regular fa-comment-dots text-indigo-500 mr-1"></i>Chưa có mã? Hãy <strong>inbox Admin</strong> để nhận Key API.</span>
               <button type="button" onclick="App.switchTab('dashboard')" class="font-bold text-slate-700 hover:text-indigo-600 self-start sm:self-auto">
                 ← Về Tổng quan
               </button>
@@ -1021,6 +1123,15 @@ window.App = {
                   <i class="fa-solid fa-microphone-lines text-rose-300"></i>
                   <span>Luyện nói AI 1-1</span>
                 </button>
+
+                <button
+                  type="button"
+                  onclick="App.openWelcomeAnnouncementModal()"
+                  class="px-3.5 py-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 text-amber-200 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
+                >
+                  <i class="fa-solid fa-bullhorn text-amber-300"></i>
+                  <span>Thông báo mới</span>
+                </button>
               </div>
             </div>
 
@@ -1116,7 +1227,7 @@ window.App = {
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full ${espUnlocked ? "bg-emerald-100 text-emerald-800 border-emerald-200" : "bg-slate-900 text-amber-300 border-slate-800"} border text-[11px] font-extrabold">
-                  ${espUnlocked ? "✓ Đã mở khóa Key API" : "🔒 Yêu cầu Đăng nhập & Key API (anyht)"}
+                  ${espUnlocked ? "✓ Đã mở khóa Key API" : "🔒 Inbox Admin nhận Key mở khóa"}
                 </span>
                 <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
                   Gộp đủ 100% câu hỏi • Xáo trộn tự động

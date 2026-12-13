@@ -147,13 +147,13 @@ function activateKeyForUser(rawKeyInput, user) {
 
   const trimmed = String(rawKeyInput || "").trim();
   if (!trimmed) {
-    const err = new Error("Vui lòng nhập mã Key API được cấp.");
+    const err = new Error("Vui lòng nhập mã Key API do Admin cấp.");
     err.statusCode = 400;
     throw err;
   }
 
   if (!trimmed.toLowerCase().startsWith("anyht")) {
-    const err = new Error("Key API không hợp lệ! Mã Key hợp lệ phải bắt đầu bằng 'anyht'.");
+    const err = new Error("Mã Key API không chính xác. Vui lòng kiểm tra lại hoặc inbox Admin để nhận Key!");
     err.statusCode = 400;
     throw err;
   }
@@ -164,7 +164,7 @@ function activateKeyForUser(rawKeyInput, user) {
   });
 
   if (!target) {
-    const err = new Error("Key API không tồn tại hoặc nhập chưa chính xác. Vui lòng kiểm tra lại!");
+    const err = new Error("Mã Key API không chính xác. Vui lòng kiểm tra lại hoặc inbox Admin để nhận Key!");
     err.statusCode = 404;
     throw err;
   }

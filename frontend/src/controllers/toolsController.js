@@ -579,7 +579,7 @@ Object.assign(window.App, {
     const isEspTarget = targetKey === "ALL_ESP" || String(targetKey).startsWith("unit");
     if (isEspTarget && (!this.hasEspKeyAccess || !this.hasEspKeyAccess())) {
       this.toast(
-        "Bộ từ vựng <strong>Tiếng Anh CNTT</strong> đang khóa! Vui lòng đăng nhập và nạp Key API (<strong>anyht-...</strong>) để mở khóa.",
+        "Bộ từ vựng <strong>Tiếng Anh CNTT</strong> đang khóa! Vui lòng đăng nhập và nhập Key API từ Admin để mở khóa.",
         "info"
       );
       this.switchTab("it_esp");

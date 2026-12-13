@@ -351,7 +351,7 @@
                 (this.currentUser.espUnlocked
                   ? '<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-700 flex items-center gap-2">' +
                       '<i class="fa-solid fa-key text-emerald-600 w-4 text-center"></i>' +
-                      '<span class="truncate">Đã mở khóa CNTT (' + esc(this.currentUser.activatedKey || "anyht") + ')</span>' +
+                      '<span class="truncate">Đã mở khóa CNTT & TACN 1</span>' +
                     "</div>"
                   : '<button type="button" id="hdr-activate-key-btn" class="w-full text-left px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 flex items-center justify-between transition">' +
                       '<span class="flex items-center gap-2.5"><i class="fa-solid fa-key text-amber-600 w-4 text-center"></i> Nạp Key mở khóa CNTT</span>' +
