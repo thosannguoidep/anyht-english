@@ -1,0 +1,386 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnyhtEnglish — Nền Tảng Học Tiếng Anh & CNTT Thông Minh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              200: '#C7D2FE',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="./assets/css/style.css" />
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-600 selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+      <!-- Mobile Drawer Toggle -->
+      <button
+        type="button"
+        onclick="App.toggleMobileSidebar()"
+        class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shrink-0"
+        aria-label="Mở danh mục điều hướng"
+      >
+        <i class="fa-solid fa-bars text-sm"></i>
+      </button>
+
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer shrink-0 group" onclick="App.switchTab('dashboard')">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-display font-extrabold text-sm sm:text-base shadow-sm shadow-indigo-600/20 group-hover:scale-[1.03] transition-transform">
+          AE
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 whitespace-nowrap">
+              Anyht<span class="text-indigo-600">English</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium hidden sm:block whitespace-nowrap">Lấy gốc 48 Ngày & Tiếng Anh CNTT</p>
+        </div>
+      </div>
+
+      <!-- Context Breadcrumb -->
+      <div class="hidden xl:flex items-center gap-2 pl-5 border-l border-slate-200 text-xs text-slate-500 min-w-0">
+        <button type="button" onclick="App.switchTab('dashboard')" class="hover:text-indigo-600 transition font-medium whitespace-nowrap">
+          Không gian học tập
+        </button>
+        <i class="fa-solid fa-chevron-right text-[9px] text-slate-300"></i>
+        <span id="pageTitle" class="font-semibold text-slate-800 truncate">Tổng Quan Học Tập</span>
+      </div>
+    </div>
+
+    <!-- Right Header Controls -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- Gamification Stats Pill -->
+      <div class="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">
+        <div class="flex items-center gap-1.5 font-bold text-amber-600" title="Chuỗi ngày học liên tiếp">
+          <i class="fa-solid fa-fire text-amber-500"></i>
+          <span id="streakCount">14</span>
+          <span class="font-medium text-slate-500">ngày</span>
+        </div>
+        <span class="w-px h-3.5 bg-slate-200"></span>
+        <div class="flex items-center gap-1.5 font-bold text-indigo-600 font-mono" title="Điểm kinh nghiệm tích lũy">
+          <i class="fa-solid fa-bolt text-indigo-500"></i>
+          <span id="xpCount">2,450</span>
+          <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
+        </div>
+      </div>
+
+      <!-- Quick Audio Check -->
+      <button
+        type="button"
+        onclick="AudioEngine.speak('Welcome back to Anyht English. Ready for today\'s lesson?')"
+        class="w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+        title="Kiểm tra âm thanh phát âm chuẩn Mỹ"
+      >
+        <i class="fa-solid fa-volume-high text-indigo-600"></i>
+        <span class="hidden xl:inline">Kiểm tra loa</span>
+      </button>
+
+      <!-- Auth Header Mount (populated by authController.js) -->
+      <div id="anyht-header-auth-box" class="relative flex items-center gap-2 shrink-0"></div>
+    </div>
+  </header>
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div
+    id="mobileSidebarBackdrop"
+    onclick="App.closeMobileSidebar()"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 hidden lg:hidden transition-opacity"
+  ></div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex max-w-[1480px] w-full mx-auto relative">
+
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside
+      id="appSidebar"
+      class="fixed inset-y-0 left-0 z-50 w-[280px] bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] transition-transform duration-200 ease-out overflow-y-auto"
+    >
+      <div class="p-4 space-y-6">
+        <!-- Mobile Drawer Header -->
+        <div class="flex items-center justify-between lg:hidden pb-3 border-b border-slate-100">
+          <span class="font-display font-extrabold text-base text-slate-900">Danh mục học tập</span>
+          <button
+            type="button"
+            onclick="App.closeMobileSidebar()"
+            class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <div class="space-y-5" id="sidebarNav">
+          <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Lộ trình cốt lõi</p>
+            <nav class="space-y-1">
+              <button type="button" onclick="App.switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-compass"></i>
+                  </span>
+                  <span class="truncate">Tổng Quan Học Tập</span>
+                </span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('roadmap48')" data-tab="roadmap48" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-layer-group"></i>
+                  </span>
+                  <span class="truncate">48 Ngày Lấy Gốc</span>
+                </span>
+                <span id="roadmap48Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0/48</span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('it_esp')" data-tab="it_esp" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-laptop-code"></i>
+                  </span>
+                  <span class="truncate">Tiếng Anh CNTT</span>
+                </span>
+                <span id="itEspBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shrink-0">8 Unit</span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('tacn1_final')" data-tab="tacn1_final" title="Ôn tập & Thi thử Cuối kỳ Tiếng Anh Chuyên Ngành 1" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                  </span>
+                  <span class="truncate">Ôn Thi TACN 1</span>
+                </span>
+                <span id="tacn1Badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 shrink-0">Cuối kỳ</span>
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Kỹ năng & Ghi nhớ</p>
+            <nav class="space-y-1">
+              <button type="button" onclick="App.switchTab('ai_speaking')" data-tab="ai_speaking" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                  </span>
+                  <span class="truncate">Luyện Nói AI 1-1</span>
+                </span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 shrink-0">AI</span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('srs')" data-tab="srs" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-bolt-lightning"></i>
+                  </span>
+                  <span class="truncate">Flashcard Nhớ Lâu</span>
+                </span>
+                <span id="srsBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 shrink-0">0</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <!-- Compact Overall Progress Summary -->
+        <div class="pt-4 border-t border-slate-100" id="sidebarUnitProgress"></div>
+      </div>
+
+      <!-- Subtle Footer Tools -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-xs text-slate-500">
+        <span class="flex items-center gap-1.5 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Lưu tự động
+        </span>
+        <button
+          type="button"
+          onclick="App.openResetConfirmModal()"
+          class="text-slate-400 hover:text-rose-600 font-medium transition flex items-center gap-1"
+          title="Đặt lại dữ liệu học tập"
+        >
+          <i class="fa-solid fa-rotate-left text-[11px]"></i>
+          <span>Đặt lại tiến độ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main id="mainView" class="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 max-w-6xl mx-auto w-full"></main>
+  </div>
+
+  <!-- Unified Toast Notification Container (Top-right below header, never blocks bottom CTAs) -->
+  <div id="toastContainer" class="fixed top-20 right-4 sm:right-6 z-[10010] space-y-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Confirmation Modal Mount -->
+  <div id="appModalContainer"></div>
+
+  <!-- 1. DATA LAYER -->
+  <script src="./src/data/coreData.js"></script>
+
+  <!-- IT ESP DATA (UNITS 1 -> 7) -->
+  <script src="./src/data/itEsp/unit01/vocab.js"></script>
+  <script src="./src/data/itEsp/unit01/practice.js"></script>
+  <script src="./src/data/itEsp/unit01/translation.js"></script>
+  <script src="./src/data/itEsp/unit01/index.js"></script>
+
+  <script src="./src/data/itEsp/unit02/vocab.js"></script>
+  <script src="./src/data/itEsp/unit02/practice.js"></script>
+  <script src="./src/data/itEsp/unit02/translation.js"></script>
+  <script src="./src/data/itEsp/unit02/index.js"></script>
+
+  <script src="./src/data/itEsp/unit03/vocab.js"></script>
+  <script src="./src/data/itEsp/unit03/practice.js"></script>
+  <script src="./src/data/itEsp/unit03/translation.js"></script>
+  <script src="./src/data/itEsp/unit03/index.js"></script>
+
+  <script src="./src/data/itEsp/unit04/vocab.js"></script>
+  <script src="./src/data/itEsp/unit04/practice.js"></script>
+  <script src="./src/data/itEsp/unit04/translation.js"></script>
+  <script src="./src/data/itEsp/unit04/index.js"></script>
+
+  <script src="./src/data/itEsp/unit05/vocab.js"></script>
+  <script src="./src/data/itEsp/unit05/practice.js"></script>
+  <script src="./src/data/itEsp/unit05/translation.js"></script>
+  <script src="./src/data/itEsp/unit05/index.js"></script>
+
+  <script src="./src/data/itEsp/unit06/vocab.js"></script>
+  <script src="./src/data/itEsp/unit06/practice.js"></script>
+  <script src="./src/data/itEsp/unit06/translation.js"></script>
+  <script src="./src/data/itEsp/unit06/index.js"></script>
+
+  <script src="./src/data/itEsp/unit07/vocab.js"></script>
+  <script src="./src/data/itEsp/unit07/practice.js"></script>
+  <script src="./src/data/itEsp/unit07/translation.js"></script>
+  <script src="./src/data/itEsp/unit07/index.js"></script>
+
+  <script src="./src/data/itEsp/unit08/vocab.js"></script>
+  <script src="./src/data/itEsp/unit08/practice.js"></script>
+  <script src="./src/data/itEsp/unit08/translation.js"></script>
+  <script src="./src/data/itEsp/unit08/index.js"></script>
+
+  <script src="./src/data/itEsp/revision/vocab.js"></script>
+  <script src="./src/data/itEsp/revision/practice.js"></script>
+  <script src="./src/data/itEsp/revision/translation.js"></script>
+  <script src="./src/data/itEsp/revision/index.js"></script>
+
+  <script src="./src/data/itEsp/index.js"></script>
+  <script src="./src/data/itEsp/finalExamBank.js"></script>
+
+  <!-- 2. 48-DAY FOUNDATION ROADMAP DATA -->
+  <script src="./src/data/roadmap48/index.js"></script>
+  <script src="./src/data/roadmap48/day01/vocab.js"></script>
+  <script src="./src/data/roadmap48/day01/grammar.js"></script>
+  <script src="./src/data/roadmap48/day01/assessment.js"></script>
+  <script src="./src/data/roadmap48/day01/index.js"></script>
+
+  <script src="./src/data/roadmap48/day02/vocab.js"></script>
+  <script src="./src/data/roadmap48/day02/grammar.js"></script>
+  <script src="./src/data/roadmap48/day02/assessment.js"></script>
+  <script src="./src/data/roadmap48/day02/index.js"></script>
+
+  <script src="./src/data/roadmap48/day03/vocab.js"></script>
+  <script src="./src/data/roadmap48/day03/grammar.js"></script>
+  <script src="./src/data/roadmap48/day03/assessment.js"></script>
+  <script src="./src/data/roadmap48/day03/index.js"></script>
+
+  <script src="./src/data/roadmap48/day04/vocab.js"></script>
+  <script src="./src/data/roadmap48/day04/grammar.js"></script>
+  <script src="./src/data/roadmap48/day04/assessment.js"></script>
+  <script src="./src/data/roadmap48/day04/index.js"></script>
+
+  <script src="./src/data/roadmap48/day05/vocab.js"></script>
+  <script src="./src/data/roadmap48/day05/grammar.js"></script>
+  <script src="./src/data/roadmap48/day05/assessment.js"></script>
+  <script src="./src/data/roadmap48/day05/index.js"></script>
+
+  <script src="./src/data/roadmap48/day06/vocab.js"></script>
+  <script src="./src/data/roadmap48/day06/grammar.js"></script>
+  <script src="./src/data/roadmap48/day06/assessment.js"></script>
+  <script src="./src/data/roadmap48/day06/index.js"></script>
+
+  <script src="./src/data/roadmap48/day07/vocab.js"></script>
+  <script src="./src/data/roadmap48/day07/grammar.js"></script>
+  <script src="./src/data/roadmap48/day07/assessment.js"></script>
+  <script src="./src/data/roadmap48/day07/index.js"></script>
+
+  <script src="./src/data/roadmap48/day08/vocab.js"></script>
+  <script src="./src/data/roadmap48/day08/grammar.js"></script>
+  <script src="./src/data/roadmap48/day08/assessment.js"></script>
+  <script src="./src/data/roadmap48/day08/index.js"></script>
+
+  <script src="./src/data/roadmap48/day09/vocab.js"></script>
+  <script src="./src/data/roadmap48/day09/grammar.js"></script>
+  <script src="./src/data/roadmap48/day09/assessment.js"></script>
+  <script src="./src/data/roadmap48/day09/index.js"></script>
+
+  <script src="./src/data/roadmap48/day10/vocab.js"></script>
+  <script src="./src/data/roadmap48/day10/grammar.js"></script>
+  <script src="./src/data/roadmap48/day10/assessment.js"></script>
+  <script src="./src/data/roadmap48/day10/index.js"></script>
+
+  <script src="./src/data/roadmap48/day11/vocab.js"></script>
+  <script src="./src/data/roadmap48/day11/grammar.js"></script>
+  <script src="./src/data/roadmap48/day11/assessment.js"></script>
+  <script src="./src/data/roadmap48/day11/index.js"></script>
+
+  <script src="./src/data/roadmap48/day12/vocab.js"></script>
+  <script src="./src/data/roadmap48/day12/grammar.js"></script>
+  <script src="./src/data/roadmap48/day12/assessment.js"></script>
+  <script src="./src/data/roadmap48/day12/index.js"></script>
+
+  <!-- 3. SERVICES LAYER -->
+  <script src="./src/services/audioEngine.js"></script>
+  <script src="./src/services/apiClient.js"></script>
+
+  <!-- 4. CONTROLLERS LAYER -->
+  <script src="./src/controllers/coreController.js"></script>
+  <script src="./src/controllers/typingController.js"></script>
+  <script src="./src/controllers/roadmap48Controller.js"></script>
+  <script src="./src/controllers/itEsp/espDataHelper.js"></script>
+  <script src="./src/controllers/itEsp/espPracticeController.js"></script>
+  <script src="./src/controllers/itEsp/espExamController.js"></script>
+  <script src="./src/controllers/itEspController.js"></script>
+  <script src="./src/controllers/finalExamTacn1Controller.js"></script>
+  <script src="./src/controllers/aiSpeakingController.js"></script>
+  <script src="./src/controllers/toolsController.js"></script>
+  <script src="./src/controllers/authController.js"></script>
+
+  <script>
+    window.BACKEND_API_URL = window.location.origin.indexOf("http") === 0 ? window.location.origin : "http://localhost:5000";
+    // Admin stealth shortcut: Ctrl + Shift + A
+    window.addEventListener("keydown", function (e) {
+      var tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) {
+        e.preventDefault();
+        window.location.href = "/anyht-gate";
+      }
+    });
+  </script>
+</body>
+</html>

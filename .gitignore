@@ -1,0 +1,17 @@
+# Bỏ qua thư viện cài đặt của Node.js
+node_modules/
+backend/node_modules/
+
+# Bỏ qua biến môi trường & khóa API bảo mật (KHÔNG ĐẨY LÊN GITHUB)
+.env
+backend/.env
+backend/.gemini-api-key
+backend/oauth-config.json
+
+# Bỏ qua dữ liệu tài khoản/phiên/key lưu tạm cục bộ (đã đồng bộ trên MongoDB Atlas)
+backend/data/*.json
+
+# Bỏ qua file rác của hệ điều hành
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Back-end Admin CMS & MongoDB Atlas — AnyhtEnglish</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <!-- Toast thông báo nổi cho Admin -->
+  <div id="admin-toast-box" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Modal đặt lại mật khẩu học viên -->
+  <div id="admin-modal-mount"></div>
+
+  <!-- Màn hình khóa mặc định cho tới khi Server xác nhận Cookie Admin hợp lệ -->
+  <div id="auth-guard-screen" class="min-h-screen flex items-center justify-center p-6 text-center">
+    <div class="space-y-3">
+      <i class="fa-solid fa-lock text-3xl text-indigo-400"></i>
+      <p id="auth-guard-msg" class="text-sm font-bold text-slate-300">Đang kiểm tra phiên Quản trị viên...</p>
+    </div>
+  </div>
+
+  <!-- Giao diện Admin thực sự (Chỉ hiển thị khi đã xác thực qua Server) -->
+  <div id="admin-protected-app" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <aside class="w-full lg:w-72 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-5 flex flex-col justify-between shrink-0">
+      <div class="space-y-6">
+        <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-sm text-white tracking-wide">BACK-END ADMIN</h1>
+            <span id="admin-user-badge" class="text-[11px] font-mono text-emerald-400 block truncate">● Đã bảo mật</span>
+          </div>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button onclick="AdminApp.switchTab('students')" data-tab="students" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between bg-indigo-600 text-white transition">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4"></i> Học viên & MongoDB Atlas</span>
+            <span id="sidebar-students-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-mono">0</span>
+          </button>
+          <button onclick="AdminApp.switchTab('keys')" data-tab="keys" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <span class="flex items-center gap-2.5"><i class="fa-solid fa-key w-4"></i> Quản lý Key API (anyht)</span>
+            <span id="sidebar-keys-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-mono">0</span>
+          </button>
+          <button onclick="AdminApp.switchTab('dashboard')" data-tab="dashboard" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <i class="fa-solid fa-chart-pie w-4"></i> Tổng quan Học liệu
+          </button>
+          <button onclick="AdminApp.switchTab('cms')" data-tab="cms" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <i class="fa-solid fa-database w-4"></i> Kho Dữ liệu (Units)
+          </button>
+          <button onclick="AdminApp.switchTab('api')" data-tab="api" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
+            <i class="fa-solid fa-plug-circle-bolt w-4"></i> Kiểm thử REST API
+          </button>
+        </nav>
+
+        <!-- Trạng thái MongoDB Atlas trực tiếp trên Sidebar -->
+        <div id="sidebar-mongo-card" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs"></div>
+      </div>
+
+      <div class="pt-6 border-t border-slate-800 mt-6 space-y-2.5">
+        <a href="/" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-graduation-cap"></i> Xem Trang Học Viên
+        </a>
+        <button onclick="AdminApp.logout()" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md transition">
+          <i class="fa-solid fa-power-off"></i> Đăng Xuất & Khóa Admin
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto space-y-6">
+      <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-white">Quản Trị Học Viên, Key API & MongoDB Atlas</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Kiểm soát tài khoản học viên, tiến độ học tập và cấp phát Key <code class="text-amber-300 font-mono">anyht-...</code> đồng bộ đám mây MongoDB Atlas</p>
+        </div>
+        <button onclick="AdminApp.loadProtectedData()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition self-start sm:self-auto">
+          <i class="fa-solid fa-rotate mr-1"></i> Làm mới dữ liệu
+        </button>
+      </header>
+
+      <div id="admin-content"></div>
+    </main>
+  </div>
+
+  <script>
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return "—";
+      var pad = function (n) { return String(n).padStart(2, "0"); };
+      return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+
+    var AdminApp = {
+      activeTab: "students",
+      selectedUnit: "unit1",
+      selectedCategory: "vocabulary",
+      searchQuery: "",
+      units: {},
+
+      // MongoDB Atlas & Students State
+      mongo: { connected: false, hasConfiguredUri: false, maskedUri: "", host: "", dbName: "anyht_english", lastSyncAt: null, lastError: "" },
+      mongoConnecting: false,
+      showAtlasGuide: false,
+      students: [],
+      studentStats: { total: 0, unlocked: 0, blocked: 0 },
+      studentFilter: "ALL", // ALL | UNLOCKED | LOCKED | BLOCKED
+      studentSearchQuery: "",
+
+      // Keys State
+      keys: [],
+      keyStats: { total: 0, unused: 0, bound: 0, revoked: 0 },
+      keyFilterStatus: "ALL",
+      keySearchQuery: "",
+      newlyCreatedKeys: [],
+      isGeneratingKey: false,
+      apiResponseText: "// Bấm vào một nút GET /api/... phía trên để xem dữ liệu JSON phản hồi từ Server",
+
+      toast: function (msg, type) {
+        var box = document.getElementById("admin-toast-box");
+        if (!box) return;
+        var isErr = type === "error";
+        var item = document.createElement("div");
+        item.className = "pointer-events-auto p-3.5 rounded-xl border shadow-2xl text-xs font-bold flex items-center gap-2.5 " +
+          (isErr ? "bg-rose-950 border-rose-500/60 text-rose-200" : "bg-slate-900 border-emerald-500/60 text-emerald-300");
+        item.innerHTML = '<i class="fa-solid ' + (isErr ? "fa-circle-exclamation text-rose-400" : "fa-circle-check text-emerald-400") + '"></i><span>' + esc(msg) + "</span>";
+        box.appendChild(item);
+        setTimeout(function () { if (item.parentNode) item.remove(); }, 4000);
+      },
+
+      init: async function () {
+        try {
+          var verifyRes = await fetch("/api/admin/me", { credentials: "same-origin" });
+          if (!verifyRes.ok) throw new Error("Unauthorized");
+          var me = await verifyRes.json();
+
+          document.getElementById("auth-guard-screen").classList.add("hidden");
+          document.getElementById("admin-protected-app").classList.remove("hidden");
+          document.getElementById("admin-user-badge").textContent = "● Admin: " + me.username;
+          if (me.mongo) this.mongo = me.mongo;
+
+          await this.loadProtectedData();
+        } catch (err) {
+          document.getElementById("auth-guard-msg").innerHTML =
+            '<span class="text-rose-400 font-extrabold">403 — Từ chối truy cập!</span><br/>' +
+            '<span class="text-xs text-slate-400">Trang quản trị không cho phép mở trực tiếp hoặc truy cập trái phép.</span>';
+        }
+      },
+
+      loadProtectedData: async function () {
+        var [unitsRes, keysRes, studentsRes, mongoRes] = await Promise.all([
+          fetch("/api/admin/units", { credentials: "same-origin" }),
+          fetch("/api/admin/keys", { credentials: "same-origin" }),
+          fetch("/api/admin/students", { credentials: "same-origin" }),
+          fetch("/api/admin/mongodb/status", { credentials: "same-origin" })
+        ]);
+        if (unitsRes.status === 401 || unitsRes.status === 404) {
+          window.location.href = "/";
+          return;
+        }
+        var unitsData = await unitsRes.json();
+        if (unitsData && unitsData.units) this.units = unitsData.units;
+
+        if (keysRes.ok) {
+          var keysData = await keysRes.json();
+          this.keys = keysData.keys || [];
+          this.keyStats = keysData.stats || { total: 0, unused: 0, bound: 0, revoked: 0 };
+        }
+        if (studentsRes.ok) {
+          var stData = await studentsRes.json();
+          this.students = stData.students || [];
+          this.studentStats = stData.stats || { total: 0, unlocked: 0, blocked: 0 };
+        }
+        if (mongoRes.ok) {
+          var mData = await mongoRes.json();
+          if (mData && mData.mongo) this.mongo = mData.mongo;
+        }
+
+        this.updateSidebarWidgets();
+        this.render();
+      },
+
+      updateSidebarWidgets: function () {
+        var kBadge = document.getElementById("sidebar-keys-badge");
+        if (kBadge) kBadge.textContent = String(this.keyStats.total || 0);
+
+        var sBadge = document.getElementById("sidebar-students-badge");
+        if (sBadge) sBadge.textContent = String(this.studentStats.total || 0);
+
+        var mCard = document.getElementById("sidebar-mongo-card");
+        if (mCard) {
+          if (this.mongo && this.mongo.connected) {
+            mCard.innerHTML =
+              '<div class="flex items-center gap-2 font-extrabold text-emerald-400">' +
+                '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>' +
+                '<span>MongoDB Atlas: Online</span>' +
+              '</div>' +
+              '<p class="text-[11px] font-mono text-slate-400 truncate">DB: ' + esc(this.mongo.dbName || "anyht_english") + '</p>';
+          } else {
+            mCard.innerHTML =
+              '<div class="flex items-center gap-2 font-extrabold text-amber-400">' +
+                '<span class="w-2 h-2 rounded-full bg-amber-400"></span>' +
+                '<span>MongoDB Atlas: Chưa gắn</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-400">Đang lưu tạm trên tệp JSON cục bộ</p>';
+          }
+        }
+      },
+
+      logout: async function () {
+        await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
+        window.location.href = "/";
+      },
+
+      switchTab: function (tab) {
+        this.activeTab = tab;
+        document.querySelectorAll(".admin-tab").forEach(function (btn) {
+          var active = btn.dataset.tab === tab;
+          var hasBadge = btn.dataset.tab === "keys" || btn.dataset.tab === "students";
+          btn.className = "admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center " +
+            (hasBadge ? "justify-between " : "gap-2.5 ") +
+            "transition " +
+            (active ? "bg-indigo-600 text-white" : "text-slate-400 hover:bg-slate-800 hover:text-white");
+        });
+        this.render();
+      },
+
+      // =====================================================================
+      // MONGODB ATLAS CLOUD CONNECTION ACTIONS
+      // =====================================================================
+      connectMongoAtlas: async function () {
+        if (this.mongoConnecting) return;
+        var inp = document.getElementById("mongo-uri-input");
+        var uri = inp ? inp.value.trim() : "";
+        if (!uri) {
+          this.toast("Vui lòng dán chuỗi kết nối MONGO_URI từ MongoDB Atlas (mongodb+srv://...).", "error");
+          return;
+        }
+
+        this.mongoConnecting = true;
+        this.render();
+
+        try {
+          var res = await fetch("/api/admin/mongodb/connect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ uri: uri })
+          });
+          var data = await res.json();
+          this.mongoConnecting = false;
+          if (data.mongo) this.mongo = data.mongo;
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || "Không thể kết nối MongoDB Atlas.");
+          }
+
+          if (data.studentsData) {
+            this.students = data.studentsData.students || [];
+            this.studentStats = data.studentsData.stats || this.studentStats;
+          }
+          if (data.keysData) {
+            this.keys = data.keysData.keys || [];
+            this.keyStats = data.keysData.stats || this.keyStats;
+          }
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast(data.message || "Kết nối MongoDB Atlas thành công!", "success");
+        } catch (err) {
+          this.mongoConnecting = false;
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast(err.message, "error");
+        }
+      },
+
+      pullFromMongoAtlas: async function () {
+        try {
+          var res = await fetch("/api/admin/mongodb/pull", {
+            method: "POST",
+            credentials: "same-origin"
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Đồng bộ thất bại.");
+          if (data.mongo) this.mongo = data.mongo;
+          if (data.studentsData) {
+            this.students = data.studentsData.students || [];
+            this.studentStats = data.studentsData.stats || this.studentStats;
+          }
+          if (data.keysData) {
+            this.keys = data.keysData.keys || [];
+            this.keyStats = data.keysData.stats || this.keyStats;
+          }
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast("Đã đồng bộ dữ liệu mới nhất từ MongoDB Atlas!", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        }
+      },
+
+      disconnectMongoAtlas: async function () {
+        try {
+          var res = await fetch("/api/admin/mongodb/disconnect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ clearEnv: false })
+          });
+          var data = await res.json();
+          if (data.mongo) this.mongo = data.mongo;
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast("Đã tạm ngắt kết nối MongoDB Atlas.", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        }
+      },
+
+      // =====================================================================
+      // QUẢN LÝ HỌC VIÊN ACTIONS
+      // =====================================================================
+      handleStudentAction: async function (userId, action, payload) {
+        try {
+          var res = await fetch("/api/admin/students/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ userId: userId, action: action, payload: payload || {} })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Thao tác thất bại.");
+
+          if (data.studentsData) {
+            this.students = data.studentsData.students || [];
+            this.studentStats = data.studentsData.stats || this.studentStats;
+          }
+          if (data.keysData) {
+            this.keys = data.keysData.keys || [];
+            this.keyStats = data.keysData.stats || this.keyStats;
+          }
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast(data.message || "Đã cập nhật thông tin học viên!", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        }
+      },
+
+      openResetStudentPasswordModal: function (userId, email, fullName) {
+        var mount = document.getElementById("admin-modal-mount");
+        if (!mount) return;
+        mount.innerHTML =
+          '<div class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) AdminApp.closeModal()">' +
+            '<form onsubmit="event.preventDefault(); AdminApp.submitStudentPasswordReset(\'' + esc(userId) + '\')" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">' +
+              '<div class="flex items-center justify-between">' +
+                '<h3 class="text-sm font-extrabold text-white"><i class="fa-solid fa-key text-amber-400 mr-1.5"></i>Đặt Lại Mật Khẩu Học Viên</h3>' +
+                '<button type="button" onclick="AdminApp.closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>' +
+              '</div>' +
+              '<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-0.5">' +
+                '<p class="font-bold text-white">' + esc(fullName) + '</p>' +
+                '<p class="font-mono text-cyan-300">' + esc(email) + '</p>' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-bold text-slate-300 mb-1.5">Mật khẩu mới (tối thiểu 6 ký tự)</label>' +
+                '<input id="admin-new-student-pwd" type="text" required minlength="6" placeholder="Nhập mật khẩu mới..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none text-xs font-mono text-white" />' +
+              '</div>' +
+              '<div class="flex justify-end gap-2 pt-1">' +
+                '<button type="button" onclick="AdminApp.closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">Hủy</button>' +
+                '<button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold text-white">Lưu Mật Khẩu Mới</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>';
+        setTimeout(function () {
+          var inp = document.getElementById("admin-new-student-pwd");
+          if (inp) inp.focus();
+        }, 40);
+      },
+
+      closeModal: function () {
+        var mount = document.getElementById("admin-modal-mount");
+        if (mount) mount.innerHTML = "";
+      },
+
+      submitStudentPasswordReset: async function (userId) {
+        var inp = document.getElementById("admin-new-student-pwd");
+        var pwd = inp ? inp.value.trim() : "";
+        if (pwd.length < 6) {
+          this.toast("Mật khẩu mới cần ít nhất 6 ký tự.", "error");
+          return;
+        }
+        this.closeModal();
+        await this.handleStudentAction(userId, "reset_password", { newPassword: pwd });
+      },
+
+      onStudentSearchInput: function (val) {
+        this.studentSearchQuery = val;
+        this.render();
+        var inp = document.getElementById("admin-student-search-input");
+        if (inp) {
+          inp.focus();
+          var len = inp.value.length;
+          inp.setSelectionRange(len, len);
+        }
+      },
+
+      // =====================================================================
+      // KEY API ACTIONS
+      // =====================================================================
+      copyText: async function (txt, label) {
+        try {
+          await navigator.clipboard.writeText(txt);
+          this.toast(label || ("Đã sao chép: " + txt), "success");
+        } catch (e) {
+          var ta = document.createElement("textarea");
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          this.toast(label || ("Đã sao chép: " + txt), "success");
+        }
+      },
+
+      copyAllUnusedKeys: function () {
+        var unused = (this.keys || []).filter(function (k) { return k.status === "UNUSED"; }).map(function (k) { return k.key; });
+        if (!unused.length) {
+          this.toast("Hiện không có Key nào ở trạng thái Chưa sử dụng.", "error");
+          return;
+        }
+        this.copyText(unused.join("\n"), "Đã sao chép " + unused.length + " Key API chưa dùng!");
+      },
+
+      generateBatchKeys: async function () {
+        if (this.isGeneratingKey) return;
+        var countEl = document.getElementById("gen-key-count");
+        var noteEl = document.getElementById("gen-key-note");
+        var count = countEl ? Number(countEl.value) || 1 : 1;
+        var note = noteEl ? noteEl.value.trim() : "";
+
+        this.isGeneratingKey = true;
+        try {
+          var res = await fetch("/api/admin/keys/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ count: count, note: note })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Không thể tạo Key.");
+
+          this.keys = data.keys || [];
+          this.keyStats = data.stats || this.keyStats;
+          this.newlyCreatedKeys = (data.created || []).map(function (c) { return c.key; });
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast("Đã tạo thành công " + this.newlyCreatedKeys.length + " Key API mới bắt đầu bằng 'anyht'!", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        } finally {
+          this.isGeneratingKey = false;
+        }
+      },
+
+      generateCustomKey: async function () {
+        if (this.isGeneratingKey) return;
+        var suffixEl = document.getElementById("gen-custom-suffix");
+        var noteEl = document.getElementById("gen-custom-note");
+        var suffix = suffixEl ? suffixEl.value.trim() : "";
+        var note = noteEl ? noteEl.value.trim() : "";
+
+        if (!suffix) {
+          this.toast("Vui lòng nhập phần mã phía sau tiền tố anyht- (ví dụ: cntt2026).", "error");
+          return;
+        }
+
+        this.isGeneratingKey = true;
+        try {
+          var res = await fetch("/api/admin/keys/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ customSuffix: suffix, note: note })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Không thể tạo Key tùy chỉnh.");
+
+          this.keys = data.keys || [];
+          this.keyStats = data.stats || this.keyStats;
+          this.newlyCreatedKeys = (data.created || []).map(function (c) { return c.key; });
+          this.updateSidebarWidgets();
+          this.render();
+          this.toast("Đã tạo Key tùy chỉnh: " + (this.newlyCreatedKeys[0] || ""), "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        } finally {
+          this.isGeneratingKey = false;
+        }
+      },
+
+      handleKeyAction: async function (keyId, action) {
+        try {
+          var res = await fetch("/api/admin/keys/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ id: keyId, action: action })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Thao tác thất bại.");
+
+          this.keys = data.keys || [];
+          this.keyStats = data.stats || this.keyStats;
+          await this.loadProtectedData();
+
+          var labels = {
+            revoke: "Đã thu hồi Key API — tài khoản gắn với Key này đã bị khóa quyền CNTT.",
+            restore: "Đã khôi phục hiệu lực cho Key API.",
+            unbind: "Đã gỡ liên kết tài khoản — Key trở về trạng thái Chưa sử dụng.",
+            delete: "Đã xóa Key API khỏi hệ thống."
+          };
+          this.toast(labels[action] || "Đã cập nhật trạng thái Key.", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        }
+      },
+
+      onKeySearchInput: function (val) {
+        this.keySearchQuery = val;
+        this.render();
+        var inp = document.getElementById("admin-key-search-input");
+        if (inp) {
+          inp.focus();
+          var len = inp.value.length;
+          inp.setSelectionRange(len, len);
+        }
+      },
+
+      runApiTest: async function (endpoint) {
+        var t0 = performance.now();
+        try {
+          var res = await fetch(endpoint, { credentials: "same-origin" });
+          var json = await res.json();
+          var ms = Math.round(performance.now() - t0);
+          this.apiResponseText = "// HTTP " + res.status + " (" + ms + "ms) — GET " + endpoint + "\n" + JSON.stringify(json, null, 2);
+        } catch (err) {
+          this.apiResponseText = "// Lỗi gọi API: " + err.message;
+        }
+        this.render();
+      },
+
+      exportJson: function (unitId) {
+        var blob = new Blob([JSON.stringify(this.units[unitId], null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = unitId + "-data.json";
+        a.click();
+      },
+
+      // =====================================================================
+      // GIAO DIỆN TAB 1: QUẢN LÝ HỌC VIÊN & MONGODB ATLAS (CLOUD)
+      // =====================================================================
+      renderStudentsAndMongoTab: function () {
+        var self = this;
+        var m = this.mongo || {};
+        var st = this.studentStats || { total: 0, unlocked: 0, blocked: 0 };
+        var lockedCount = Math.max(0, st.total - st.unlocked);
+        var q = String(this.studentSearchQuery || "").trim().toLowerCase();
+
+        var filteredStudents = (this.students || []).filter(function (u) {
+          if (self.studentFilter === "UNLOCKED" && !u.espUnlocked) return false;
+          if (self.studentFilter === "LOCKED" && u.espUnlocked) return false;
+          if (self.studentFilter === "BLOCKED" && !u.isBlocked) return false;
+          if (!q) return true;
+          return (
+            String(u.fullName || "").toLowerCase().indexOf(q) !== -1 ||
+            String(u.email || "").toLowerCase().indexOf(q) !== -1 ||
+            String(u.phone || "").toLowerCase().indexOf(q) !== -1 ||
+            String(u.activatedKey || "").toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        var mongoConnectionCard =
+          '<div class="p-5 sm:p-6 rounded-2xl border ' +
+          (m.connected ? "bg-emerald-950/25 border-emerald-500/40" : "bg-slate-900 border-indigo-500/40") +
+          ' space-y-4">' +
+            '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+              '<div class="space-y-1">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ' +
+                    (m.connected ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40") + '">' +
+                    (m.connected ? "🍃 ĐÃ KẾT NỐI MONGODB ATLAS CLOUD" : "☁️ CHƯA GẮN CHUỖI KẾT NỐI MONGODB ATLAS") +
+                  '</span>' +
+                  (m.connected
+                    ? '<span class="text-xs font-mono text-slate-300">Host: <strong class="text-emerald-300">' + esc(m.host) + '</strong> • DB: <strong class="text-cyan-300">' + esc(m.dbName) + '</strong></span>'
+                    : '<span class="text-xs text-slate-400">Dán chuỗi <code class="text-amber-300 font-mono">mongodb+srv://...</code> bên dưới để đồng bộ toàn bộ Học viên & Key lên Cloud</span>') +
+                '</div>' +
+                '<h3 class="text-base font-extrabold text-white">Cấu Hình & Đồng Bộ Cơ Sở Dữ Liệu MongoDB Atlas</h3>' +
+              '</div>' +
+
+              '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
+                '<button type="button" onclick="AdminApp.showAtlasGuide=!AdminApp.showAtlasGuide; AdminApp.render()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition">' +
+                  '<i class="fa-regular fa-circle-question mr-1"></i>' + (this.showAtlasGuide ? "Ẩn hướng dẫn lấy URI" : "Cách lấy URI MongoDB Atlas (2 phút)") +
+                '</button>' +
+                (m.connected
+                  ? '<button type="button" onclick="AdminApp.pullFromMongoAtlas()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition" title="Kéo mọi chỉnh sửa bạn vừa thực hiện trên trang web MongoDB Atlas hoặc MongoDB Compass về web"><i class="fa-solid fa-cloud-arrow-down mr-1"></i>Đồng bộ từ Atlas về Web</button>' +
+                    '<button type="button" onclick="AdminApp.disconnectMongoAtlas()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-bold transition">Ngắt</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+
+            (this.showAtlasGuide
+              ? '<div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-300 space-y-2 leading-relaxed">' +
+                  '<p class="font-extrabold text-white">4 bước lấy chuỗi kết nối miễn phí trên MongoDB Atlas:</p>' +
+                  '<ol class="list-decimal list-inside space-y-1 text-slate-300">' +
+                    '<li>Truy cập <a href="https://www.mongodb.com/cloud/atlas" target="_blank" rel="noopener" class="text-cyan-400 underline font-bold">mongodb.com/cloud/atlas</a> → Đăng nhập Google → Tạo cụm <strong>M0 Free</strong>.</li>' +
+                    '<li>Tại mục <strong>Database Access</strong>: Tạo 1 Database User (ví dụ user <code class="text-amber-300">admin</code> và mật khẩu không chứa ký tự đặc biệt phức tạp).</li>' +
+                    '<li>Tại mục <strong>Network Access</strong>: Bấm <strong>Add IP Address</strong> → chọn <strong>Allow Access from Anywhere (0.0.0.0/0)</strong> → Confirm.</li>' +
+                    '<li>Vào <strong>Clusters → Connect → Drivers</strong>: Copy chuỗi <code class="text-emerald-300 font-mono">mongodb+srv://admin:MAT_KHAU_CUA_BAN@cluster0.xxxx.mongodb.net/anyht_english?retryWrites=true&w=majority</code> rồi dán vào ô dưới đây!</li>' +
+                  '</ol>' +
+                '</div>'
+              : '') +
+
+            (m.lastError && !m.connected
+              ? '<div class="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-xs text-rose-200 font-semibold"><i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1.5"></i>' + esc(m.lastError) + '</div>'
+              : '') +
+
+            '<form onsubmit="event.preventDefault(); AdminApp.connectMongoAtlas()" class="flex flex-col sm:flex-row gap-2.5">' +
+              '<input id="mongo-uri-input" type="text" placeholder="' + (m.maskedUri ? ("Đang lưu: " + esc(m.maskedUri) + " (Nhập URI mới nếu muốn đổi)") : "mongodb+srv://username:password@cluster0.xxxxx.mongodb.net/anyht_english?retryWrites=true&w=majority") + '" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-500 focus:outline-none font-mono text-xs text-white" />' +
+              '<button type="submit" ' + (this.mongoConnecting ? "disabled" : "") + ' class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-lg transition shrink-0 flex items-center justify-center gap-2">' +
+                '<i class="fa-solid ' + (this.mongoConnecting ? "fa-spinner fa-spin" : "fa-plug-circle-check") + '"></i>' +
+                '<span>' + (this.mongoConnecting ? "Đang kết nối Atlas..." : (m.connected ? "Đổi URI & Kết Nối Lại" : "Lưu & Kết Nối MongoDB Atlas")) + '</span>' +
+              '</button>' +
+            '</form>' +
+
+            (m.connected
+              ? '<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">' +
+                  '<span>Các bảng (Collections) tự động tạo trên Atlas: <code class="text-emerald-300 font-mono">users</code>, <code class="text-amber-300 font-mono">api_keys</code>, <code class="text-cyan-300 font-mono">sessions</code></span>' +
+                  '<span>Đồng bộ gần nhất: <strong class="text-slate-200">' + fmtDate(m.lastSyncAt) + '</strong></span>' +
+                '</div>'
+              : '') +
+          '</div>';
+
+        var filterPills = [
+          { id: "ALL", label: "Tất cả HV (" + st.total + ")" },
+          { id: "UNLOCKED", label: "Đã mở khóa CNTT (" + st.unlocked + ")" },
+          { id: "LOCKED", label: "Chưa mở khóa (" + lockedCount + ")" },
+          { id: "BLOCKED", label: "Đang tạm khóa (" + st.blocked + ")" }
+        ].map(function (f) {
+          var active = self.studentFilter === f.id;
+          return '<button onclick="AdminApp.studentFilter=\'' + f.id + '\'; AdminApp.render()" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
+            (active ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-400 hover:text-white") + '">' + f.label + '</button>';
+        }).join("");
+
+        var studentRows = filteredStudents.map(function (u) {
+          var ls = u.learningStats || {};
+          var keyCell = u.espUnlocked
+            ? '<div class="space-y-1">' +
+                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">✓ Đã mở khóa</span>' +
+                '<code class="block font-mono text-[11px] text-amber-300">' + esc(u.activatedKey || "") + '</code>' +
+              '</div>'
+            : '<span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 text-[11px] font-semibold">Chưa nạp Key</span>';
+
+          var accStatus = u.isBlocked
+            ? '<span class="px-2.5 py-1 rounded-full bg-rose-950 text-rose-300 border border-rose-500/40 text-[11px] font-bold">Đang khóa</span>'
+            : '<span class="px-2.5 py-1 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">Hoạt động</span>';
+
+          return (
+            '<tr class="hover:bg-slate-800/40 align-top">' +
+              '<td class="p-3.5">' +
+                '<p class="font-extrabold text-white">' + esc(u.fullName) + '</p>' +
+                '<p class="font-mono text-[11px] text-cyan-300">' + esc(u.email) + '</p>' +
+                '<p class="text-[10px] text-slate-500 mt-0.5">ĐN: ' + esc(String(u.provider || "email").toUpperCase()) + (u.phone ? (" • SĐT: " + esc(u.phone)) : "") + ' • Tạo: ' + fmtDate(u.createdAt) + '</p>' +
+              '</td>' +
+              '<td class="p-3.5">' + keyCell + '</td>' +
+              '<td class="p-3.5 text-[11px] space-y-0.5">' +
+                '<p class="text-slate-200">⭐ <strong>' + Number(ls.xp || 0).toLocaleString("vi-VN") + ' XP</strong> • 🔥 ' + (ls.streak || 1) + ' ngày</p>' +
+                '<p class="text-slate-400">48 Ngày: <strong class="text-emerald-300">' + (ls.roadmapDoneCount || 0) + '/48</strong> • Thẻ SRS: <strong class="text-violet-300">' + (ls.srsCount || 0) + '</strong></p>' +
+              '</td>' +
+              '<td class="p-3.5 whitespace-nowrap">' + accStatus + '</td>' +
+              '<td class="p-3.5">' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
+                  (!u.espUnlocked
+                    ? '<button onclick="AdminApp.handleStudentAction(\'' + esc(u.id) + '\', \'grant_key\')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition" title="Tự động sinh 1 mã anyht-... mới và mở khóa ngay cho học viên này">+ Cấp Key CNTT</button>'
+                    : '<button onclick="AdminApp.handleStudentAction(\'' + esc(u.id) + '\', \'revoke_key\')" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 text-[11px] font-bold transition" title="Thu hồi quyền Tiếng Anh CNTT & Ôn Thi TACN 1">Thu hồi Key</button>') +
+                  '<button onclick="AdminApp.openResetStudentPasswordModal(\'' + esc(u.id) + '\', \'' + esc(u.email) + '\', \'' + esc(u.fullName) + '\')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-[11px] font-bold transition" title="Đặt mật khẩu mới cho học viên">Đổi MK</button>' +
+                  '<button onclick="AdminApp.handleStudentAction(\'' + esc(u.id) + '\', \'toggle_block\')" class="px-2.5 py-1.5 rounded-lg ' +
+                    (u.isBlocked ? "bg-emerald-950 hover:bg-emerald-600 text-emerald-300" : "bg-rose-950/60 hover:bg-rose-600 text-rose-300") +
+                    ' hover:text-white border border-slate-700 text-[11px] font-bold transition">' +
+                    (u.isBlocked ? "Mở TK" : "Khóa TK") +
+                  '</button>' +
+                  '<button onclick="AdminApp.handleStudentAction(\'' + esc(u.id) + '\', \'delete_user\')" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-[11px] transition" title="Xóa tài khoản khỏi Database"><i class="fa-solid fa-trash"></i></button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join("") || '<tr><td colspan="5" class="p-8 text-center text-xs text-slate-500">Chưa có tài khoản học viên nào khớp với bộ lọc. Khi học viên đăng ký trên web, tài khoản sẽ xuất hiện ngay tại đây và trên MongoDB Atlas!</td></tr>';
+
+        return (
+          '<div class="space-y-6">' +
+            mongoConnectionCard +
+
+            // 4 Thẻ thống kê học viên
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Tổng Tài Khoản Học Viên</span><p class="text-2xl font-black text-white mt-1">' + st.total + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-emerald-900/50"><span class="text-xs text-emerald-400">Đã Mở Khóa CNTT & TACN 1</span><p class="text-2xl font-black text-emerald-400 mt-1">' + st.unlocked + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-amber-900/50"><span class="text-xs text-amber-400">Chưa Mở Khóa Key API</span><p class="text-2xl font-black text-amber-400 mt-1">' + lockedCount + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-rose-900/40"><span class="text-xs text-rose-400">Tài Khoản Đang Tạm Khóa</span><p class="text-2xl font-black text-rose-400 mt-1">' + st.blocked + '</p></div>' +
+            '</div>' +
+
+            // Bảng danh sách học viên
+            '<div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">' +
+              '<div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+                '<div class="flex flex-wrap items-center gap-2">' + filterPills + '</div>' +
+                '<input id="admin-student-search-input" type="text" value="' + esc(this.studentSearchQuery) + '" oninput="AdminApp.onStudentSearchInput(this.value)" placeholder="Tìm tên học viên, email, SĐT, mã Key..." class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-full sm:w-72 focus:outline-none focus:border-indigo-500" />' +
+              '</div>' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left text-xs">' +
+                  '<thead class="bg-slate-950/70 text-slate-400 uppercase">' +
+                    '<tr>' +
+                      '<th class="p-3.5">Thông tin Học viên</th>' +
+                      '<th class="p-3.5">Quyền CNTT & Key API</th>' +
+                      '<th class="p-3.5">Tiến độ học tập</th>' +
+                      '<th class="p-3.5">Trạng thái</th>' +
+                      '<th class="p-3.5">Kiểm soát tài khoản</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody class="divide-y divide-slate-800">' + studentRows + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      },
+
+      // =====================================================================
+      // GIAO DIỆN TAB 2: QUẢN LÝ KEY API (anyht-...)
+      // =====================================================================
+      renderKeysTab: function () {
+        var self = this;
+        var st = this.keyStats || { total: 0, unused: 0, bound: 0, revoked: 0 };
+        var q = String(this.keySearchQuery || "").trim().toLowerCase();
+
+        var filteredKeys = (this.keys || []).filter(function (k) {
+          if (self.keyFilterStatus !== "ALL" && k.status !== self.keyFilterStatus) return false;
+          if (!q) return true;
+          return (
+            String(k.key || "").toLowerCase().indexOf(q) !== -1 ||
+            String(k.boundUserEmail || "").toLowerCase().indexOf(q) !== -1 ||
+            String(k.boundUserName || "").toLowerCase().indexOf(q) !== -1 ||
+            String(k.note || "").toLowerCase().indexOf(q) !== -1
+          );
+        });
+
+        var newlyCreatedBanner = "";
+        if (this.newlyCreatedKeys && this.newlyCreatedKeys.length) {
+          var joinedNew = this.newlyCreatedKeys.join("\n");
+          newlyCreatedBanner =
+            '<div class="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 space-y-2.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="text-xs font-extrabold text-emerald-300"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Vừa tạo mới ' + this.newlyCreatedKeys.length + ' Key API (bắt đầu bằng anyht):</span>' +
+                '<div class="flex items-center gap-2">' +
+                  '<button onclick="AdminApp.copyText(' + JSON.stringify(joinedNew).replace(/"/g, "&quot;") + ', \'Đã sao chép Key vừa tạo!\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition"><i class="fa-regular fa-copy mr-1"></i>Sao chép ngay</button>' +
+                  '<button onclick="AdminApp.newlyCreatedKeys=[]; AdminApp.render()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Ẩn</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2">' +
+                this.newlyCreatedKeys.map(function (kStr) {
+                  return '<button onclick="AdminApp.copyText(\'' + esc(kStr) + '\')" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-500/40 font-mono text-xs font-bold text-emerald-300 hover:bg-emerald-900/40 transition" title="Nhấp để sao chép">' +
+                    esc(kStr) + ' <i class="fa-regular fa-copy ml-1.5 opacity-70"></i>' +
+                  '</button>';
+                }).join("") +
+              '</div>' +
+            '</div>';
+        }
+
+        var filterPills = [
+          { id: "ALL", label: "Tất cả (" + st.total + ")" },
+          { id: "UNUSED", label: "Chưa dùng (" + st.unused + ")" },
+          { id: "BOUND", label: "Đã gắn tài khoản (" + st.bound + ")" },
+          { id: "REVOKED", label: "Đã thu hồi (" + st.revoked + ")" }
+        ].map(function (f) {
+          var active = self.keyFilterStatus === f.id;
+          return '<button onclick="AdminApp.keyFilterStatus=\'' + f.id + '\'; AdminApp.render()" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
+            (active ? "bg-indigo-600 text-white" : "bg-slate-800 text-slate-400 hover:text-white") + '">' + f.label + '</button>';
+        }).join("");
+
+        var rowsHtml = filteredKeys.map(function (k) {
+          var statusBadge = "";
+          if (k.status === "REVOKED") {
+            statusBadge = '<span class="px-2.5 py-1 rounded-full bg-rose-950 text-rose-300 border border-rose-500/40 text-[11px] font-bold">Đã thu hồi</span>';
+          } else if (k.status === "BOUND" && k.boundUserId) {
+            statusBadge = '<span class="px-2.5 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-500/40 text-[11px] font-bold">Đã gắn 1 TK</span>';
+          } else {
+            statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">Chưa sử dụng</span>';
+          }
+
+          var accountCell = k.boundUserId
+            ? '<div class="space-y-0.5">' +
+                '<p class="font-bold text-white">' + esc(k.boundUserName || "Học viên") + '</p>' +
+                '<p class="font-mono text-[11px] text-cyan-300">' + esc(k.boundUserEmail || k.boundUserId) + '</p>' +
+                '<p class="text-[10px] text-slate-500">Kích hoạt: ' + fmtDate(k.activatedAt) + '</p>' +
+              '</div>'
+            : '<span class="text-slate-500 italic">— Chưa gắn tài khoản —</span>';
+
+          var actionBtns =
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<button onclick="AdminApp.copyText(\'' + esc(k.key) + '\')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white text-[11px] font-bold transition"><i class="fa-regular fa-copy mr-1"></i>Copy</button>' +
+              (k.boundUserId
+                ? '<button onclick="AdminApp.handleKeyAction(\'' + esc(k.id) + '\', \'unbind\')" class="px-2.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/30 text-[11px] font-bold transition">Gỡ TK</button>'
+                : '') +
+              (k.status === "REVOKED"
+                ? '<button onclick="AdminApp.handleKeyAction(\'' + esc(k.id) + '\', \'restore\')" class="px-2.5 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-[11px] font-bold transition">Mở lại</button>'
+                : '<button onclick="AdminApp.handleKeyAction(\'' + esc(k.id) + '\', \'revoke\')" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-[11px] font-bold transition">Khóa</button>') +
+              '<button onclick="AdminApp.handleKeyAction(\'' + esc(k.id) + '\', \'delete\')" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-[11px] transition"><i class="fa-solid fa-trash"></i></button>' +
+            '</div>';
+
+          return (
+            '<tr class="hover:bg-slate-800/40 align-top">' +
+              '<td class="p-3.5"><code class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 font-mono text-xs font-extrabold text-amber-300 select-all">' + esc(k.key) + '</code></td>' +
+              '<td class="p-3.5 whitespace-nowrap">' + statusBadge + '</td>' +
+              '<td class="p-3.5">' + accountCell + '</td>' +
+              '<td class="p-3.5">' +
+                '<p class="text-slate-200">' + (k.note ? esc(k.note) : '<span class="text-slate-600">—</span>') + '</p>' +
+                '<p class="text-[10px] text-slate-500 mt-0.5">Tạo lúc: ' + fmtDate(k.createdAt) + '</p>' +
+              '</td>' +
+              '<td class="p-3.5">' + actionBtns + '</td>' +
+            '</tr>'
+          );
+        }).join("") || '<tr><td colspan="5" class="p-8 text-center text-xs text-slate-500">Chưa có Key API nào trong danh sách này.</td></tr>';
+
+        return (
+          '<div class="space-y-6">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Tổng Key API Đã Tạo</span><p class="text-2xl font-black text-white mt-1">' + st.total + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-emerald-900/50"><span class="text-xs text-emerald-400">Chưa Sử Dụng (Sẵn Sàng Cấp)</span><p class="text-2xl font-black text-emerald-400 mt-1">' + st.unused + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-indigo-900/50"><span class="text-xs text-indigo-400">Đã Kích Hoạt (1 Key = 1 TK)</span><p class="text-2xl font-black text-indigo-400 mt-1">' + st.bound + '</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-rose-900/40"><span class="text-xs text-rose-400">Đã Thu Hồi / Vô Hiệu</span><p class="text-2xl font-black text-rose-400 mt-1">' + st.revoked + '</p></div>' +
+            '</div>' +
+
+            newlyCreatedBanner +
+
+            '<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">' +
+                '<div class="space-y-1">' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-extrabold uppercase tracking-wider">Tạo Tự Động Bảo Mật</span>' +
+                  '<h3 class="text-sm font-extrabold text-white">Tạo Key Ngẫu Nhiên (<code class="text-amber-300 font-mono">anyht-XXXX-XXXX-XXXX</code>)</h3>' +
+                  '<p class="text-xs text-slate-400">Sinh nhanh 1 hoặc hàng loạt mã Key độc nhất bắt đầu bằng <strong class="text-white">anyht</strong>.</p>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+                  '<div>' +
+                    '<label class="block text-[11px] font-bold text-slate-400 mb-1">Số lượng Key</label>' +
+                    '<select id="gen-key-count" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">' +
+                      '<option value="1">1 Key</option>' +
+                      '<option value="5">5 Key</option>' +
+                      '<option value="10">10 Key</option>' +
+                      '<option value="20">20 Key</option>' +
+                      '<option value="50">50 Key</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<div class="sm:col-span-2">' +
+                    '<label class="block text-[11px] font-bold text-slate-400 mb-1">Ghi chú cấp phát (tùy chọn)</label>' +
+                    '<input id="gen-key-note" type="text" placeholder="VD: Học viên Nguyễn Văn A / Lớp CNTT 1..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500" />' +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" onclick="AdminApp.generateBatchKeys()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-lg transition flex items-center justify-center gap-2">' +
+                  '<i class="fa-solid fa-plus"></i> Tạo Key API Tự Động (anyht-...)' +
+                '</button>' +
+              '</div>' +
+
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">' +
+                '<div class="space-y-1">' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Tự Đặt Mã Riêng</span>' +
+                  '<h3 class="text-sm font-extrabold text-white">Tạo Key Tùy Chỉnh Bắt Đầu Bằng <code class="text-amber-300 font-mono">anyht</code></h3>' +
+                  '<p class="text-xs text-slate-400">Đặt mã dễ nhớ riêng cho từng học viên (luôn giữ tiền tố <strong class="text-white">anyht-</strong>).</p>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                  '<div>' +
+                    '<label class="block text-[11px] font-bold text-slate-400 mb-1">Mã Key (bắt đầu bằng anyht-)</label>' +
+                    '<div class="flex items-center rounded-xl bg-slate-950 border border-slate-700 focus-within:border-amber-500 overflow-hidden">' +
+                      '<span class="px-3 py-2.5 bg-slate-900 text-amber-300 font-mono text-xs font-extrabold border-r border-slate-800 select-none">anyht-</span>' +
+                      '<input id="gen-custom-suffix" type="text" placeholder="vip2026" class="w-full px-3 py-2.5 bg-transparent text-xs font-mono text-white focus:outline-none" />' +
+                    '</div>' +
+                  '</div>' +
+                  '<div>' +
+                    '<label class="block text-[11px] font-bold text-slate-400 mb-1">Ghi chú người nhận</label>' +
+                    '<input id="gen-custom-note" type="text" placeholder="VD: Cấp riêng cho bạn Nam..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-500" />' +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" onclick="AdminApp.generateCustomKey()" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow-lg transition flex items-center justify-center gap-2">' +
+                  '<i class="fa-solid fa-key"></i> Tạo Key Tùy Chỉnh (anyht-...)' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">' +
+              '<div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">' +
+                '<div class="flex flex-wrap items-center gap-2">' + filterPills + '</div>' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<input id="admin-key-search-input" type="text" value="' + esc(this.keySearchQuery) + '" oninput="AdminApp.onKeySearchInput(this.value)" placeholder="Tìm mã Key, email, tên HV..." class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-56 focus:outline-none focus:border-indigo-500" />' +
+                  '<button onclick="AdminApp.copyAllUnusedKeys()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition"><i class="fa-regular fa-copy mr-1"></i>Copy tất cả Key chưa dùng</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="overflow-x-auto">' +
+                '<table class="w-full text-left text-xs">' +
+                  '<thead class="bg-slate-950/70 text-slate-400 uppercase">' +
+                    '<tr>' +
+                      '<th class="p-3.5">Mã Key API (anyht)</th>' +
+                      '<th class="p-3.5">Trạng thái</th>' +
+                      '<th class="p-3.5">Tài khoản sử dụng (Duy nhất 1 TK)</th>' +
+                      '<th class="p-3.5">Ghi chú & Ngày tạo</th>' +
+                      '<th class="p-3.5">Quản lý</th>' +
+                    '</tr>' +
+                  '</thead>' +
+                  '<tbody class="divide-y divide-slate-800">' + rowsHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      },
+
+      render: function () {
+        var el = document.getElementById("admin-content");
+        if (this.activeTab === "students") {
+          el.innerHTML = this.renderStudentsAndMongoTab();
+          return;
+        }
+        if (this.activeTab === "keys") {
+          el.innerHTML = this.renderKeysTab();
+          return;
+        }
+
+        var list = Object.values(this.units);
+        var totalVocab = list.reduce(function (s, u) { return s + ((u && u.vocabulary && u.vocabulary.length) || 0); }, 0);
+        var totalMcq = list.reduce(function (s, u) { return s + ((u && u.mcqs && u.mcqs.length) || 0); }, 0);
+        var totalMatch = list.reduce(function (s, u) { return s + ((u && u.matching && u.matching.length) || 0); }, 0);
+        var totalTrans = list.reduce(function (s, u) { return s + ((u && u.translations && u.translations.length) || 0); }, 0);
+        var self = this;
+
+        if (this.activeTab === "dashboard") {
+          var rowsHtml = list.map(function (u) {
+            return '<tr class="hover:bg-slate-800/40">' +
+              '<td class="p-3.5 font-mono font-bold text-indigo-400">' + u.id + '</td>' +
+              '<td class="p-3.5 font-bold text-white">' + u.title + '</td>' +
+              '<td class="p-3.5">' + ((u.vocabulary || []).length) + '</td>' +
+              '<td class="p-3.5">' + ((u.mcqs || []).length) + '</td>' +
+              '<td class="p-3.5">' + ((u.matching || []).length) + '</td>' +
+              '<td class="p-3.5">' + ((u.translations || []).length) + '</td>' +
+              '<td class="p-3.5"><button onclick="AdminApp.selectedUnit=\'' + u.id + '\'; AdminApp.switchTab(\'cms\')" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">Xem dữ liệu</button></td>' +
+            '</tr>';
+          }).join("");
+
+          el.innerHTML =
+            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Tổng Từ Vựng CNTT</span><p class="text-2xl font-black text-indigo-400 mt-1">' + totalVocab + ' từ</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Câu Hỏi Trắc Nghiệm</span><p class="text-2xl font-black text-emerald-400 mt-1">' + totalMcq + ' câu</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Cặp Nối Thuật Ngữ</span><p class="text-2xl font-black text-amber-400 mt-1">' + totalMatch + ' câu</p></div>' +
+              '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800"><span class="text-xs text-slate-400">Câu Dịch Học Thuật</span><p class="text-2xl font-black text-cyan-400 mt-1">' + totalTrans + ' câu</p></div>' +
+            '</div>' +
+            '<div class="mt-6 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">' +
+              '<div class="p-4 border-b border-slate-800 flex items-center justify-between"><h3 class="text-sm font-extrabold text-white">Dữ Liệu Học Phần Hiện Có</h3><span class="text-xs font-mono text-slate-400">' + list.length + ' Units</span></div>' +
+              '<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-950/60 text-slate-400 uppercase"><tr><th class="p-3.5">Mã</th><th class="p-3.5">Tên Unit</th><th class="p-3.5">Từ vựng</th><th class="p-3.5">MCQ</th><th class="p-3.5">Matching</th><th class="p-3.5">Dịch thuật</th><th class="p-3.5">Quản lý</th></tr></thead><tbody class="divide-y divide-slate-800">' + rowsHtml + '</tbody></table></div>' +
+            '</div>';
+          return;
+        }
+
+        if (this.activeTab === "cms") {
+          var cur = this.units[this.selectedUnit] || list[0];
+          var items = (cur[this.selectedCategory] || []).filter(function (x) {
+            return JSON.stringify(x).toLowerCase().indexOf(self.searchQuery.toLowerCase()) !== -1;
+          });
+
+          var unitOpts = list.map(function (u) {
+            return '<option value="' + u.id + '" ' + (u.id === self.selectedUnit ? 'selected' : '') + '>' + u.title + '</option>';
+          }).join("");
+
+          var itemsHtml = items.map(function (item, idx) {
+            var inner = "";
+            if (self.selectedCategory === "vocabulary") {
+              inner = '<p class="font-bold text-indigo-400">' + (item.id || idx + 1) + '. ' + item.word + ' <span class="font-mono text-slate-400">' + (item.ipa || '') + '</span></p><p class="text-slate-200">' + item.meaning + '</p>';
+            } else if (self.selectedCategory === "mcqs") {
+              inner = '<p class="font-bold text-white">' + item.q + '</p><p class="text-slate-400">' + (item.options || []).join(" | ") + '</p><p class="text-emerald-400">Đáp án đúng: ' + ((item.options || [])[item.correct] || '') + '</p>';
+            } else if (self.selectedCategory === "matching") {
+              inner = '<p class="font-bold text-amber-300">' + item.term + ' -> [' + item.correctLetter + ']</p><p class="text-slate-300">' + item.definition + '</p>';
+            } else {
+              inner = '<p class="font-bold text-cyan-300">' + item.source + '</p><p class="text-emerald-300">Bản dịch mẫu: ' + item.modelAnswer + '</p>';
+            }
+            return '<div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs space-y-1">' + inner + '</div>';
+          }).join("") || '<p class="text-xs text-slate-500 py-4 text-center">Không có dữ liệu.</p>';
+
+          el.innerHTML =
+            '<div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">' +
+              '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                '<div class="flex flex-wrap gap-2">' +
+                  '<select onchange="AdminApp.selectedUnit=this.value; AdminApp.render()" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">' + unitOpts + '</select>' +
+                  '<select onchange="AdminApp.selectedCategory=this.value; AdminApp.render()" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white">' +
+                    '<option value="vocabulary" ' + (this.selectedCategory === "vocabulary" ? "selected" : "") + '>Từ vựng (vocab.js)</option>' +
+                    '<option value="mcqs" ' + (this.selectedCategory === "mcqs" ? "selected" : "") + '>Trắc nghiệm (MCQ)</option>' +
+                    '<option value="matching" ' + (this.selectedCategory === "matching" ? "selected" : "") + '>Nối từ (Matching)</option>' +
+                    '<option value="translations" ' + (this.selectedCategory === "translations" ? "selected" : "") + '>Dịch câu (Translation)</option>' +
+                  '</select>' +
+                  '<input type="text" value="' + this.searchQuery + '" oninput="AdminApp.searchQuery=this.value; AdminApp.render()" placeholder="Tìm từ khóa..." class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white w-52" />' +
+                '</div>' +
+                '<button onclick="AdminApp.exportJson(\'' + cur.id + '\')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition"><i class="fa-solid fa-download mr-1"></i> Xuất JSON</button>' +
+              '</div>' +
+              '<div class="space-y-2 max-h-[520px] overflow-y-auto pr-1">' + itemsHtml + '</div>' +
+            '</div>';
+          return;
+        }
+
+        if (this.activeTab === "api") {
+          var eps = ["/api/health", "/api/admin/me", "/api/admin/mongodb/status", "/api/admin/students", "/api/admin/keys", "/api/admin/units"];
+          var btns = eps.map(function (ep) {
+            return '<button onclick="AdminApp.runApiTest(\'' + ep + '\')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-indigo-600 text-xs font-mono font-bold text-cyan-300 hover:text-white border border-slate-700 transition">GET ' + ep + '</button>';
+          }).join("");
+
+          el.innerHTML =
+            '<div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">' +
+              '<h3 class="text-sm font-extrabold text-white">Kiểm Thử REST API Đã Bảo Mật</h3>' +
+              '<div class="flex flex-wrap gap-2">' + btns + '</div>' +
+              '<pre class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto max-h-[440px]">' + this.apiResponseText + '</pre>' +
+            '</div>';
+        }
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", function () { AdminApp.init(); });
+  </script>
+</body>
+</html>
