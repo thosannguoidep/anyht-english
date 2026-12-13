@@ -198,7 +198,15 @@ async function requestHandler(req, res) {
   const reqUrl = new URL(req.url, "http://localhost:" + currentPort);
   let pathname = "/";
   try {
-    pathname = decodeURIComponent(reqUrl.pathname);
+    const rewrittenPath = reqUrl.searchParams.get("__pathname");
+    if (rewrittenPath) {
+      pathname = decodeURIComponent(rewrittenPath.startsWith("/") ? rewrittenPath : "/" + rewrittenPath);
+      reqUrl.searchParams.delete("__pathname");
+      const cleanQuery = reqUrl.searchParams.toString();
+      req.url = pathname + (cleanQuery ? "?" + cleanQuery : "");
+    } else {
+      pathname = decodeURIComponent(reqUrl.pathname);
+    }
   } catch (e) {
     return sendStealth404(res);
   }
