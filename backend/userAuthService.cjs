@@ -65,21 +65,49 @@ function saveSessionsObj(obj) {
 function loadOAuthConfig() {
   let fileCfg = {};
   try {
-    fileCfg = JSON.parse(fs.readFileSync(OAUTH_CONFIG_FILE, "utf8"));
+    if (fs.existsSync(OAUTH_CONFIG_FILE)) {
+      fileCfg = JSON.parse(fs.readFileSync(OAUTH_CONFIG_FILE, "utf8"));
+    }
   } catch (e) {}
+
+  const atlasCfg = (mongoDbManager.getCachedOAuthConfig && mongoDbManager.getCachedOAuthConfig()) || {};
 
   return {
     google: {
-      clientId: process.env.GOOGLE_CLIENT_ID || (fileCfg.google && fileCfg.google.clientId) || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || (fileCfg.google && fileCfg.google.clientSecret) || ""
+      clientId:
+        process.env.GOOGLE_CLIENT_ID ||
+        (fileCfg.google && fileCfg.google.clientId) ||
+        (atlasCfg.google && atlasCfg.google.clientId) ||
+        "",
+      clientSecret:
+        process.env.GOOGLE_CLIENT_SECRET ||
+        (fileCfg.google && fileCfg.google.clientSecret) ||
+        (atlasCfg.google && atlasCfg.google.clientSecret) ||
+        ""
     },
     facebook: {
-      appId: process.env.FACEBOOK_APP_ID || (fileCfg.facebook && fileCfg.facebook.appId) || "",
-      appSecret: process.env.FACEBOOK_APP_SECRET || (fileCfg.facebook && fileCfg.facebook.appSecret) || ""
+      appId:
+        process.env.FACEBOOK_APP_ID ||
+        (fileCfg.facebook && fileCfg.facebook.appId) ||
+        (atlasCfg.facebook && atlasCfg.facebook.appId) ||
+        "",
+      appSecret:
+        process.env.FACEBOOK_APP_SECRET ||
+        (fileCfg.facebook && fileCfg.facebook.appSecret) ||
+        (atlasCfg.facebook && atlasCfg.facebook.appSecret) ||
+        ""
     },
     apple: {
-      clientId: process.env.APPLE_CLIENT_ID || (fileCfg.apple && fileCfg.apple.clientId) || "",
-      redirectUri: process.env.APPLE_REDIRECT_URI || (fileCfg.apple && fileCfg.apple.redirectUri) || ""
+      clientId:
+        process.env.APPLE_CLIENT_ID ||
+        (fileCfg.apple && fileCfg.apple.clientId) ||
+        (atlasCfg.apple && atlasCfg.apple.clientId) ||
+        "",
+      redirectUri:
+        process.env.APPLE_REDIRECT_URI ||
+        (fileCfg.apple && fileCfg.apple.redirectUri) ||
+        (atlasCfg.apple && atlasCfg.apple.redirectUri) ||
+        ""
     }
   };
 }
@@ -231,7 +259,38 @@ function parseCookies(req) {
   return out;
 }
 
-function createSessionCookie(userId, rememberMe) {
+function createSignedOAuthState(provider) {
+  const payload = JSON.stringify({
+    p: provider,
+    exp: Date.now() + 15 * 60 * 1000,
+    n: crypto.randomBytes(8).toString("hex")
+  });
+  const b64 = Buffer.from(payload, "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(b64).digest("hex");
+  return b64 + "." + sig;
+}
+
+function verifySignedOAuthState(rawState, expectedProvider) {
+  if (!rawState) return false;
+  if (oauthStates.has(rawState)) {
+    const rec = oauthStates.get(rawState);
+    oauthStates.delete(rawState);
+    return Boolean(rec && rec.provider === expectedProvider && Date.now() <= rec.expiresAt);
+  }
+  const parts = String(rawState).split(".");
+  if (parts.length !== 2) return false;
+  const [b64, sig] = parts;
+  const expectedSig = crypto.createHmac("sha256", SESSION_SECRET).update(b64).digest("hex");
+  if (sig !== expectedSig) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    return Boolean(parsed && parsed.p === expectedProvider && Date.now() <= Number(parsed.exp || 0));
+  } catch (e) {
+    return false;
+  }
+}
+
+function createSessionCookie(userId, rememberMe, isHttps) {
   const sid = crypto.randomBytes(24).toString("hex");
   const maxAgeSec = rememberMe ? 30 * 24 * 3600 : 12 * 3600;
   const sessions = loadSessionsObj();
@@ -241,7 +300,14 @@ function createSessionCookie(userId, rememberMe) {
   };
   saveSessionsObj(sessions);
   const signed = encodeURIComponent(signSessionId(sid));
-  return "anyht_user_sid=" + signed + "; HttpOnly; Path=/; Max-Age=" + maxAgeSec + "; SameSite=Lax";
+  return (
+    "anyht_user_sid=" +
+    signed +
+    "; HttpOnly; Path=/; Max-Age=" +
+    maxAgeSec +
+    "; SameSite=Lax" +
+    (isHttps ? "; Secure" : "")
+  );
 }
 
 function getBaseUrl(req) {
@@ -455,12 +521,17 @@ function sendOAuthErrorPage(res, errorTitle, errorDetail) {
 }
 
 function sendMissingCredentialsSetupPage(res, req, provider) {
-  if (!isLocalhostRequest(req)) {
-    return sendOAuthErrorPage(res, "Chưa cấu hình OAuth", "Quản trị viên chưa điền khóa OAuth cho nhà cung cấp này.");
-  }
-
   const baseUrl = getBaseUrl(req);
   const callbackUrl = baseUrl + "/api/auth/callback/" + provider;
+
+  if (!isLocalhostRequest(req)) {
+    return sendOAuthErrorPage(
+      res,
+      "Chưa cấu hình biến môi trường OAuth / MongoDB trên Vercel",
+      "Hãy kiểm tra biến MONGO_URI (hoặc GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET) trong Vercel Settings -> Environment Variables và thêm đường dẫn Callback sau vào Google Cloud Console: " +
+        callbackUrl
+    );
+  }
 
   let portalName = "Google Cloud Console";
   let portalUrl = "https://console.cloud.google.com/apis/credentials";
@@ -555,8 +626,7 @@ async function handleRequest(req, res, pathname) {
   if (pathname.indexOf("/api/auth/oauth/") === 0 && req.method === "GET") {
     const provider = pathname.split("/")[4];
     const baseUrl = getBaseUrl(req);
-    const state = crypto.randomBytes(18).toString("hex");
-    oauthStates.set(state, { provider: provider, expiresAt: Date.now() + 10 * 60 * 1000 });
+    const state = createSignedOAuthState(provider);
 
     if (provider === "google") {
       if (!oauthCfg.google.clientId || !oauthCfg.google.clientSecret) {
@@ -625,10 +695,8 @@ async function handleRequest(req, res, pathname) {
 
     const code = reqUrl.searchParams.get("code") || "";
     const state = reqUrl.searchParams.get("state") || "";
-    const stRecord = oauthStates.get(state);
-    oauthStates.delete(state);
 
-    if (!stRecord || stRecord.provider !== "google" || Date.now() > stRecord.expiresAt) {
+    if (!verifySignedOAuthState(state, "google")) {
       return sendOAuthErrorPage(res, "Phiên OAuth hết hạn", "Vui lòng bấm Đăng nhập với Google lại.");
     }
 
@@ -678,10 +746,8 @@ async function handleRequest(req, res, pathname) {
 
     const code = reqUrl.searchParams.get("code") || "";
     const state = reqUrl.searchParams.get("state") || "";
-    const stRecord = oauthStates.get(state);
-    oauthStates.delete(state);
 
-    if (!stRecord || stRecord.provider !== "facebook" || Date.now() > stRecord.expiresAt) {
+    if (!verifySignedOAuthState(state, "facebook")) {
       return sendOAuthErrorPage(res, "Phiên OAuth hết hạn", "Vui lòng thử đăng nhập bằng Facebook lại.");
     }
 
@@ -732,9 +798,7 @@ async function handleRequest(req, res, pathname) {
       }
 
       const state = String(params.state || "");
-      const stRecord = oauthStates.get(state);
-      oauthStates.delete(state);
-      if (!stRecord || stRecord.provider !== "apple") {
+      if (!verifySignedOAuthState(state, "apple")) {
         return sendOAuthErrorPage(res, "Phiên Apple OAuth không hợp lệ", "State không khớp.");
       }
 

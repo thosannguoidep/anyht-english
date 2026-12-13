@@ -3,14 +3,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".vercel_public",
   "functions": {
-    "api/index.cjs": {
-      "includeFiles": "{*.cjs,admin-ui/**,.vercel_public/src/data/itEsp/**}"
+    "api/index.js": {
+      "includeFiles": "{*.cjs,*.js,admin-ui/**,.vercel_public/src/data/itEsp/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.cjs" },
-    { "source": "/anyht-gate", "destination": "/api/index.cjs" },
-    { "source": "/admin", "destination": "/api/index.cjs" },
-    { "source": "/admin/(.*)", "destination": "/api/index.cjs" }
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/anyht-gate", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin/(.*)", "destination": "/api/index.js" }
   ]
 }

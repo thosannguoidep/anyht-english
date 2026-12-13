@@ -30,6 +30,8 @@ try {
 let UserModel = null;
 let ApiKeyModel = null;
 let SessionModel = null;
+let AppSettingModel = null;
+let cachedOAuthConfig = null;
 
 let connectionState = {
   connected: false,
@@ -160,9 +162,18 @@ function ensureModels() {
     { collection: "sessions", versionKey: false }
   );
 
+  const appSettingSchema = new mongoose.Schema(
+    {
+      key: { type: String, required: true, unique: true, index: true },
+      value: { type: mongoose.Schema.Types.Mixed, default: {} }
+    },
+    { collection: "app_settings", minimize: false, versionKey: false }
+  );
+
   UserModel = mongoose.models.AnyhtUser || mongoose.model("AnyhtUser", userSchema);
   ApiKeyModel = mongoose.models.AnyhtApiKey || mongoose.model("AnyhtApiKey", apiKeySchema);
   SessionModel = mongoose.models.AnyhtSession || mongoose.model("AnyhtSession", sessionSchema);
+  AppSettingModel = mongoose.models.AnyhtAppSetting || mongoose.model("AnyhtAppSetting", appSettingSchema);
   return true;
 }
 
@@ -225,6 +236,21 @@ async function initialSyncWithAtlas() {
     );
   }
 
+  // Đồng bộ cấu hình OAuth cục bộ lên Atlas (không qua GitHub) nếu có
+  const localOAuthPath = path.join(__dirname, "oauth-config.json");
+  if (!IS_SERVERLESS && fs.existsSync(localOAuthPath)) {
+    try {
+      const localOAuth = JSON.parse(fs.readFileSync(localOAuthPath, "utf8"));
+      if (localOAuth && localOAuth.google && localOAuth.google.clientId) {
+        await AppSettingModel.updateOne(
+          { key: "oauth_config" },
+          { $set: { key: "oauth_config", value: localOAuth } },
+          { upsert: true }
+        );
+      }
+    } catch (e) {}
+  }
+
   // 2. Kéo dữ liệu chuẩn từ MongoDB Atlas về bộ đệm local
   await pullFromAtlasToLocal();
 }
@@ -234,11 +260,16 @@ async function pullFromAtlasToLocal() {
   if (!isConnected()) return false;
   ensureModels();
 
-  const [remoteUsers, remoteKeys, remoteSessions] = await Promise.all([
+  const [remoteUsers, remoteKeys, remoteSessions, oauthDoc] = await Promise.all([
     UserModel.find({}).sort({ createdAt: -1 }).lean(),
     ApiKeyModel.find({}).sort({ createdAt: -1 }).lean(),
-    SessionModel.find({ expiresAt: { $gt: Date.now() } }).lean()
+    SessionModel.find({ expiresAt: { $gt: Date.now() } }).lean(),
+    AppSettingModel.findOne({ key: "oauth_config" }).lean()
   ]);
+
+  if (oauthDoc && oauthDoc.value) {
+    cachedOAuthConfig = oauthDoc.value;
+  }
 
   const cleanUsers = remoteUsers.map(u => {
     const copy = Object.assign({}, u);
@@ -475,12 +506,17 @@ async function ensureReady() {
   }
 }
 
+function getCachedOAuthConfig() {
+  return cachedOAuthConfig;
+}
+
 module.exports = {
   DATA_DIR: DATA_DIR,
   IS_SERVERLESS: IS_SERVERLESS,
   ensureReady: ensureReady,
   hasPendingSyncs: hasPendingSyncs,
   flushPendingSyncs: flushPendingSyncs,
+  getCachedOAuthConfig: getCachedOAuthConfig,
   isConnected: isConnected,
   getStatus: getStatus,
   connectToMongoUri: connectToMongoUri,

@@ -3,14 +3,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "frontend",
   "functions": {
-    "api/index.cjs": {
+    "api/index.js": {
       "includeFiles": "{backend/**,frontend/src/data/itEsp/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.cjs" },
-    { "source": "/anyht-gate", "destination": "/api/index.cjs" },
-    { "source": "/admin", "destination": "/api/index.cjs" },
-    { "source": "/admin/(.*)", "destination": "/api/index.cjs" }
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/anyht-gate", "destination": "/api/index.js" },
+    { "source": "/admin", "destination": "/api/index.js" },
+    { "source": "/admin/(.*)", "destination": "/api/index.js" }
   ]
 }
