@@ -17,12 +17,15 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASS || "Anyht@2026";
 const SECRET_LOGIN_PATH = process.env.ADMIN_GATE || "/anyht-gate";
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // Phiên Admin tự hết hạn sau 4 giờ
 
-// Mã hóa mật khẩu trong RAM bằng thuật toán scrypt + Khóa ký phiên 256-bit ngẫu nhiên
-const PASSWORD_SALT = crypto.randomBytes(16);
+// Mã hóa mật khẩu bằng scrypt + Khóa ký phiên ổn định (tương thích cả Local & Vercel Serverless)
+const PASSWORD_SALT = crypto.createHash("md5").update("anyht_admin_salt_v2").digest();
 const ADMIN_PASSWORD_HASH = crypto.scryptSync(ADMIN_PASSWORD, PASSWORD_SALT, 64);
-const SESSION_SECRET = crypto.randomBytes(32);
+const SESSION_SECRET = crypto
+  .createHash("sha256")
+  .update(process.env.SESSION_SECRET || (ADMIN_USERNAME + ":" + ADMIN_PASSWORD + ":anyht_admin_sid_v2"))
+  .digest();
 
-const activeAdminSessions = new Map(); // token -> { username, expiresAt }
+const revokedAdminTokens = new Set();
 const loginAttempts = new Map();       // ip -> { count, lockedUntil }
 
 let currentPort = Number(process.env.PORT) || 5000;
@@ -43,31 +46,33 @@ const MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
-function signToken(token) {
-  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(token).digest("hex");
-  return token + "." + sig;
+function signToken(payloadStr) {
+  const b64 = Buffer.from(payloadStr, "utf8").toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(b64).digest("hex");
+  return b64 + "." + sig;
 }
 
 function verifySignedCookie(rawCookieValue) {
   if (!rawCookieValue || rawCookieValue.indexOf(".") === -1) return null;
   const parts = rawCookieValue.split(".");
   if (parts.length !== 2) return null;
-  const [token, sig] = parts;
+  const [b64, sig] = parts;
+  if (revokedAdminTokens.has(b64)) return null;
 
-  const expectedSig = crypto.createHmac("sha256", SESSION_SECRET).update(token).digest("hex");
+  const expectedSig = crypto.createHmac("sha256", SESSION_SECRET).update(b64).digest("hex");
   const sigBuf = Buffer.from(sig, "utf8");
   const expBuf = Buffer.from(expectedSig, "utf8");
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
 
-  const session = activeAdminSessions.get(token);
-  if (!session) return null;
-  if (Date.now() > session.expiresAt) {
-    activeAdminSessions.delete(token);
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, "base64url").toString("utf8"));
+    if (!parsed || !parsed.u || Date.now() > Number(parsed.exp || 0)) return null;
+    return { token: b64, username: parsed.u };
+  } catch (e) {
     return null;
   }
-  return { token, username: session.username };
 }
 
 function parseCookies(req) {
@@ -178,13 +183,29 @@ function serveFile(res, filePath, noStore = false) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-const server = http.createServer(async function (req, res) {
+async function requestHandler(req, res) {
+  const origEnd = res.end.bind(res);
+  res.end = function (...args) {
+    if (mongoDbManager.hasPendingSyncs && mongoDbManager.hasPendingSyncs()) {
+      mongoDbManager.flushPendingSyncs().finally(() => origEnd(...args));
+      return res;
+    }
+    return origEnd(...args);
+  };
+
   const reqUrl = new URL(req.url, "http://localhost:" + currentPort);
   let pathname = "/";
   try {
     pathname = decodeURIComponent(reqUrl.pathname);
   } catch (e) {
     return sendStealth404(res);
+  }
+
+  if (
+    pathname.indexOf("/api/auth/") === 0 ||
+    pathname.indexOf("/api/admin/") === 0
+  ) {
+    await mongoDbManager.ensureReady();
   }
 
   // 1. CHẶN TUYỆT ĐỐI MỌI TRUY CẬP TRỰC TIẾP VÀO THƯ MỤC /backend/...
@@ -237,13 +258,12 @@ const server = http.createServer(async function (req, res) {
       }
 
       loginAttempts.delete(clientIp);
-      const rawToken = crypto.randomBytes(24).toString("hex");
-      activeAdminSessions.set(rawToken, {
-        username: ADMIN_USERNAME,
-        expiresAt: Date.now() + SESSION_TTL_MS
+      const tokenPayload = JSON.stringify({
+        u: ADMIN_USERNAME,
+        exp: Date.now() + SESSION_TTL_MS,
+        n: crypto.randomBytes(8).toString("hex")
       });
-
-      const signedVal = encodeURIComponent(signToken(rawToken));
+      const signedVal = encodeURIComponent(signToken(tokenPayload));
       const isHttps = req.headers["x-forwarded-proto"] === "https";
       const cookieStr = "anyht_admin_sid=" + signedVal + "; HttpOnly; Path=/; Max-Age=14400; SameSite=Strict" + (isHttps ? "; Secure" : "");
 
@@ -256,7 +276,7 @@ const server = http.createServer(async function (req, res) {
   // 4. API ĐĂNG XUẤT ADMIN
   if (pathname === "/api/admin/logout" && req.method === "POST") {
     const admin = getAuthenticatedAdmin(req);
-    if (admin) activeAdminSessions.delete(admin.token);
+    if (admin) revokedAdminTokens.add(admin.token);
     return sendJson(res, 200, { success: true }, {
       "Set-Cookie": "anyht_admin_sid=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict"
     });
@@ -424,7 +444,9 @@ const server = http.createServer(async function (req, res) {
   }
 
   return serveFile(res, safeFrontendPath);
-});
+}
+
+const server = http.createServer(requestHandler);
 
 server.on("listening", function () {
   const addr = server.address();
@@ -454,4 +476,8 @@ server.on("error", function (err) {
   }
 });
 
-server.listen(currentPort);
+if (require.main === module) {
+  server.listen(currentPort);
+}
+
+module.exports = requestHandler;

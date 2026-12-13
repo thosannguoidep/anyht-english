@@ -8,38 +8,43 @@ const querystring = require("querystring");
 const apiKeyService = require("./apiKeyService.cjs");
 const mongoDbManager = require("./mongoDbManager.cjs");
 
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = mongoDbManager.DATA_DIR || path.join(__dirname, "data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 const OAUTH_CONFIG_FILE = path.join(__dirname, "oauth-config.json");
-const SESSION_SECRET = crypto.createHash("sha256").update(__dirname + "_anyht_real_oauth_v4").digest();
+const SESSION_SECRET = crypto
+  .createHash("sha256")
+  .update((process.env.SESSION_SECRET || "anyht_english_user_session_v4") + "_user")
+  .digest();
 
 const oauthStates = new Map();
 const finishTickets = new Map();
 const resetOtps = new Map();
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(USERS_FILE)) {
-  fs.writeFileSync(USERS_FILE, "[]", "utf8");
-}
-if (!fs.existsSync(SESSIONS_FILE)) {
-  fs.writeFileSync(SESSIONS_FILE, "{}", "utf8");
-}
-if (!fs.existsSync(OAUTH_CONFIG_FILE)) {
-  fs.writeFileSync(
-    OAUTH_CONFIG_FILE,
-    JSON.stringify(
-      {
-        google: { clientId: "", clientSecret: "" },
-        facebook: { appId: "", appSecret: "" },
-        apple: { clientId: "", redirectUri: "" }
-      },
-      null,
-      2
-    ),
-    "utf8"
-  );
-}
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(USERS_FILE)) {
+    fs.writeFileSync(USERS_FILE, "[]", "utf8");
+  }
+  if (!fs.existsSync(SESSIONS_FILE)) {
+    fs.writeFileSync(SESSIONS_FILE, "{}", "utf8");
+  }
+  if (!mongoDbManager.IS_SERVERLESS && !fs.existsSync(OAUTH_CONFIG_FILE)) {
+    fs.writeFileSync(
+      OAUTH_CONFIG_FILE,
+      JSON.stringify(
+        {
+          google: { clientId: "", clientSecret: "" },
+          facebook: { appId: "", appSecret: "" },
+          apple: { clientId: "", redirectUri: "" }
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+  }
+} catch (e) {}
 
 function loadSessionsObj() {
   try {
@@ -51,8 +56,10 @@ function loadSessionsObj() {
 }
 
 function saveSessionsObj(obj) {
-  fs.writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), "utf8");
-  mongoDbManager.syncSessionsToAtlas(obj);
+  try {
+    fs.writeFileSync(SESSIONS_FILE, JSON.stringify(obj, null, 2), "utf8");
+  } catch (e) {}
+  return mongoDbManager.syncSessionsToAtlas(obj);
 }
 
 function loadOAuthConfig() {
@@ -87,8 +94,10 @@ function loadUsers() {
 }
 
 function saveUsers(users) {
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), "utf8");
-  mongoDbManager.syncUsersToAtlas(users);
+  try {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), "utf8");
+  } catch (e) {}
+  return mongoDbManager.syncUsersToAtlas(users);
 }
 
 function hashPassword(password, saltHex) {

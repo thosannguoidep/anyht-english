@@ -5,14 +5,16 @@ const path = require("path");
 const crypto = require("crypto");
 const mongoDbManager = require("./mongoDbManager.cjs");
 
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = mongoDbManager.DATA_DIR || path.join(__dirname, "data");
 const KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(KEYS_FILE)) {
-  fs.writeFileSync(KEYS_FILE, "[]", "utf8");
-}
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (!fs.existsSync(KEYS_FILE)) {
+    fs.writeFileSync(KEYS_FILE, "[]", "utf8");
+  }
+} catch (e) {}
 
 function loadKeys() {
   try {
@@ -24,8 +26,10 @@ function loadKeys() {
 }
 
 function saveKeys(keys) {
-  fs.writeFileSync(KEYS_FILE, JSON.stringify(keys, null, 2), "utf8");
-  mongoDbManager.syncKeysToAtlas(keys);
+  try {
+    fs.writeFileSync(KEYS_FILE, JSON.stringify(keys, null, 2), "utf8");
+  } catch (e) {}
+  return mongoDbManager.syncKeysToAtlas(keys);
 }
 
 function randomSegment(len) {

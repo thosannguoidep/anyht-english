@@ -1,27 +1,31 @@
 "use strict";
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
-// Tải mongoose từ backend/node_modules
+// Tải mongoose từ backend/node_modules hoặc root node_modules (khi chạy trên Vercel)
 let mongoose = null;
 try {
-  mongoose = require(path.join(__dirname, "node_modules", "mongoose"));
+  mongoose = require("mongoose");
 } catch (e) {
   try {
-    mongoose = require("mongoose");
+    mongoose = require(path.join(__dirname, "node_modules", "mongoose"));
   } catch (e2) {
     mongoose = null;
   }
 }
 
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const ENV_FILE = path.join(__dirname, ".env");
-const DATA_DIR = path.join(__dirname, "data");
+const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), "anyht_data") : path.join(__dirname, "data");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+} catch (e) {}
 
 let UserModel = null;
 let ApiKeyModel = null;
@@ -62,6 +66,8 @@ function readEnvMongoUri() {
 }
 
 function writeEnvMongoUri(newUri) {
+  process.env.MONGO_URI = newUri;
+  if (IS_SERVERLESS) return;
   let lines = [];
   if (fs.existsSync(ENV_FILE)) {
     try {
@@ -171,7 +177,10 @@ function readLocalJson(filePath, fallback) {
 }
 
 function writeLocalJson(filePath, data) {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  } catch (e) {}
 }
 
 function isConnected() {
@@ -255,70 +264,94 @@ async function pullFromAtlasToLocal() {
   return true;
 }
 
+const pendingSyncPromises = new Set();
+
+function trackSync(promise) {
+  if (!promise || typeof promise.finally !== "function") return promise;
+  pendingSyncPromises.add(promise);
+  promise.finally(() => pendingSyncPromises.delete(promise));
+  return promise;
+}
+
+function hasPendingSyncs() {
+  return pendingSyncPromises.size > 0;
+}
+
+async function flushPendingSyncs() {
+  if (!pendingSyncPromises.size) return;
+  await Promise.allSettled(Array.from(pendingSyncPromises));
+}
+
 // Đẩy toàn bộ bộ đệm Users / Keys / Sessions hiện tại lên MongoDB Atlas (khi có thay đổi từ Web)
-async function syncUsersToAtlas(usersArray) {
-  if (!isConnected()) return;
-  try {
-    ensureModels();
-    const list = Array.isArray(usersArray) ? usersArray : readLocalJson(USERS_FILE, []);
-    const ops = list
-      .filter(u => u && u.id)
-      .map(u => ({
+function syncUsersToAtlas(usersArray) {
+  if (!isConnected()) return Promise.resolve();
+  return trackSync((async () => {
+    try {
+      ensureModels();
+      const list = Array.isArray(usersArray) ? usersArray : readLocalJson(USERS_FILE, []);
+      const ops = list
+        .filter(u => u && u.id)
+        .map(u => ({
+          updateOne: {
+            filter: { id: u.id },
+            update: { $set: u },
+            upsert: true
+          }
+        }));
+      if (ops.length) await UserModel.bulkWrite(ops);
+      const keepIds = list.map(u => u.id).filter(Boolean);
+      await UserModel.deleteMany({ id: { $nin: keepIds } });
+      connectionState.lastSyncAt = new Date().toISOString();
+    } catch (err) {
+      connectionState.lastError = err.message;
+    }
+  })());
+}
+
+function syncKeysToAtlas(keysArray) {
+  if (!isConnected()) return Promise.resolve();
+  return trackSync((async () => {
+    try {
+      ensureModels();
+      const list = Array.isArray(keysArray) ? keysArray : readLocalJson(KEYS_FILE, []);
+      const ops = list
+        .filter(k => k && k.id && k.key)
+        .map(k => ({
+          updateOne: {
+            filter: { id: k.id },
+            update: { $set: k },
+            upsert: true
+          }
+        }));
+      if (ops.length) await ApiKeyModel.bulkWrite(ops);
+      const keepIds = list.map(k => k.id).filter(Boolean);
+      await ApiKeyModel.deleteMany({ id: { $nin: keepIds } });
+      connectionState.lastSyncAt = new Date().toISOString();
+    } catch (err) {
+      connectionState.lastError = err.message;
+    }
+  })());
+}
+
+function syncSessionsToAtlas(sessionsObj) {
+  if (!isConnected()) return Promise.resolve();
+  return trackSync((async () => {
+    try {
+      ensureModels();
+      const obj = sessionsObj || readLocalJson(SESSIONS_FILE, {});
+      const entries = Object.entries(obj).filter(([, s]) => s && s.userId && s.expiresAt > Date.now());
+      const ops = entries.map(([sid, s]) => ({
         updateOne: {
-          filter: { id: u.id },
-          update: { $set: u },
+          filter: { sid: sid },
+          update: { $set: { sid: sid, userId: s.userId, expiresAt: s.expiresAt } },
           upsert: true
         }
       }));
-    if (ops.length) await UserModel.bulkWrite(ops);
-    const keepIds = list.map(u => u.id).filter(Boolean);
-    await UserModel.deleteMany({ id: { $nin: keepIds } });
-    connectionState.lastSyncAt = new Date().toISOString();
-  } catch (err) {
-    connectionState.lastError = err.message;
-  }
-}
-
-async function syncKeysToAtlas(keysArray) {
-  if (!isConnected()) return;
-  try {
-    ensureModels();
-    const list = Array.isArray(keysArray) ? keysArray : readLocalJson(KEYS_FILE, []);
-    const ops = list
-      .filter(k => k && k.id && k.key)
-      .map(k => ({
-        updateOne: {
-          filter: { id: k.id },
-          update: { $set: k },
-          upsert: true
-        }
-      }));
-    if (ops.length) await ApiKeyModel.bulkWrite(ops);
-    const keepIds = list.map(k => k.id).filter(Boolean);
-    await ApiKeyModel.deleteMany({ id: { $nin: keepIds } });
-    connectionState.lastSyncAt = new Date().toISOString();
-  } catch (err) {
-    connectionState.lastError = err.message;
-  }
-}
-
-async function syncSessionsToAtlas(sessionsObj) {
-  if (!isConnected()) return;
-  try {
-    ensureModels();
-    const obj = sessionsObj || readLocalJson(SESSIONS_FILE, {});
-    const entries = Object.entries(obj).filter(([, s]) => s && s.userId && s.expiresAt > Date.now());
-    const ops = entries.map(([sid, s]) => ({
-      updateOne: {
-        filter: { sid: sid },
-        update: { $set: { sid: sid, userId: s.userId, expiresAt: s.expiresAt } },
-        upsert: true
-      }
-    }));
-    if (ops.length) await SessionModel.bulkWrite(ops);
-    const keepSids = entries.map(([sid]) => sid);
-    await SessionModel.deleteMany({ sid: { $nin: keepSids } });
-  } catch (err) {}
+      if (ops.length) await SessionModel.bulkWrite(ops);
+      const keepSids = entries.map(([sid]) => sid);
+      await SessionModel.deleteMany({ sid: { $nin: keepSids } });
+    } catch (err) {}
+  })());
 }
 
 async function connectToMongoUri(rawUri, persistToEnv = false) {
@@ -418,7 +451,36 @@ function getStatus() {
   };
 }
 
+let bootPromise = null;
+let lastServerlessPullAt = 0;
+
+async function ensureReady() {
+  if (!isConnected()) {
+    const savedUri = readEnvMongoUri();
+    if (savedUri) {
+      if (!bootPromise) {
+        bootPromise = connectToMongoUri(savedUri, false).finally(() => {
+          bootPromise = null;
+        });
+      }
+      try {
+        await bootPromise;
+      } catch (e) {}
+    }
+  } else if (IS_SERVERLESS && Date.now() - lastServerlessPullAt > 2500) {
+    lastServerlessPullAt = Date.now();
+    try {
+      await pullFromAtlasToLocal();
+    } catch (e) {}
+  }
+}
+
 module.exports = {
+  DATA_DIR: DATA_DIR,
+  IS_SERVERLESS: IS_SERVERLESS,
+  ensureReady: ensureReady,
+  hasPendingSyncs: hasPendingSyncs,
+  flushPendingSyncs: flushPendingSyncs,
   isConnected: isConnected,
   getStatus: getStatus,
   connectToMongoUri: connectToMongoUri,
