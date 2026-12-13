@@ -10,6 +10,8 @@ backend/oauth-config.json
 
 # Bỏ qua dữ liệu tài khoản/phiên/key lưu tạm cục bộ (đã đồng bộ trên MongoDB Atlas)
 backend/data/*.json
+backend/.vercel_public/
+.vercel/
 
 # Bỏ qua file rác của hệ điều hành
 .DS_Store

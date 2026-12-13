@@ -4,8 +4,9 @@
   "description": "Full-Stack EdTech Backend with Node.js, Express, and MongoDB",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node server.cjs",
+    "build": "node build-vercel.cjs",
+    "dev": "nodemon server.cjs",
     "seed": "node seeds/seedRunner.js"
   },
   "dependencies": {

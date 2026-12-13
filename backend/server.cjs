@@ -29,7 +29,9 @@ const revokedAdminTokens = new Set();
 const loginAttempts = new Map();       // ip -> { count, lockedUntil }
 
 let currentPort = Number(process.env.PORT) || 5000;
-const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
+const FRONTEND_DIR = fs.existsSync(path.join(__dirname, "..", "frontend"))
+  ? path.join(__dirname, "..", "frontend")
+  : path.join(__dirname, ".vercel_public");
 const ADMIN_UI_DIR = path.join(__dirname, "admin-ui");
 
 const MIME_TYPES = {
