@@ -588,8 +588,7 @@ Object.assign(window.App, {
     if (isCorrect) {
       window.AudioEngine.playTone("success");
       window.AudioEngine.speak(cleanTarget, 1.0);
-      if (this.addXp) this.addXp(15);
-      else this.state.user.xp += 15;
+      this.awardXpOnce?.(`typing:${unitId}:${itemId}`, 4);
     } else {
       window.AudioEngine.playTone("error");
     }

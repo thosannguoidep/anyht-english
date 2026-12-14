@@ -510,8 +510,8 @@
         if (typeof origAddXp === "function") {
           window.App.addXp = function (amount) {
             var res = origAddXp.apply(this, arguments);
-            if (Number(amount) > 0) {
-              self.triggerCheer("+" + amount + " XP! Tuyệt đỉnh quá luôn! 🎉");
+            if (Number(res) > 0) {
+              self.triggerCheer("+" + res + " XP! Tuyệt đỉnh quá luôn! 🎉");
             }
             return res;
           };

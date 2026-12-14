@@ -385,11 +385,11 @@ Object.assign(window.App, {
     if (targetPart === "ALL" || targetPart === "READING" || targetPart === "CLOZE") {
       st.fullReadingCompSets = this.shuffleArray([...(bank.readingComprehensionSets || [])]).map(rc => ({
         ...rc,
-        questions: this.shuffleArray([...(rc.questions || [])]).map((q, idx) => {
+        questions: this.shuffleArray((rc.questions || []).map((q, origIdx) => ({ ...q, _origIdx: origIdx }))).map(q => {
           const sh = this.shuffleMcqOptionsSmart(q.options, q.correct);
           return {
             ...q,
-            uid: `${rc.id}-q-${idx + 1}`,
+            uid: `${rc.id}-q-${q.id || q._origIdx + 1}`,
             cleanQ: q.q.replace(/^\[[^\]]+\]\s*/, ""),
             tag: (q.q.match(/^\[([^\]]+)\]/) || [])[1] || rc.unitBadge,
             options: sh.options,
@@ -468,7 +468,7 @@ Object.assign(window.App, {
     st.fullMcqAnswers[uid] = choiceIdx;
     if (choiceIdx === item.correct) {
       window.AudioEngine?.playTone?.("success");
-      this.addXp?.(6);
+      this.awardXpOnce?.(`tacn1_mcq:${item.uid}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
     }
@@ -656,7 +656,7 @@ Object.assign(window.App, {
     if (blankObj && val) {
       if (val.toLowerCase() === blankObj.answer.toLowerCase()) {
         window.AudioEngine?.playTone?.("success");
-        this.addXp?.(5);
+        this.awardXpOnce?.(`tacn1_cloze:${passageKey}:${blankIdx}`, 3);
       } else {
         window.AudioEngine?.playTone?.("error");
       }
@@ -803,7 +803,7 @@ Object.assign(window.App, {
     if (termObj && letter) {
       if (letter === termObj.correctLetter) {
         window.AudioEngine?.playTone?.("success");
-        this.addXp?.(6);
+        this.awardXpOnce?.(`tacn1_match:${termObj.uid || String(termObj.cleanTerm || "").toLowerCase()}`, 3);
         const nextUnfinished = board.terms.find(t => st.fullMatchAnswers[t.uid] !== t.correctLetter);
         board.activeTermUid = nextUnfinished ? nextUnfinished.uid : null;
       } else {
@@ -984,7 +984,7 @@ Object.assign(window.App, {
     st.fullTransResults[uid] = { userText, graded };
     if (graded.passed) {
       window.AudioEngine?.playTone?.("success");
-      this.addXp?.(10);
+      this.awardXpOnce?.(`tacn1_trans:${item.uid}`, 6);
     } else {
       window.AudioEngine?.playTone?.("error");
     }
@@ -1692,20 +1692,34 @@ Object.assign(window.App, {
       localStorage.setItem("anyht_tacn1_final_history", JSON.stringify(st.history));
     } catch (e) {}
 
+    const answeredItemsCount = this.countTacn1AnsweredItems();
+    let awardedExamXp = 0;
+    const paperClaimKey = `tacn1_paper:${st.paper.id}`;
+
     if (result.totalScore10 >= 5.5) {
       window.AudioEngine?.playTone?.("success");
-      this.addXp?.(60);
     } else {
       window.AudioEngine?.playTone?.("error");
-      this.addXp?.(20);
+    }
+
+    if (answeredItemsCount >= 15 && result.totalScore10 >= 2.5 && !this.hasClaimedXp?.(paperClaimKey)) {
+      const targetXp = result.totalScore10 >= 8.0 ? 60 : result.totalScore10 >= 5.5 ? 35 : 15;
+      awardedExamXp = this.awardDailyCappedXp ? this.awardDailyCappedXp("tacn1_mock_exam", 3, targetXp) : 0;
+      if (awardedExamXp > 0 && this._claimedXpSet) {
+        this._claimedXpSet.add(paperClaimKey);
+        this.saveAttendanceState?.();
+      }
     }
 
     this.render();
     window.scrollTo({ top: 0, behavior: "smooth" });
+    const xpSuffix = awardedExamXp > 0
+      ? ` (+${awardedExamXp} XP)`
+      : (answeredItemsCount < 15 ? " (Cần làm tối thiểu 15/70 câu để nhận thưởng XP)" : "");
     this.toast(
       isAutoTimeout
-        ? `Hết giờ làm bài! Điểm bài thi 70 câu của bạn: <strong>${result.totalScore10}/10 (${result.letterGrade})</strong>.`
-        : `Đã chấm xong bài thi 70 câu! Điểm đạt được: <strong>${result.totalScore10}/10 (Xếp loại ${result.letterGrade})</strong>.`,
+        ? `Hết giờ làm bài! Điểm bài thi 70 câu của bạn: <strong>${result.totalScore10}/10 (${result.letterGrade})</strong>${xpSuffix}.`
+        : `Đã chấm xong bài thi 70 câu! Điểm đạt được: <strong>${result.totalScore10}/10 (Xếp loại ${result.letterGrade})</strong>${xpSuffix}.`,
       result.totalScore10 >= 5.5 ? "success" : "info"
     );
   },
@@ -1832,7 +1846,7 @@ Object.assign(window.App, {
     st.fullListeningMcqAnswers[qId] = choiceIdx;
     if (choiceIdx === correctIdx) {
       window.AudioEngine?.playTone?.("success");
-      this.addXp?.(6);
+      this.awardXpOnce?.(`tacn1_lis_mcq:${qId}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
     }
@@ -1846,7 +1860,7 @@ Object.assign(window.App, {
     if (val) {
       if (val.toLowerCase() === String(expected || "").toLowerCase()) {
         window.AudioEngine?.playTone?.("success");
-        this.addXp?.(6);
+        this.awardXpOnce?.(`tacn1_lis_gap:${talkId}:${blankNum}`, 3);
       } else {
         window.AudioEngine?.playTone?.("error");
       }
@@ -2093,7 +2107,7 @@ Object.assign(window.App, {
     st.fullReadingCompAnswers[uid] = choiceIdx;
     if (choiceIdx === correctIdx) {
       window.AudioEngine?.playTone?.("success");
-      this.addXp?.(6);
+      this.awardXpOnce?.(`tacn1_rc:${uid}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
     }

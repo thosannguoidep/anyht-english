@@ -449,7 +449,12 @@
         });
 
         this.isLoading = false;
-        if (window.App && window.App.addXp) window.App.addXp(10);
+        var wordCount = text.split(/\s+/).filter(Boolean).length;
+        var normSpoken = text.toLowerCase();
+        if (wordCount >= 3 && normSpoken !== (this._lastRewardedSpoken || "") && window.App && window.App.awardDailyCappedXp) {
+          this._lastRewardedSpoken = normSpoken;
+          window.App.awardDailyCappedXp("ai_speaking_turn", 10, 5);
+        }
         this.render();
         var box = document.getElementById("ai-chat-box");
         if (box) box.scrollTop = box.scrollHeight;

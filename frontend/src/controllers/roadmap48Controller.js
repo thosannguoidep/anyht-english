@@ -417,9 +417,8 @@ Object.assign(window.App, {
     }
 
     if (scoreInfo.percent >= 80) {
-      const wasDone = Boolean(this.state.completedRoadmapDays[dayNumber]);
       this.state.completedRoadmapDays[dayNumber] = true;
-      if (!wasDone) this.state.user.xp += 100;
+      this.awardXpOnce?.(`roadmap48_day_pass:${dayNumber}`, 50);
       this.saveRoadmap48Progress();
       window.AudioEngine.playTone("success");
       this.toast(
@@ -821,11 +820,8 @@ Object.assign(window.App, {
     }
 
     if (scoreInfo.percent >= 80) {
-      const wasAlreadyDone = Boolean(this.state.completedRoadmapDays[dayNumber]);
       this.state.completedRoadmapDays[dayNumber] = true;
-      if (!wasAlreadyDone) {
-        this.state.user.xp += 100;
-      }
+      this.awardXpOnce?.(`roadmap48_day_pass:${dayNumber}`, 50);
       this.saveRoadmap48Progress();
       window.AudioEngine.playTone("success");
       this.toast(

@@ -299,7 +299,10 @@ Object.assign(window.App, {
     card.efactor = newEf;
     card.lastReviewedAt = Date.now();
     this.state.srsSessionReviewed = (this.state.srsSessionReviewed || 0) + 1;
-    if (quality >= 4 && this.addXp) this.addXp(5);
+    if (quality >= 4 && this.awardXpOnce) {
+      const dayKey = this.getLocalDateKey ? this.getLocalDateKey() : new Date().toISOString().slice(0, 10);
+      this.awardXpOnce(`srs:${card.id}:${dayKey}`, 3);
+    }
     this.saveSrs();
   },
 
@@ -1281,11 +1284,11 @@ Object.assign(window.App, {
           </button>
           <button type="button" onclick="App.rateSrsCard(4)" class="p-3 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 transition text-center space-y-0.5 shadow-sm">
             <span class="text-xs font-extrabold block">3. Nhớ tốt</span>
-            <span class="text-[11px] font-mono opacity-80 block">Sau ${intGood} ngày (+5 XP)</span>
+            <span class="text-[11px] font-mono opacity-80 block">Sau ${intGood} ngày (+3 XP)</span>
           </button>
           <button type="button" onclick="App.rateSrsCard(5)" class="p-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-700 transition text-center space-y-0.5 shadow-sm">
             <span class="text-xs font-extrabold block">4. Nhớ rất sâu</span>
-            <span class="text-[11px] font-mono opacity-80 block">Sau ${intEasy} ngày (+5 XP)</span>
+            <span class="text-[11px] font-mono opacity-80 block">Sau ${intEasy} ngày (+3 XP)</span>
           </button>
         </div>
 

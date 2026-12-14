@@ -335,9 +335,9 @@ Object.assign(window.App, {
 
     if (scoreInfo.percent >= 80) {
       window.AudioEngine.playTone("success");
-      this.state.user.xp += 100;
+      const gained = this.awardXpOnce ? this.awardXpOnce(`esp_unit_exam_pass:${unitId}`, 40) : 0;
       this.toast(
-        `🎉 Xuất sắc! Bạn đạt <strong>${scoreInfo.percent}% (${scoreInfo.correct}/${scoreInfo.total} câu — ${scoreInfo.grade10}/10 điểm)</strong>!`,
+        `🎉 Xuất sắc! Bạn đạt <strong>${scoreInfo.percent}% (${scoreInfo.correct}/${scoreInfo.total} câu — ${scoreInfo.grade10}/10 điểm)</strong>${gained > 0 ? ` • Nhận <strong>+${gained} XP</strong>` : ""}!`,
         "success"
       );
     } else {

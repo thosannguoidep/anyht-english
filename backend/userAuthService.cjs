@@ -154,6 +154,9 @@ function normalizeLearningStats(rawStats) {
   const checkinDates = Array.isArray(s.checkinDates)
     ? Array.from(new Set(s.checkinDates.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")); }))).sort().slice(-180)
     : [];
+  const claimedXpKeys = Array.isArray(s.claimedXpKeys)
+    ? Array.from(new Set(s.claimedXpKeys.map(function (k) { return String(k || "").trim(); }).filter(Boolean))).slice(-5000)
+    : [];
   const isLegacyDummy = Number(s.xp) === 2450 && checkinDates.length === 0 && !s.xpInitializedV2;
   const xp = isLegacyDummy ? 0 : Math.max(0, Number(s.xp) || 0);
   const streak = isLegacyDummy ? 0 : Math.max(0, Number(s.streak) || 0);
@@ -164,6 +167,7 @@ function normalizeLearningStats(rawStats) {
     streak: streak,
     longestStreak: longestStreak,
     checkinDates: checkinDates,
+    claimedXpKeys: claimedXpKeys,
     lastCheckinDate: String(s.lastCheckinDate || (checkinDates.length ? checkinDates[checkinDates.length - 1] : "")),
     xpInitializedV2: true,
     roadmapDoneCount: Math.max(0, Number(s.roadmapDoneCount) || 0),
@@ -1146,6 +1150,16 @@ async function handleRequest(req, res, pathname) {
         )
       ).sort().slice(-180);
 
+      const incomingClaimed = Array.isArray(body.claimedXpKeys) ? body.claimedXpKeys : [];
+      const mergedClaimedKeys = Array.from(
+        new Set(
+          (prevStats.claimedXpKeys || [])
+            .concat(incomingClaimed)
+            .map(function (k) { return String(k || "").trim(); })
+            .filter(Boolean)
+        )
+      ).slice(-5000);
+
       const nextXp = body.xp !== undefined ? Math.max(0, Number(body.xp) || 0) : prevStats.xp;
       const nextStreak = body.streak !== undefined ? Math.max(0, Number(body.streak) || 0) : prevStats.streak;
       const nextLongest = Math.max(prevStats.longestStreak, nextStreak, Number(body.longestStreak) || 0);
@@ -1155,6 +1169,7 @@ async function handleRequest(req, res, pathname) {
         streak: nextStreak,
         longestStreak: nextLongest,
         checkinDates: mergedDates,
+        claimedXpKeys: mergedClaimedKeys,
         lastCheckinDate: mergedDates.length ? mergedDates[mergedDates.length - 1] : prevStats.lastCheckinDate,
         xpInitializedV2: true,
         roadmapDoneCount: Number(body.roadmapDoneCount) || prevStats.roadmapDoneCount || 0,

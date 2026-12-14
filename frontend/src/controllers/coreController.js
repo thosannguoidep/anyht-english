@@ -311,7 +311,7 @@ window.App = {
   loadAttendanceState(authUserOverride) {
     const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
     const storageKey = this.getAttendanceStorageKey(u);
-    let localObj = { xp: 0, checkinDates: [], longestStreak: 0 };
+    let localObj = { xp: 0, checkinDates: [], longestStreak: 0, claimedXpKeys: [] };
 
     try {
       const raw = localStorage.getItem(storageKey);
@@ -323,12 +323,21 @@ window.App = {
 
     const cloudStats = (u && u.learningStats) || {};
     const cloudDates = Array.isArray(cloudStats.checkinDates) ? cloudStats.checkinDates : [];
+    const cloudClaimed = Array.isArray(cloudStats.claimedXpKeys) ? cloudStats.claimedXpKeys : [];
     const cloudIsLegacyDummy = Number(cloudStats.xp) === 2450 && cloudDates.length === 0 && !cloudStats.xpInitializedV2;
     const cloudXp = cloudIsLegacyDummy ? 0 : Math.max(0, Number(cloudStats.xp) || 0);
 
     const mergedDates = Array.from(
       new Set([...(Array.isArray(localObj.checkinDates) ? localObj.checkinDates : []), ...cloudDates])
     );
+    const mergedClaimed = Array.from(
+      new Set(
+        [...(Array.isArray(localObj.claimedXpKeys) ? localObj.claimedXpKeys : []), ...cloudClaimed]
+          .map(k => String(k || "").trim())
+          .filter(Boolean)
+      )
+    ).slice(-5000);
+
     const computed = this.computeStreakFromDates(mergedDates);
     const mergedXp = Math.max(0, Number(localObj.xp) || 0, cloudXp);
     const mergedLongest = Math.max(
@@ -341,6 +350,8 @@ window.App = {
     this.state.user.streak = computed.currentStreak;
     this.state.user.longestStreak = mergedLongest;
     this.state.user.checkinDates = computed.dates;
+    this.state.user.claimedXpKeys = mergedClaimed;
+    this._claimedXpSet = new Set(mergedClaimed);
     this.state.user.checkedInToday = computed.checkedInToday;
     this.state.user.lastCheckinDate = computed.lastCheckinDate;
 
@@ -350,7 +361,8 @@ window.App = {
         JSON.stringify({
           xp: mergedXp,
           checkinDates: computed.dates,
-          longestStreak: mergedLongest
+          longestStreak: mergedLongest,
+          claimedXpKeys: mergedClaimed
         })
       );
     } catch (e) {}
@@ -358,6 +370,12 @@ window.App = {
 
   saveAttendanceState() {
     const computed = this.computeStreakFromDates(this.state.user.checkinDates || []);
+    const claimedList = this._claimedXpSet
+      ? Array.from(this._claimedXpSet).slice(-5000)
+      : (Array.isArray(this.state.user.claimedXpKeys) ? this.state.user.claimedXpKeys.slice(-5000) : []);
+    this._claimedXpSet = new Set(claimedList);
+    this.state.user.claimedXpKeys = claimedList;
+
     this.state.user.streak = computed.currentStreak;
     this.state.user.longestStreak = Math.max(Number(this.state.user.longestStreak) || 0, computed.longestStreak);
     this.state.user.checkinDates = computed.dates;
@@ -370,7 +388,8 @@ window.App = {
         JSON.stringify({
           xp: Math.max(0, Number(this.state.user.xp) || 0),
           checkinDates: computed.dates,
-          longestStreak: this.state.user.longestStreak
+          longestStreak: this.state.user.longestStreak,
+          claimedXpKeys: claimedList
         })
       );
     } catch (e) {}
@@ -586,7 +605,8 @@ window.App = {
                 <span>Cách tích lũy XP nhanh mỗi ngày:</span>
               </p>
               <p>• Điểm danh hằng ngày: <strong>+25 XP</strong> (Mốc 3 ngày: <strong>+40 XP</strong> • Mốc 7 ngày: <strong>+75 XP</strong>)</p>
-              <p>• Ôn Flashcard, Trắc nghiệm, Luyện nói AI & Thi thử 70 câu: <strong>+5 → +60 XP</strong></p>
+              <p>• Mỗi câu Trắc nghiệm / Điền từ / Nối từ đúng lần đầu: <strong>+3 XP</strong> • Gõ từ: <strong>+4 XP</strong> • Dịch câu: <strong>+6 XP</strong></p>
+              <p>• Flashcard (1 lần/thẻ/ngày): <strong>+3 XP</strong> • Qua ngày 48 Ngày: <strong>+50 XP</strong> • Thi thử 70 câu: <strong>tới +60 XP</strong></p>
               ${
                 authUser
                   ? `<p class="text-[11px] text-emerald-700 font-semibold pt-0.5"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đang đồng bộ tự động chuỗi ngày & XP với tài khoản <strong>${authUser.email}</strong></p>`
@@ -653,6 +673,7 @@ window.App = {
           streak: Math.max(0, Number(this.state.user?.streak) || 0),
           longestStreak: Math.max(0, Number(this.state.user?.longestStreak) || 0),
           checkinDates: Array.isArray(this.state.user?.checkinDates) ? this.state.user.checkinDates : [],
+          claimedXpKeys: Array.isArray(this.state.user?.claimedXpKeys) ? this.state.user.claimedXpKeys : [],
           lastCheckinDate: String(this.state.user?.lastCheckinDate || ""),
           roadmapDoneCount: done48Count,
           srsCount: (this.state.srsCards || []).length,
@@ -663,10 +684,55 @@ window.App = {
   },
 
   addXp(amount) {
-    this.state.user.xp = Math.max(0, (Number(this.state.user.xp) || 0) + (Number(amount) || 0));
+    const delta = Math.max(0, Number(amount) || 0);
+    if (delta <= 0) return 0;
+    this.state.user.xp = Math.max(0, (Number(this.state.user.xp) || 0) + delta);
     this.saveAttendanceState();
     this.updateSidebarStats();
     this.scheduleProgressSync();
+    return delta;
+  },
+
+  hasClaimedXp(claimKey) {
+    const k = String(claimKey || "").trim();
+    if (!k) return false;
+    if (!this._claimedXpSet) {
+      this._claimedXpSet = new Set(Array.isArray(this.state.user?.claimedXpKeys) ? this.state.user.claimedXpKeys : []);
+    }
+    return this._claimedXpSet.has(k);
+  },
+
+  // Chỉ cộng XP đúng 1 lần duy nhất cho mỗi mã câu hỏi / từ vựng / thẻ theo ngày (chống sửa đáp án qua lại cày XP)
+  awardXpOnce(claimKey, amount) {
+    const k = String(claimKey || "").trim();
+    const delta = Math.max(0, Number(amount) || 0);
+    if (!k || delta <= 0) return 0;
+    if (!this._claimedXpSet) {
+      this._claimedXpSet = new Set(Array.isArray(this.state.user?.claimedXpKeys) ? this.state.user.claimedXpKeys : []);
+    }
+    if (this._claimedXpSet.has(k)) {
+      return 0;
+    }
+    this._claimedXpSet.add(k);
+    this.state.user.claimedXpKeys = Array.from(this._claimedXpSet).slice(-5000);
+    return this.addXp(delta);
+  },
+
+  // Giới hạn số lượt nhận thưởng XP mỗi ngày cho các hoạt động mở như Thi thử 70 câu hoặc Hội thoại AI
+  awardDailyCappedXp(activityPrefix, maxPerDay, amount) {
+    const delta = Math.max(0, Number(amount) || 0);
+    const limit = Math.max(1, Number(maxPerDay) || 1);
+    if (delta <= 0) return 0;
+    if (!this._claimedXpSet) {
+      this._claimedXpSet = new Set(Array.isArray(this.state.user?.claimedXpKeys) ? this.state.user.claimedXpKeys : []);
+    }
+    const dayPrefix = `${activityPrefix}:${this.getLocalDateKey()}:`;
+    let usedToday = 0;
+    this._claimedXpSet.forEach(k => {
+      if (k.startsWith(dayPrefix)) usedToday += 1;
+    });
+    if (usedToday >= limit) return 0;
+    return this.awardXpOnce(`${dayPrefix}${usedToday + 1}`, delta);
   },
 
   saveSrs() {
@@ -1333,6 +1399,8 @@ window.App = {
     this.state.user.streak = 0;
     this.state.user.longestStreak = 0;
     this.state.user.checkinDates = [];
+    this.state.user.claimedXpKeys = [];
+    this._claimedXpSet = new Set();
     this.state.user.checkedInToday = false;
     this.state.user.lastCheckinDate = "";
     this.scheduleProgressSync();

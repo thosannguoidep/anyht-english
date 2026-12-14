@@ -99,7 +99,7 @@ Object.assign(window.App, {
     this.state.mcqAnswers[`${unitId}-${qId}`] = choiceIdx;
     if (choiceIdx === correctIdx) {
       window.AudioEngine.playTone("success");
-      this.state.user.xp += 10;
+      this.awardXpOnce?.(`esp_mcq:${unitId}:${qId}`, 3);
     } else {
       window.AudioEngine.playTone("error");
     }
@@ -450,6 +450,7 @@ Object.assign(window.App, {
     if (blank && value) {
       if (value.toLowerCase() === blank.answer.toLowerCase()) {
         window.AudioEngine.playTone("success");
+        this.awardXpOnce?.(`esp_cloze:${storagePrefix}:${index}`, 3);
       } else {
         window.AudioEngine.playTone("error");
       }
@@ -776,8 +777,7 @@ Object.assign(window.App, {
       const expected = (item.correctLetter || String(item.definition || "").match(/^([A-Z])\./i)?.[1] || "").toUpperCase();
       if (letter === expected) {
         window.AudioEngine.playTone("success");
-        if (this.addXp) this.addXp(5);
-        else this.state.user.xp += 5;
+        this.awardXpOnce?.(`esp_match:${unitId}:${id}`, 3);
         const nextUnfinished = activeList.find(m => {
           const mExpected = (m.correctLetter || String(m.definition || "").match(/^([A-Z])\./i)?.[1] || "").toUpperCase();
           return this.state.matchingAnswers[`${unitId}-match-${m.id}`] !== mExpected;
@@ -944,8 +944,12 @@ Object.assign(window.App, {
       : (userText ? 100 : 0);
 
     this.state.translationResults[itemId] = { userText, score };
-    if (score >= 60) window.AudioEngine.playTone("success");
-    else window.AudioEngine.playTone("error");
+    if (score >= 60) {
+      window.AudioEngine.playTone("success");
+      this.awardXpOnce?.(`esp_trans:${unitId}:${itemId}`, 6);
+    } else {
+      window.AudioEngine.playTone("error");
+    }
     this.render();
   }
 });
