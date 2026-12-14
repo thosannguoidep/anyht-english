@@ -149,6 +149,31 @@ function pickColor(email) {
   return palette[sum % palette.length];
 }
 
+function normalizeLearningStats(rawStats) {
+  const s = rawStats && typeof rawStats === "object" ? rawStats : {};
+  const checkinDates = Array.isArray(s.checkinDates)
+    ? Array.from(new Set(s.checkinDates.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")); }))).sort().slice(-180)
+    : [];
+  const isLegacyDummy = Number(s.xp) === 2450 && checkinDates.length === 0 && !s.xpInitializedV2;
+  const xp = isLegacyDummy ? 0 : Math.max(0, Number(s.xp) || 0);
+  const streak = isLegacyDummy ? 0 : Math.max(0, Number(s.streak) || 0);
+  const longestStreak = Math.max(streak, Number(s.longestStreak) || 0);
+
+  return {
+    xp: xp,
+    streak: streak,
+    longestStreak: longestStreak,
+    checkinDates: checkinDates,
+    lastCheckinDate: String(s.lastCheckinDate || (checkinDates.length ? checkinDates[checkinDates.length - 1] : "")),
+    xpInitializedV2: true,
+    roadmapDoneCount: Math.max(0, Number(s.roadmapDoneCount) || 0),
+    srsCount: Math.max(0, Number(s.srsCount) || 0),
+    espAvgScore: Math.max(0, Number(s.espAvgScore) || 0),
+    tacn1BestScore: Math.max(0, Number(s.tacn1BestScore) || 0),
+    lastStudyAt: String(s.lastStudyAt || "")
+  };
+}
+
 function sanitizeUser(u) {
   const activeKeyRec = apiKeyService.getUserActiveKeyRecord(u.id);
   return {
@@ -167,6 +192,7 @@ function sanitizeUser(u) {
     espUnlocked: Boolean(activeKeyRec),
     activatedKey: activeKeyRec ? activeKeyRec.key : null,
     activatedAt: activeKeyRec ? activeKeyRec.activatedAt : null,
+    learningStats: normalizeLearningStats(u.learningStats),
     createdAt: u.createdAt || new Date().toISOString()
   };
 }
@@ -1110,17 +1136,35 @@ async function handleRequest(req, res, pathname) {
         return sendJson(res, 200, { success: false, skipped: true });
       }
       const u = resolved.user;
+      const prevStats = normalizeLearningStats(u.learningStats);
+      const incomingDates = Array.isArray(body.checkinDates) ? body.checkinDates : [];
+      const mergedDates = Array.from(
+        new Set(
+          prevStats.checkinDates
+            .concat(incomingDates)
+            .filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")); })
+        )
+      ).sort().slice(-180);
+
+      const nextXp = body.xp !== undefined ? Math.max(0, Number(body.xp) || 0) : prevStats.xp;
+      const nextStreak = body.streak !== undefined ? Math.max(0, Number(body.streak) || 0) : prevStats.streak;
+      const nextLongest = Math.max(prevStats.longestStreak, nextStreak, Number(body.longestStreak) || 0);
+
       u.learningStats = {
-        xp: Number(body.xp) || (u.learningStats && u.learningStats.xp) || 2450,
-        streak: Number(body.streak) || (u.learningStats && u.learningStats.streak) || 1,
-        roadmapDoneCount: Number(body.roadmapDoneCount) || 0,
-        srsCount: Number(body.srsCount) || 0,
-        espAvgScore: Number(body.espAvgScore) || 0,
-        tacn1BestScore: Number(body.tacn1BestScore) || 0,
+        xp: nextXp,
+        streak: nextStreak,
+        longestStreak: nextLongest,
+        checkinDates: mergedDates,
+        lastCheckinDate: mergedDates.length ? mergedDates[mergedDates.length - 1] : prevStats.lastCheckinDate,
+        xpInitializedV2: true,
+        roadmapDoneCount: Number(body.roadmapDoneCount) || prevStats.roadmapDoneCount || 0,
+        srsCount: Number(body.srsCount) || prevStats.srsCount || 0,
+        espAvgScore: Number(body.espAvgScore) || prevStats.espAvgScore || 0,
+        tacn1BestScore: Number(body.tacn1BestScore) || prevStats.tacn1BestScore || 0,
         lastStudyAt: new Date().toISOString()
       };
       saveUsers(resolved.users);
-      return sendJson(res, 200, { success: true });
+      return sendJson(res, 200, { success: true, learningStats: u.learningStats });
     } catch (err) {
       return sendJson(res, 400, { success: false });
     }
@@ -1181,18 +1225,7 @@ function getAdminStudentsList() {
         espUnlocked: Boolean(activeKey),
         activatedKey: activeKey ? activeKey.key : null,
         activatedKeyId: activeKey ? activeKey.id : null,
-        learningStats: Object.assign(
-          {
-            xp: 2450,
-            streak: 1,
-            roadmapDoneCount: 0,
-            srsCount: 0,
-            espAvgScore: 0,
-            tacn1BestScore: 0,
-            lastStudyAt: ""
-          },
-          u.learningStats || {}
-        ),
+        learningStats: normalizeLearningStats(u.learningStats),
         createdAt: u.createdAt || ""
       };
     });

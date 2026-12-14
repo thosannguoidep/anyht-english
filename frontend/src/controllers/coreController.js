@@ -80,10 +80,7 @@ window.App = {
       } catch (e) {}
     }
 
-    const savedXp = localStorage.getItem("anyht_user_xp");
-    if (savedXp && !isNaN(Number(savedXp))) {
-      this.state.user.xp = Number(savedXp);
-    }
+    this.loadAttendanceState();
 
     // Tự động chọn ngày đang học tiếp theo trên Lộ trình 48 Ngày
     const nextDay = this.getNextRecommendedRoadmapDay();
@@ -244,6 +241,394 @@ window.App = {
     }
   },
 
+  getLocalDateKey(d = new Date()) {
+    const yr = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, "0");
+    const da = String(d.getDate()).padStart(2, "0");
+    return `${yr}-${mo}-${da}`;
+  },
+
+  parseLocalDateKey(key) {
+    const [y, m, d] = String(key || "").split("-").map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  },
+
+  computeStreakFromDates(rawDates) {
+    const valid = Array.from(
+      new Set((Array.isArray(rawDates) ? rawDates : []).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ""))))
+    ).sort();
+    const dateSet = new Set(valid);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayKey = this.getLocalDateKey(today);
+
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = this.getLocalDateKey(yesterday);
+
+    const checkedInToday = dateSet.has(todayKey);
+
+    let currentStreak = 0;
+    if (checkedInToday || dateSet.has(yesterdayKey)) {
+      const cursor = new Date(checkedInToday ? today : yesterday);
+      while (dateSet.has(this.getLocalDateKey(cursor))) {
+        currentStreak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+    }
+
+    let longestStreak = 0;
+    let run = 0;
+    let prevDate = null;
+    valid.forEach(k => {
+      const cur = this.parseLocalDateKey(k);
+      if (!cur) return;
+      if (prevDate) {
+        const diffDays = Math.round((cur.getTime() - prevDate.getTime()) / 86400000);
+        run = diffDays === 1 ? run + 1 : 1;
+      } else {
+        run = 1;
+      }
+      if (run > longestStreak) longestStreak = run;
+      prevDate = cur;
+    });
+
+    return {
+      dates: valid.slice(-180),
+      checkedInToday,
+      currentStreak,
+      longestStreak: Math.max(longestStreak, currentStreak),
+      lastCheckinDate: valid.length ? valid[valid.length - 1] : ""
+    };
+  },
+
+  getAttendanceStorageKey(authUserOverride) {
+    const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
+    return `anyht_attendance_v2_${u && u.id ? u.id : "guest"}`;
+  },
+
+  loadAttendanceState(authUserOverride) {
+    const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
+    const storageKey = this.getAttendanceStorageKey(u);
+    let localObj = { xp: 0, checkinDates: [], longestStreak: 0 };
+
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") localObj = parsed;
+      }
+    } catch (e) {}
+
+    const cloudStats = (u && u.learningStats) || {};
+    const cloudDates = Array.isArray(cloudStats.checkinDates) ? cloudStats.checkinDates : [];
+    const cloudIsLegacyDummy = Number(cloudStats.xp) === 2450 && cloudDates.length === 0 && !cloudStats.xpInitializedV2;
+    const cloudXp = cloudIsLegacyDummy ? 0 : Math.max(0, Number(cloudStats.xp) || 0);
+
+    const mergedDates = Array.from(
+      new Set([...(Array.isArray(localObj.checkinDates) ? localObj.checkinDates : []), ...cloudDates])
+    );
+    const computed = this.computeStreakFromDates(mergedDates);
+    const mergedXp = Math.max(0, Number(localObj.xp) || 0, cloudXp);
+    const mergedLongest = Math.max(
+      computed.longestStreak,
+      Number(localObj.longestStreak) || 0,
+      cloudIsLegacyDummy ? 0 : Number(cloudStats.longestStreak) || 0
+    );
+
+    this.state.user.xp = mergedXp;
+    this.state.user.streak = computed.currentStreak;
+    this.state.user.longestStreak = mergedLongest;
+    this.state.user.checkinDates = computed.dates;
+    this.state.user.checkedInToday = computed.checkedInToday;
+    this.state.user.lastCheckinDate = computed.lastCheckinDate;
+
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          xp: mergedXp,
+          checkinDates: computed.dates,
+          longestStreak: mergedLongest
+        })
+      );
+    } catch (e) {}
+  },
+
+  saveAttendanceState() {
+    const computed = this.computeStreakFromDates(this.state.user.checkinDates || []);
+    this.state.user.streak = computed.currentStreak;
+    this.state.user.longestStreak = Math.max(Number(this.state.user.longestStreak) || 0, computed.longestStreak);
+    this.state.user.checkinDates = computed.dates;
+    this.state.user.checkedInToday = computed.checkedInToday;
+    this.state.user.lastCheckinDate = computed.lastCheckinDate;
+
+    try {
+      localStorage.setItem(
+        this.getAttendanceStorageKey(),
+        JSON.stringify({
+          xp: Math.max(0, Number(this.state.user.xp) || 0),
+          checkinDates: computed.dates,
+          longestStreak: this.state.user.longestStreak
+        })
+      );
+    } catch (e) {}
+  },
+
+  getNextCheckinRewardPreview() {
+    const current = Number(this.state.user.streak) || 0;
+    const nextStreak = this.state.user.checkedInToday ? current : current + 1;
+    let bonus = 0;
+    let milestoneLabel = "";
+    if (nextStreak > 0 && nextStreak % 7 === 0) {
+      bonus = 50;
+      milestoneLabel = `Thưởng mốc ${nextStreak} ngày (+50 XP)`;
+    } else if (nextStreak > 0 && nextStreak % 3 === 0) {
+      bonus = 15;
+      milestoneLabel = `Thưởng chuỗi ${nextStreak} ngày (+15 XP)`;
+    }
+    return { base: 25, bonus, total: 25 + bonus, nextStreak, milestoneLabel };
+  },
+
+  getXpRankInfo(xpVal) {
+    const xp = Math.max(0, Number(xpVal) || 0);
+    const tiers = [
+      { min: 0, max: 150, name: "Tân Binh", icon: "fa-seedling", badgeCls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+      { min: 150, max: 500, name: "Chăm Chỉ", icon: "fa-bolt", badgeCls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+      { min: 500, max: 1200, name: "Bứt Phá", icon: "fa-rocket", badgeCls: "bg-sky-50 text-sky-700 border-sky-200" },
+      { min: 1200, max: 2500, name: "Chiến Thần IT", icon: "fa-microchip", badgeCls: "bg-violet-50 text-violet-700 border-violet-200" },
+      { min: 2500, max: 5000, name: "Bậc Thầy Song Ngữ", icon: "fa-crown", badgeCls: "bg-amber-50 text-amber-800 border-amber-300" }
+    ];
+    let current = tiers[0];
+    for (const t of tiers) {
+      if (xp >= t.min) current = t;
+    }
+    const isMax = xp >= 2500;
+    const pct = isMax ? 100 : Math.min(100, Math.round(((xp - current.min) / (current.max - current.min)) * 100));
+    const remaining = isMax ? 0 : Math.max(0, current.max - xp);
+    return { ...current, pct, remaining, isMax };
+  },
+
+  performDailyCheckin(openModalAfter = false) {
+    this.saveAttendanceState();
+    if (this.state.user.checkedInToday) {
+      if (openModalAfter) this.openCheckinModal();
+      else this.toast("Hôm nay bạn đã điểm danh rồi! Hãy duy trì vào ngày mai để nối dài chuỗi ngày học nhé.", "info");
+      return;
+    }
+
+    const preview = this.getNextCheckinRewardPreview();
+    const todayKey = this.getLocalDateKey();
+    this.state.user.checkinDates = [...(this.state.user.checkinDates || []), todayKey];
+    this.state.user.xp = Math.max(0, Number(this.state.user.xp) || 0) + preview.total;
+    this.saveAttendanceState();
+
+    window.AudioEngine?.playTone?.("success");
+    this.updateSidebarStats();
+    this.scheduleProgressSync();
+    if (this.state.activeTab === "dashboard") {
+      this.render();
+    }
+
+    if (openModalAfter || document.getElementById("anyhtCheckinModalRoot")) {
+      this.openCheckinModal();
+    }
+
+    const bonusMsg = preview.bonus > 0 ? ` (gồm <strong>+${preview.bonus} XP</strong> thưởng mốc ${preview.nextStreak} ngày!)` : "";
+    this.toast(
+      `🔥 Điểm danh thành công! Chuỗi <strong>${this.state.user.streak} ngày</strong> • Nhận <strong>+${preview.total} XP</strong>${bonusMsg}`,
+      "success"
+    );
+  },
+
+  openCheckinModal() {
+    this.closeMobileSidebar();
+    this.saveAttendanceState();
+    const mount = document.getElementById("appModalContainer");
+    if (!mount) return;
+
+    const streak = Number(this.state.user.streak) || 0;
+    const longest = Number(this.state.user.longestStreak) || 0;
+    const xp = Number(this.state.user.xp) || 0;
+    const checkedToday = Boolean(this.state.user.checkedInToday);
+    const dateSet = new Set(this.state.user.checkinDates || []);
+    const rank = this.getXpRankInfo(xp);
+    const preview = this.getNextCheckinRewardPreview();
+    const authUser = this.getAuthenticatedUser();
+
+    // Tính 7 ngày trong tuần hiện tại (Thứ 2 -> Chủ Nhật)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayKey = this.getLocalDateKey(today);
+    const jsDay = today.getDay(); // 0 = CN, 1 = T2 ... 6 = T7
+    const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + mondayOffset);
+    const dayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+    const weekCellsHtml = dayLabels.map((lbl, idx) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + idx);
+      const key = this.getLocalDateKey(d);
+      const isChecked = dateSet.has(key);
+      const isToday = key === todayKey;
+      const isFuture = d.getTime() > today.getTime();
+      const ddmm = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+      let boxCls = "bg-slate-50 border-slate-200 text-slate-400";
+      let iconHtml = `<span class="text-xs font-mono font-bold">${d.getDate()}</span>`;
+      if (isChecked) {
+        boxCls = "bg-gradient-to-b from-amber-400 to-orange-500 border-amber-500 text-white shadow-sm shadow-orange-500/20";
+        iconHtml = `<i class="fa-solid fa-fire text-sm"></i>`;
+      } else if (isToday) {
+        boxCls = "bg-indigo-50 border-2 border-indigo-500 text-indigo-700 ring-2 ring-indigo-500/15";
+        iconHtml = `<span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>`;
+      } else if (!isFuture) {
+        boxCls = "bg-slate-100/80 border-slate-200/80 text-slate-400";
+        iconHtml = `<i class="fa-solid fa-minus text-[10px]"></i>`;
+      }
+
+      return `
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-[10px] font-extrabold ${isToday ? "text-indigo-600" : "text-slate-500"}">${lbl}</span>
+          <div class="w-10 h-11 sm:w-11 sm:h-12 rounded-2xl border flex flex-col items-center justify-center transition ${boxCls}">
+            ${iconHtml}
+          </div>
+          <span class="text-[9px] font-mono ${isToday ? "font-bold text-indigo-600" : "text-slate-400"}">${isToday ? "Hôm nay" : ddmm}</span>
+        </div>
+      `;
+    }).join("");
+
+    const totalCheckedDays = (this.state.user.checkinDates || []).length;
+
+    mount.innerHTML = `
+      <div id="anyhtCheckinModalRoot" class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 view-animate my-auto">
+          <!-- Hero Flame & Streak Header -->
+          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 relative overflow-hidden shrink-0">
+            <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-amber-400/20 blur-2xl pointer-events-none"></div>
+            <div class="flex items-start justify-between gap-3 relative z-10">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-2xl ${
+                  checkedToday
+                    ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-500/30"
+                    : "bg-white/10 border border-white/15 text-amber-300"
+                } flex items-center justify-center text-2xl shrink-0">
+                  <i class="fa-solid fa-fire"></i>
+                </div>
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${
+                    checkedToday ? "bg-emerald-400/20 text-emerald-300 border border-emerald-400/30" : "bg-amber-400/20 text-amber-200 border border-amber-300/30"
+                  } text-[10px] font-extrabold">
+                    <i class="fa-solid ${checkedToday ? "fa-circle-check" : "fa-calendar-check"}"></i>
+                    <span>${checkedToday ? "ĐÃ ĐIỂM DANH HÔM NAY" : "CHƯA ĐIỂM DANH HÔM NAY"}</span>
+                  </span>
+                  <h3 class="text-xl sm:text-2xl font-display font-extrabold text-white mt-1">
+                    ${streak} ngày liên tiếp
+                  </h3>
+                  <p class="text-[11px] text-indigo-200/90">
+                    Kỷ lục cao nhất: <strong class="text-white">${longest} ngày</strong> • Tổng điểm danh: <strong class="text-white">${totalCheckedDays} ngày</strong>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="App.closeAppModal()"
+                class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xs transition shrink-0"
+                title="Đóng"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+            <!-- Weekly Calendar Strip -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-display font-extrabold text-slate-900">Lịch điểm danh tuần này</span>
+                <span class="text-[11px] font-semibold text-amber-600">+25 XP / ngày</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5 p-3 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+                ${weekCellsHtml}
+              </div>
+            </div>
+
+            <!-- XP & Rank Progress Card -->
+            <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-white to-sky-50/60 border border-indigo-100 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full border text-[11px] font-extrabold inline-flex items-center gap-1.5 ${rank.badgeCls}">
+                    <i class="fa-solid ${rank.icon}"></i>
+                    <span>Hạng: ${rank.name}</span>
+                  </span>
+                </div>
+                <span class="font-mono font-extrabold text-sm text-indigo-700">
+                  <i class="fa-solid fa-bolt text-amber-500 mr-1"></i>${xp.toLocaleString("vi-VN")} XP
+                </span>
+              </div>
+              <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-indigo-600 to-sky-500 rounded-full transition-all duration-500" style="width: ${rank.pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>${rank.isMax ? "Bạn đã đạt danh hiệu cao nhất!" : `Cần thêm <strong class="text-indigo-700">${rank.remaining} XP</strong> để lên hạng tiếp theo`}</span>
+                <span class="font-mono font-bold text-slate-600">${rank.pct}%</span>
+              </div>
+            </div>
+
+            <!-- Milestone & Cloud Sync Info -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-1.5">
+              <p class="font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-gift text-amber-500"></i>
+                <span>Cách tích lũy XP nhanh mỗi ngày:</span>
+              </p>
+              <p>• Điểm danh hằng ngày: <strong>+25 XP</strong> (Mốc 3 ngày: <strong>+40 XP</strong> • Mốc 7 ngày: <strong>+75 XP</strong>)</p>
+              <p>• Ôn Flashcard, Trắc nghiệm, Luyện nói AI & Thi thử 70 câu: <strong>+5 → +60 XP</strong></p>
+              ${
+                authUser
+                  ? `<p class="text-[11px] text-emerald-700 font-semibold pt-0.5"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đang đồng bộ tự động chuỗi ngày & XP với tài khoản <strong>${authUser.email}</strong></p>`
+                  : `<p class="text-[11px] text-amber-700 font-semibold pt-0.5"><i class="fa-solid fa-user-shield mr-1"></i>Đăng nhập tài khoản để sao lưu chuỗi Streak & XP lên đám mây.</p>`
+              }
+            </div>
+
+            <!-- Check-in Primary CTA -->
+            ${
+              checkedToday
+                ? `
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="flex-1 py-3 px-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                  <span>Đã nhận thưởng điểm danh hôm nay</span>
+                </div>
+                <button
+                  type="button"
+                  onclick="App.closeAppModal(); App.continueCurrentRoadmapDay()"
+                  class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition shrink-0"
+                >
+                  Vào học ngay →
+                </button>
+              </div>
+            `
+                : `
+              <button
+                type="button"
+                onclick="App.performDailyCheckin(false)"
+                class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-display font-extrabold text-sm shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-fire"></i>
+                <span>Điểm Danh Hôm Nay — Nhận +${preview.total} XP</span>
+              </button>
+            `
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   scheduleProgressSync() {
     if (this._progressSyncTimer) clearTimeout(this._progressSyncTimer);
     this._progressSyncTimer = setTimeout(() => {
@@ -264,8 +649,11 @@ window.App = {
         body: JSON.stringify({
           id: authUser.id,
           email: authUser.email,
-          xp: Number(this.state.user?.xp) || 2450,
-          streak: Number(this.state.user?.streak) || 14,
+          xp: Math.max(0, Number(this.state.user?.xp) || 0),
+          streak: Math.max(0, Number(this.state.user?.streak) || 0),
+          longestStreak: Math.max(0, Number(this.state.user?.longestStreak) || 0),
+          checkinDates: Array.isArray(this.state.user?.checkinDates) ? this.state.user.checkinDates : [],
+          lastCheckinDate: String(this.state.user?.lastCheckinDate || ""),
           roadmapDoneCount: done48Count,
           srsCount: (this.state.srsCards || []).length,
           espAvgScore: espAvg
@@ -275,8 +663,8 @@ window.App = {
   },
 
   addXp(amount) {
-    this.state.user.xp = (Number(this.state.user.xp) || 0) + amount;
-    localStorage.setItem("anyht_user_xp", String(this.state.user.xp));
+    this.state.user.xp = Math.max(0, (Number(this.state.user.xp) || 0) + (Number(amount) || 0));
+    this.saveAttendanceState();
     this.updateSidebarStats();
     this.scheduleProgressSync();
   },
@@ -405,6 +793,7 @@ window.App = {
       this.state.user.name = authUser ? authUser.fullName : "Học viên";
       this.state.user.email = authUser ? authUser.email : "";
     }
+    this.loadAttendanceState(authUser || null);
     this.state.keyGateError = "";
     if (!this.hasEspKeyAccess()) {
       this.stopTacn1FinalTimer?.(true);
@@ -686,18 +1075,96 @@ window.App = {
     const roadmapBadge = document.getElementById("roadmap48Badge");
     if (roadmapBadge) roadmapBadge.textContent = `${done48Count}/48`;
 
-    const xpFormatted = Number(this.state.user.xp || 0).toLocaleString("vi-VN");
-    const streakVal = this.state.user.streak || 14;
+    const xpFormatted = Math.max(0, Number(this.state.user.xp) || 0).toLocaleString("vi-VN");
+    const streakVal = Math.max(0, Number(this.state.user.streak) || 0);
+    const checkedToday = Boolean(this.state.user.checkedInToday);
 
-    const xpEl = document.getElementById("xpCount");
-    if (xpEl) xpEl.textContent = xpFormatted;
-    const mobileXpEl = document.getElementById("mobileXpCount");
-    if (mobileXpEl) mobileXpEl.textContent = xpFormatted;
+    const headerAttEl = document.getElementById("headerAttendanceMount");
+    if (headerAttEl) {
+      if (checkedToday) {
+        headerAttEl.innerHTML = `
+          <button
+            type="button"
+            onclick="App.openCheckinModal()"
+            title="Đã điểm danh hôm nay • Nhấp để xem lịch chuỗi ngày học & hạng XP"
+            class="flex items-center gap-2 sm:gap-2.5 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-indigo-300 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs shadow-sm transition whitespace-nowrap"
+          >
+            <span class="flex items-center gap-1 font-extrabold text-amber-600">
+              <i class="fa-solid fa-fire text-orange-500"></i>
+              <span>${streakVal}</span>
+              <span class="hidden sm:inline font-semibold text-slate-600">ngày</span>
+              <i class="fa-solid fa-circle-check text-[10px] text-emerald-500 ml-0.5"></i>
+            </span>
+            <span class="hidden md:block w-px h-3.5 bg-slate-200"></span>
+            <span class="hidden md:flex items-center gap-1 font-extrabold text-indigo-600 font-mono">
+              <i class="fa-solid fa-bolt text-indigo-500"></i>
+              <span>${xpFormatted}</span>
+              <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
+            </span>
+          </button>
+        `;
+      } else {
+        headerAttEl.innerHTML = `
+          <div
+            onclick="App.openCheckinModal()"
+            role="button"
+            tabindex="0"
+            title="Bạn chưa điểm danh hôm nay • Nhấp để điểm danh nhận +25 XP!"
+            class="flex items-center gap-1.5 sm:gap-2.5 bg-amber-50/70 hover:bg-amber-50 border border-amber-300/90 pl-2.5 pr-1.5 sm:px-3 py-1 rounded-full text-xs shadow-sm transition cursor-pointer whitespace-nowrap"
+          >
+            <span class="flex items-center gap-1 font-extrabold text-amber-700">
+              <i class="fa-solid fa-fire text-amber-500"></i>
+              <span>${streakVal}</span>
+              <span class="hidden lg:inline font-semibold text-amber-800/80">ngày</span>
+            </span>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); App.performDailyCheckin(true)"
+              class="px-2 sm:px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-[10px] sm:text-[11px] font-extrabold shadow-sm inline-flex items-center gap-1 transition"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+              <span>Điểm danh</span>
+            </button>
+            <span class="hidden md:block w-px h-3.5 bg-amber-200/90"></span>
+            <span class="hidden md:flex items-center gap-1 font-extrabold text-indigo-600 font-mono pr-0.5">
+              <i class="fa-solid fa-bolt text-indigo-500"></i>
+              <span>${xpFormatted}</span>
+              <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
+            </span>
+          </div>
+        `;
+      }
+    }
 
-    const streakEl = document.getElementById("streakCount");
-    if (streakEl) streakEl.textContent = streakVal;
-    const mobileStreakEl = document.getElementById("mobileStreakCount");
-    if (mobileStreakEl) mobileStreakEl.textContent = streakVal;
+    const mobileAttEl = document.getElementById("mobileAttendanceMount");
+    if (mobileAttEl) {
+      mobileAttEl.innerHTML = `
+        <div class="p-3 rounded-2xl ${checkedToday ? "bg-slate-50 border border-slate-200/90" : "bg-amber-50/80 border border-amber-200"} space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1.5 font-extrabold text-amber-600">
+              <i class="fa-solid fa-fire text-orange-500"></i>
+              <span>${streakVal} ngày liên tiếp</span>
+            </span>
+            <span class="flex items-center gap-1 font-extrabold text-indigo-600 font-mono">
+              <i class="fa-solid fa-bolt text-indigo-500"></i>
+              <span>${xpFormatted} XP</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onclick="${checkedToday ? "App.openCheckinModal()" : "App.performDailyCheckin(true)"}"
+            class="w-full py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+              checkedToday
+                ? "bg-white border border-slate-200 text-emerald-700"
+                : "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm"
+            }"
+          >
+            <i class="fa-solid ${checkedToday ? "fa-calendar-check" : "fa-fire"}"></i>
+            <span>${checkedToday ? "Đã điểm danh hôm nay • Xem lịch" : "Điểm danh hôm nay (+25 XP)"}</span>
+          </button>
+        </div>
+      `;
+    }
 
     const mobileItLock = document.getElementById("mobileItEspLock");
     if (mobileItLock) mobileItLock.classList.toggle("hidden", espUnlocked);
@@ -837,6 +1304,7 @@ window.App = {
     localStorage.removeItem("anyht_esp_unit_best_scores");
     localStorage.removeItem("anyht_tacn1_final_history");
     localStorage.removeItem("anyht_user_xp");
+    localStorage.removeItem(this.getAttendanceStorageKey());
 
     this.stopTacn1FinalTimer?.(true);
     this.state.tacn1Final = null;
@@ -861,7 +1329,13 @@ window.App = {
     this.state.clozeAnswers = {};
     this.state.matchingAnswers = {};
     this.state.translationResults = {};
-    this.state.user.xp = window.CoreData.user.xp;
+    this.state.user.xp = 0;
+    this.state.user.streak = 0;
+    this.state.user.longestStreak = 0;
+    this.state.user.checkinDates = [];
+    this.state.user.checkedInToday = false;
+    this.state.user.lastCheckinDate = "";
+    this.scheduleProgressSync();
     this.state.srsCards = [...window.CoreData.initialSrsCards];
     this.state.activeRoadmapDay = 1;
     this.state.activeRoadmapPhase = "phase1";
@@ -1163,7 +1637,11 @@ window.App = {
               </div>
               <div class="flex items-center justify-between text-xs text-indigo-100/80 pt-0.5">
                 <span>Đã hoàn thành: <strong class="text-white">${done48Count}/48</strong> ngày</span>
-                <span class="font-mono text-amber-300"><i class="fa-solid fa-fire mr-1"></i>${this.state.user.streak || 14}d</span>
+                <button type="button" onclick="App.openCheckinModal()" class="font-mono text-amber-300 hover:text-amber-200 font-bold inline-flex items-center gap-1 transition">
+                  <i class="fa-solid fa-fire"></i>
+                  <span>${Number(this.state.user.streak) || 0} ngày</span>
+                  ${this.state.user.checkedInToday ? '<i class="fa-solid fa-circle-check text-emerald-300 text-[10px]"></i>' : '<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-sans text-[10px] font-extrabold ml-0.5">Điểm danh</span>'}
+                </button>
               </div>
             </div>
           </div>

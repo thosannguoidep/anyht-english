@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0F172A" />
   <title>Back-end Admin CMS & MongoDB Atlas — AnyhtEnglish</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=2" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -709,7 +710,7 @@
               '</td>' +
               '<td class="p-3.5">' + keyCell + '</td>' +
               '<td class="p-3.5 text-[11px] space-y-0.5">' +
-                '<p class="text-slate-200">⭐ <strong>' + Number(ls.xp || 0).toLocaleString("vi-VN") + ' XP</strong> • 🔥 ' + (ls.streak || 1) + ' ngày</p>' +
+                '<p class="text-slate-200">⭐ <strong>' + Number(ls.xp || 0).toLocaleString("vi-VN") + ' XP</strong> • 🔥 ' + Number(ls.streak || 0) + ' ngày</p>' +
                 '<p class="text-slate-400">48 Ngày: <strong class="text-emerald-300">' + (ls.roadmapDoneCount || 0) + '/48</strong> • Thẻ SRS: <strong class="text-violet-300">' + (ls.srsCount || 0) + '</strong></p>' +
               '</td>' +
               '<td class="p-3.5 whitespace-nowrap">' + accStatus + '</td>' +

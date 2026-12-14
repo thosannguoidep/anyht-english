@@ -1,12 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="aeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#4F46E5" />
-      <stop offset="100%" stop-color="#2563EB" />
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#312E81" />
+      <stop offset="52%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#0EA5E9" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E0E7FF" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#aeGrad)" />
-  <circle cx="408" cy="104" r="64" fill="#FFFFFF" fill-opacity="0.1" />
-  <text x="256" y="308" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="196" font-weight="800" letter-spacing="-8" fill="#FFFFFF">AE</text>
-  <rect x="156" y="366" width="200" height="16" rx="8" fill="#FBBF24" />
+
+  <!-- Outer Rounded Squircle -->
+  <rect width="512" height="512" rx="124" fill="url(#bgGrad)" />
+  <rect x="14" y="14" width="484" height="484" rx="112" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="6" />
+
+  <!-- Subtle Ambient Glow -->
+  <circle cx="392" cy="116" r="92" fill="#38BDF8" fill-opacity="0.22" />
+
+  <!-- Graduation Mortarboard Top Diamond -->
+  <path d="M256 104 L398 168 L256 232 L114 168 Z" fill="#FFFFFF" />
+  <!-- Golden Tassel & Spark -->
+  <path d="M358 186 V246" stroke="url(#goldGrad)" stroke-width="14" stroke-linecap="round" />
+  <circle cx="358" cy="256" r="15" fill="url(#goldGrad)" />
+  <path d="M406 92 L415 115 L438 124 L415 133 L406 156 L397 133 L374 124 L397 115 Z" fill="url(#goldGrad)" />
+
+  <!-- Open Book Pages Forming Rising Crest -->
+  <path d="M124 236 C168 236 214 252 246 278 V402 C214 376 168 362 124 362 C115 362 108 355 108 346 V252 C108 243 115 236 124 236 Z" fill="url(#pageLeft)" />
+  <path d="M388 236 C344 236 298 252 266 278 V402 C298 376 344 362 388 362 C397 362 404 355 404 346 V252 C404 243 397 236 388 236 Z" fill="#FFFFFF" fill-opacity="0.92" />
+
+  <!-- Code / Language Chevron Accent on Right Page -->
+  <path d="M314 298 L342 316 L314 334" fill="none" stroke="#4F46E5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Text Lines Accent on Left Page -->
+  <line x1="148" y1="294" x2="210" y2="306" stroke="#4F46E5" stroke-width="15" stroke-linecap="round" opacity="0.85" />
+  <line x1="148" y1="328" x2="198" y2="338" stroke="#6366F1" stroke-width="15" stroke-linecap="round" opacity="0.6" />
 </svg>

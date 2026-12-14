@@ -1,9 +1,12 @@
 window.CoreData = {
   user: {
-    name: "Lưu Văn Nam",
-    role: "ADMIN",
-    streak: 14,
-    xp: 2450
+    name: "Học viên",
+    role: "STUDENT",
+    streak: 0,
+    longestStreak: 0,
+    xp: 0,
+    checkinDates: [],
+    checkedInToday: false
   },
 
   initialSrsCards: [

@@ -52,8 +52,8 @@
   }
 
   function collectLearningStats() {
-    var streak = "14 ngày";
-    var xp = "2.450 XP";
+    var streak = "0 ngày";
+    var xp = "0 XP";
     var roadmapDone = 0;
 
     if (window.App && window.App.state) {

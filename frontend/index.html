@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="AnyhtEnglish" />
   <title>AnyhtEnglish — Nền Tảng Học Tiếng Anh & CNTT Thông Minh</title>
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="apple-touch-icon" href="./assets/icon.svg" />
-  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg?v=2" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg?v=2" />
+  <link rel="manifest" href="./manifest.json?v=2" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -58,14 +58,14 @@
       </button>
 
       <!-- Brand Logo -->
-      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 group" onclick="App.switchTab('dashboard')">
-        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-display font-extrabold text-xs sm:text-base shadow-sm shadow-indigo-600/20 group-hover:scale-[1.03] transition-transform">
-          AE
+      <div class="flex items-center gap-2.5 sm:gap-3 cursor-pointer shrink-0 group" onclick="App.switchTab('dashboard')">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden shadow-md shadow-indigo-600/20 ring-1 ring-indigo-600/15 group-hover:scale-[1.04] transition-transform shrink-0">
+          <img src="./assets/icon.svg?v=2" alt="AnyhtEnglish Logo" class="w-full h-full object-cover block" />
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <span class="font-display font-extrabold text-[15px] sm:text-lg tracking-tight text-slate-900 whitespace-nowrap">
-              Anyht<span class="text-indigo-600">English</span>
+              Anyht<span class="bg-gradient-to-r from-indigo-600 to-sky-500 bg-clip-text text-transparent">English</span>
             </span>
           </div>
           <p class="text-[11px] text-slate-500 font-medium hidden sm:block whitespace-nowrap">Lấy gốc 48 Ngày & Tiếng Anh CNTT</p>
@@ -83,21 +83,9 @@
     </div>
 
     <!-- Right Header Controls -->
-    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-      <!-- Gamification Stats Pill -->
-      <div class="hidden md:flex items-center gap-3 bg-slate-50 border border-slate-200/90 px-3.5 py-1.5 rounded-full text-xs whitespace-nowrap">
-        <div class="flex items-center gap-1.5 font-bold text-amber-600" title="Chuỗi ngày học liên tiếp">
-          <i class="fa-solid fa-fire text-amber-500"></i>
-          <span id="streakCount">14</span>
-          <span class="font-medium text-slate-500">ngày</span>
-        </div>
-        <span class="w-px h-3.5 bg-slate-200"></span>
-        <div class="flex items-center gap-1.5 font-bold text-indigo-600 font-mono" title="Điểm kinh nghiệm tích lũy">
-          <i class="fa-solid fa-bolt text-indigo-500"></i>
-          <span id="xpCount">2,450</span>
-          <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
-        </div>
-      </div>
+    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <!-- Interactive Daily Check-in, Streak & XP Pill (populated dynamically by coreController.js) -->
+      <div id="headerAttendanceMount" class="shrink-0"></div>
 
       <!-- Quick Audio Check (Hidden on < sm phones to keep header clean; available inside mobile drawer) -->
       <button
@@ -155,20 +143,8 @@
           </button>
         </div>
 
-        <!-- Mobile Gamification Summary Pill (Visible only inside drawer on phones) -->
-        <div class="flex md:hidden items-center justify-between bg-slate-50 border border-slate-200/90 px-3.5 py-2 rounded-xl text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-amber-600">
-            <i class="fa-solid fa-fire text-amber-500"></i>
-            <span id="mobileStreakCount">14</span>
-            <span class="font-medium text-slate-500">ngày liên tiếp</span>
-          </div>
-          <span class="w-px h-3.5 bg-slate-200"></span>
-          <div class="flex items-center gap-1.5 font-bold text-indigo-600 font-mono">
-            <i class="fa-solid fa-bolt text-indigo-500"></i>
-            <span id="mobileXpCount">2,450</span>
-            <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
-          </div>
-        </div>
+        <!-- Mobile Gamification & Quick Check-in Card (Visible inside drawer on phones) -->
+        <div id="mobileAttendanceMount" class="md:hidden"></div>
 
         <!-- Primary Navigation -->
         <div class="space-y-5" id="sidebarNav">
