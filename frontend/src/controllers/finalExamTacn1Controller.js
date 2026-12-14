@@ -109,23 +109,31 @@ Object.assign(window.App, {
     return pool;
   },
 
-  // 2. GỘP ĐẦY ĐỦ PART 2: TOÀN BỘ 11 BÀI ĐỌC CLOZE (110 CHỖ TRỐNG — GỒM CẢ BÀI PEARSON UNIT 1 & UNIT 2)
-  getMergedTacn1ClozePassagesPool() {
+  // 2. PHÂN LOẠI RÕ BÀI ĐỌC CLOZE: SÁCH GIÁO TRÌNH PEARSON vs BÀI TẬP & ĐỀ CƯƠNG
+  getMergedTacn1ClozePassagesPool(sourceCategory = "ALL") {
     const configs = [
-      { key: "unit1_pds", unitBadge: "Pearson Unit 1 • Trang 11", label: "PDS (Pacific Digital Solutions) & Technical Officer" },
-      { key: "unit2_os_projector", unitBadge: "Pearson Unit 2 • Trang 16 & 18", label: "Connecting a Projector & Reinstalling an OS" },
-      { key: "unit1", unitBadge: "Unit 1 • Đề cương P1", label: "Apple Inc." },
-      { key: "unit2", unitBadge: "Unit 2", label: "IT Systems" },
-      { key: "unit3", unitBadge: "Unit 3", label: "Introduction to Data Communication" },
-      { key: "unit4", unitBadge: "Unit 4", label: "Database Concepts & Document Stores" },
-      { key: "unit5", unitBadge: "Unit 5", label: "Web Hosting Services" },
-      { key: "unit6", unitBadge: "Unit 6", label: "E-Commerce and Online Transactions" },
-      { key: "unit7", unitBadge: "Unit 7 • Đề cương P2", label: "Software Development" },
-      { key: "unit8", unitBadge: "Unit 8 • Đề cương P3", label: "Help Desk Technician Job" },
-      { key: "revision_p4", unitBadge: "Đề cương P4", label: "Introduction to Databases" }
+      // Nhóm 1: Sách giáo trình Pearson gốc (English for Information Technology 2)
+      { key: "unit1_pds", isTextbook: true, unitBadge: "Sách Giáo Trình • Unit 1 Trang 11", label: "PDS (Pacific Digital Solutions) & Technical Officer" },
+      { key: "unit2_os_projector", isTextbook: true, unitBadge: "Sách Giáo Trình • Unit 2 Trang 16 & 18", label: "Connecting a Projector & Reinstalling an OS" },
+
+      // Nhóm 2: Tờ Bài tập thực hành các Unit & Đề cương cuối khóa (Trang 59–61)
+      { key: "unit1", isTextbook: false, unitBadge: "Bài Tập Unit 1 • Đề cương P1", label: "Apple Inc." },
+      { key: "unit2", isTextbook: false, unitBadge: "Bài Tập Unit 2", label: "IT Systems" },
+      { key: "unit3", isTextbook: false, unitBadge: "Bài Tập Unit 3", label: "Introduction to Data Communication" },
+      { key: "unit4", isTextbook: false, unitBadge: "Bài Tập Unit 4", label: "Database Concepts & Document Stores" },
+      { key: "unit5", isTextbook: false, unitBadge: "Bài Tập Unit 5", label: "Web Hosting Services / IT Costs" },
+      { key: "unit6", isTextbook: false, unitBadge: "Bài Tập Unit 6", label: "E-Commerce and Online Transactions" },
+      { key: "unit7", isTextbook: false, unitBadge: "Bài Tập Unit 7 • Đề cương P2", label: "Software Development" },
+      { key: "unit8", isTextbook: false, unitBadge: "Bài Tập Unit 8 • Đề cương P3", label: "Help Desk Technician Job" },
+      { key: "revision_p4", isTextbook: false, unitBadge: "Bài Tập Đề cương P4 • Trang 61", label: "Introduction to Databases" }
     ];
 
     return configs
+      .filter(cfg => {
+        if (sourceCategory === "TEXTBOOK") return cfg.isTextbook === true;
+        if (sourceCategory === "EXERCISE") return cfg.isTextbook === false;
+        return true;
+      })
       .map(cfg => {
         const data = this.espClozePassages?.[cfg.key];
         if (!data) return null;
@@ -276,7 +284,7 @@ Object.assign(window.App, {
   // KHỞI TẠO STATE & XÁO TRỘN TOÀN BỘ CÂU HỎI SAU MỖI LẦN ÔN
   // ============================================================================
   ensureTacn1FinalState() {
-    if (!this.state.tacn1Final || this.state.tacn1Final.schemaVersion !== 6) {
+    if (!this.state.tacn1Final || this.state.tacn1Final.schemaVersion !== 7) {
       let savedHistory = [];
       try {
         savedHistory = JSON.parse(localStorage.getItem("anyht_tacn1_final_history") || "[]");
@@ -286,8 +294,8 @@ Object.assign(window.App, {
       }
 
       this.state.tacn1Final = {
-        schemaVersion: 6,
-        subTab: "part1_listening", // part1_listening | part1_mcq | part3_reading | part3_matching | part4_translation | mock_exam
+        schemaVersion: 7,
+        subTab: "part1_listening", // part1_listening | part1_mcq | part3_reading_textbook | part3_reading_exercise | part3_matching | part4_translation | mock_exam
         roundNo: 1,
 
         // Part 1 Listening (Giáo trình Pearson Tracks + Gap-fill talks, xáo trộn mỗi lượt)
@@ -303,12 +311,19 @@ Object.assign(window.App, {
         fullMcqFilter: "ALL", // ALL | UNANSWERED | WRONG | CORRECT
         fullMcqSearch: "",
 
-        // Part 3 Reading (Đọc hiểu trả lời câu hỏi Giáo trình Pearson + 10 bài đọc Cloze Điền từ)
-        readingSubFilter: "ALL", // ALL | COMP | CLOZE
-        fullReadingCompSets: [],
+        // Part 3A — READING SÁCH GIÁO TRÌNH PEARSON (TÁCH RIÊNG 100%, KHÔNG ĐỂ CHUNG BÀI TẬP)
+        textbookReadingFilter: "ALL", // ALL | COMP | CLOZE
+        textbookReadingCompSets: [],
+        textbookClozePassages: [],
+
+        // Part 3B — READING TỜ BÀI TẬP & ĐỀ CƯƠNG (TÁCH RIÊNG 100%, KHÔNG ĐỂ CHUNG GIÁO TRÌNH)
+        exerciseReadingFilter: "ALL", // ALL | CLOZE | COMP
+        exerciseClozePassages: [],
+        exerciseReadingCompSets: [],
+
+        // Bản đồ lưu đáp án Reading chung theo ID bài đọc
         fullReadingCompAnswers: {},
         fullReadingCompShowVi: {},
-        fullClozePassages: [],
         fullClozeWordBanks: {},
         fullClozeAnswers: {},
         fullClozeShowVi: {},
@@ -382,8 +397,8 @@ Object.assign(window.App, {
       st.fullMcqAnswers = {};
     }
 
-    if (targetPart === "ALL" || targetPart === "READING" || targetPart === "CLOZE") {
-      st.fullReadingCompSets = this.shuffleArray([...(bank.readingComprehensionSets || [])]).map(rc => ({
+    const mapReadingCompList = list =>
+      this.shuffleArray([...list]).map(rc => ({
         ...rc,
         questions: this.shuffleArray((rc.questions || []).map((q, origIdx) => ({ ...q, _origIdx: origIdx }))).map(q => {
           const sh = this.shuffleMcqOptionsSmart(q.options, q.correct);
@@ -397,18 +412,42 @@ Object.assign(window.App, {
           };
         })
       }));
-      st.fullReadingCompAnswers = {};
-      st.fullReadingCompShowVi = {};
 
-      const passages = this.shuffleArray(this.getMergedTacn1ClozePassagesPool());
-      const wordBanks = {};
-      passages.forEach(p => {
-        wordBanks[p.key] = this.shuffleArray([...(p.passageData.wordBank || [])]);
+    // Tách biệt hoàn toàn làm mới Reading Sách Giáo Trình vs Reading Bài Tập
+    if (targetPart === "ALL" || targetPart === "READING_TEXTBOOK") {
+      const textbookRcs = (bank.readingComprehensionSets || []).filter(rc => rc.isPearsonOriginal === true);
+      st.textbookReadingCompSets = mapReadingCompList(textbookRcs);
+      st.textbookReadingCompSets.forEach(rc => {
+        delete st.fullReadingCompShowVi[rc.id];
+        rc.questions.forEach(q => { delete st.fullReadingCompAnswers[q.uid]; });
       });
-      st.fullClozePassages = passages;
-      st.fullClozeWordBanks = wordBanks;
-      st.fullClozeAnswers = {};
-      st.fullClozeShowVi = {};
+
+      const tbPassages = this.shuffleArray(this.getMergedTacn1ClozePassagesPool("TEXTBOOK"));
+      if (!st.fullClozeWordBanks) st.fullClozeWordBanks = {};
+      tbPassages.forEach(p => {
+        st.fullClozeWordBanks[p.key] = this.shuffleArray([...(p.passageData.wordBank || [])]);
+        delete st.fullClozeAnswers[p.key];
+        delete st.fullClozeShowVi[p.key];
+      });
+      st.textbookClozePassages = tbPassages;
+    }
+
+    if (targetPart === "ALL" || targetPart === "READING_EXERCISE" || targetPart === "CLOZE") {
+      const exerciseRcs = (bank.readingComprehensionSets || []).filter(rc => rc.isPearsonOriginal !== true);
+      st.exerciseReadingCompSets = mapReadingCompList(exerciseRcs);
+      st.exerciseReadingCompSets.forEach(rc => {
+        delete st.fullReadingCompShowVi[rc.id];
+        rc.questions.forEach(q => { delete st.fullReadingCompAnswers[q.uid]; });
+      });
+
+      const exPassages = this.shuffleArray(this.getMergedTacn1ClozePassagesPool("EXERCISE"));
+      if (!st.fullClozeWordBanks) st.fullClozeWordBanks = {};
+      exPassages.forEach(p => {
+        st.fullClozeWordBanks[p.key] = this.shuffleArray([...(p.passageData.wordBank || [])]);
+        delete st.fullClozeAnswers[p.key];
+        delete st.fullClozeShowVi[p.key];
+      });
+      st.exerciseClozePassages = exPassages;
     }
 
     if (targetPart === "ALL" || targetPart === "MATCHING") {
@@ -428,11 +467,12 @@ Object.assign(window.App, {
       this.render();
       window.scrollTo({ top: 0, behavior: "smooth" });
       const labelMap = {
-        ALL: "toàn bộ các mục ôn tập (Listening • Trắc nghiệm • Reading • Nối từ • Dịch câu)",
+        ALL: "toàn bộ các mục ôn tập (Listening • Trắc nghiệm • Reading Giáo trình • Reading Bài tập • Nối từ • Dịch câu)",
         LISTENING: "toàn bộ các Track Nghe giáo trình Pearson & vị trí đáp án",
         MCQ: `toàn bộ ${st.fullMcqItems.length} câu Trắc nghiệm & vị trí đáp án A/B/C/D`,
-        READING: "toàn bộ bài Đọc hiểu trả lời câu hỏi & 10 bài Điền từ Cloze",
-        CLOZE: `toàn bộ ${st.fullClozePassages.length} bài đọc Điền từ & Word Box`,
+        READING_TEXTBOOK: `phần Reading trong Sách Giáo Trình Pearson (${st.textbookReadingCompSets.length} bài đọc hiểu & ${st.textbookClozePassages.length} bài khóa điền từ)`,
+        READING_EXERCISE: `phần Reading Bài Tập & Đề Cương (${st.exerciseClozePassages.length} bài tập điền từ & ${st.exerciseReadingCompSets.length} bài đọc hiểu thực hành)`,
+        CLOZE: `phần Bài tập Điền từ đoạn văn (${st.exerciseClozePassages.length} bài)`,
         MATCHING: `toàn bộ ${st.fullMatchTotalPairs} câu Nối thuật ngữ & cột A–J`,
         TRANSLATION: `toàn bộ ${st.fullTransItems.length} câu Dịch song ngữ`
       };
@@ -651,7 +691,8 @@ Object.assign(window.App, {
     const st = this.ensureTacn1FinalState();
     if (!st.fullClozeAnswers[passageKey]) st.fullClozeAnswers[passageKey] = {};
     st.fullClozeAnswers[passageKey][blankIdx] = val;
-    const pWrap = (st.fullClozePassages || []).find(p => p.key === passageKey);
+    const allCloze = [...(st.textbookClozePassages || []), ...(st.exerciseClozePassages || [])];
+    const pWrap = allCloze.find(p => p.key === passageKey);
     const blankObj = (pWrap?.passageData?.blanks || []).find(b => b.index === blankIdx);
     if (blankObj && val) {
       if (val.toLowerCase() === blankObj.answer.toLowerCase()) {
@@ -670,10 +711,8 @@ Object.assign(window.App, {
     this.renderTacn1KeepScroll();
   },
 
-  renderFullClozeSectionHtml() {
+  renderTacn1ClozeListHtml(passages, categoryMeta) {
     const st = this.ensureTacn1FinalState();
-    const passages = st.fullClozePassages || [];
-
     let totalBlanks = 0;
     let totalCorrect = 0;
     passages.forEach(p => {
@@ -686,26 +725,28 @@ Object.assign(window.App, {
       });
     });
 
-    return `
-      <section id="tacn1-sec-part2" class="space-y-4">
-        <div class="academic-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-emerald-100 bg-gradient-to-r from-emerald-50/50 via-white to-white">
-          <div>
-            <span class="text-[11px] font-mono font-bold uppercase text-emerald-700 block">
-              PART 2: READING CLOZE — ĐẦY ĐỦ ${passages.length} BÀI ĐỌC (${totalBlanks} CHỖ TRỐNG) GỘP UNIT 1–8 & ĐỀ CƯƠNG
-            </span>
-            <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
-              Phần II: Điền Từ Vào Đoạn Văn (Đúng ${totalCorrect}/${totalBlanks} vị trí • Đã xáo trộn thứ tự bài & Word Box)
-            </h2>
-          </div>
+    const isTb = categoryMeta.isTextbook;
 
-          <button
-            type="button"
-            onclick="App.reshuffleAllTacn1Review(true, 'CLOZE')"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5 self-start lg:self-auto shrink-0"
-          >
-            <i class="fa-solid fa-shuffle text-amber-200"></i>
-            <span>Làm Mới & Xáo Trộn ${passages.length} Bài Đọc</span>
-          </button>
+    return `
+      <section class="space-y-4">
+        <div class="academic-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          isTb
+            ? "border-amber-200 bg-gradient-to-r from-amber-50/60 via-white to-white"
+            : "border-emerald-200 bg-gradient-to-r from-emerald-50/60 via-white to-white"
+        }">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase ${isTb ? "text-amber-700" : "text-emerald-700"} block">
+              ${categoryMeta.tagLabel}
+            </span>
+            <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">
+              ${categoryMeta.heading} — Đúng ${totalCorrect}/${totalBlanks} vị trí (${passages.length} bài)
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto ${
+            isTb ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"
+          }">
+            ${isTb ? "📘 Trích từ Sách Giáo Trình" : "📝 Trích từ Bài Tập & Đề Cương"}
+          </span>
         </div>
 
         <div class="space-y-6">
@@ -714,27 +755,30 @@ Object.assign(window.App, {
             const ansMap = st.fullClozeAnswers[pWrap.key] || {};
             const showVi = Boolean(st.fullClozeShowVi[pWrap.key]);
             const usedLower = Object.values(ansMap).filter(Boolean).map(v => String(v).toLowerCase());
+            const pTotalBlanks = (pWrap.passageData.blanks || []).length || 10;
             const pCorrect = (pWrap.passageData.blanks || []).filter(
               b => String(ansMap[b.index] || "").toLowerCase() === b.answer.toLowerCase()
             ).length;
 
             return `
-              <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-slate-200">
+              <div class="academic-card p-5 sm:p-6 space-y-4 border-2 ${isTb ? "border-amber-200/90" : "border-slate-200"}">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
-                      Bài đọc ${pIdx + 1}/${passages.length}
+                      Bài điền từ ${pIdx + 1}/${passages.length}
                     </span>
-                    <span class="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold">
+                    <span class="px-2.5 py-0.5 rounded-md ${
+                      isTb ? "bg-amber-100 text-amber-900" : "bg-indigo-50 text-indigo-700"
+                    } text-xs font-bold">
                       ${pWrap.unitBadge}
                     </span>
-                    <h3 class="font-display font-extrabold text-sm sm:text-base text-slate-900">
+                    <h4 class="font-display font-extrabold text-sm sm:text-base text-slate-900">
                       ${pWrap.passageData.title}
-                    </h3>
+                    </h4>
                   </div>
 
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-mono font-bold text-emerald-700">Đúng ${pCorrect}/10</span>
+                    <span class="text-xs font-mono font-bold text-emerald-700">Đúng ${pCorrect}/${pTotalBlanks}</span>
                     <button
                       type="button"
                       onclick="App.toggleFullTacn1ClozeVi('${pWrap.key}')"
@@ -2094,11 +2138,17 @@ Object.assign(window.App, {
   },
 
   // ============================================================================
-  // CHUYÊN MỤC ÔN TẬP PART 3: READING (ĐỌC HIỂU GIÁO TRÌNH PEARSON + 10 BÀI CLOZE)
+  // CHUYÊN MỤC ÔN TẬP PART 3: TÁCH RÕ READING SÁCH GIÁO TRÌNH vs READING BÀI TẬP
   // ============================================================================
-  setTacn1ReadingSubFilter(filter) {
+  setTacn1TextbookReadingFilter(filter) {
     const st = this.ensureTacn1FinalState();
-    st.readingSubFilter = filter;
+    st.textbookReadingFilter = filter;
+    this.renderTacn1KeepScroll();
+  },
+
+  setTacn1ExerciseReadingFilter(filter) {
+    const st = this.ensureTacn1FinalState();
+    st.exerciseReadingFilter = filter;
     this.renderTacn1KeepScroll();
   },
 
@@ -2120,135 +2170,257 @@ Object.assign(window.App, {
     this.renderTacn1KeepScroll();
   },
 
-  renderFullReadingSectionHtml() {
+  renderReadingCompCardsListHtml(rcSets, isTextbookSource) {
     const st = this.ensureTacn1FinalState();
-    const rcSets = st.fullReadingCompSets || [];
-    const clozeCount = (st.fullClozePassages || []).length;
+    if (!rcSets.length) return "";
+
+    return `
+      <section class="space-y-5">
+        ${rcSets.map((rc, idx) => {
+          const showVi = Boolean(st.fullReadingCompShowVi[rc.id]);
+          return `
+            <div class="academic-card p-5 sm:p-6 space-y-4 border-2 ${isTextbookSource ? "border-amber-200/90" : "border-slate-200"}">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
+                      Bài đọc hiểu ${idx + 1}/${rcSets.length}
+                    </span>
+                    <span class="px-2.5 py-0.5 rounded-md ${
+                      isTextbookSource ? "bg-amber-100 text-amber-900" : "bg-indigo-50 text-indigo-700"
+                    } text-xs font-bold">
+                      ${rc.unitBadge}
+                    </span>
+                  </div>
+                  <h3 class="font-display font-extrabold text-sm sm:text-base text-slate-900 mt-1">${rc.title}</h3>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="App.toggleFullTacn1ReadingCompVi('${rc.id}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    showVi ? "bg-emerald-600 border-emerald-600 text-white" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  }"
+                >
+                  <i class="fa-solid fa-language mr-1"></i>
+                  ${showVi ? "Ẩn dịch Tiếng Việt" : "Dịch bài đọc"}
+                </button>
+              </div>
+
+              <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                ${rc.paragraphs.map(p => `<p class="text-sm text-slate-800 leading-7 text-left sm:text-justify">${p}</p>`).join("")}
+                ${showVi ? `
+                  <div class="pt-3 border-t border-emerald-200 text-xs text-slate-700 space-y-1">
+                    <span class="font-extrabold text-emerald-800 block">Bản dịch Tiếng Việt:</span>
+                    <p class="whitespace-pre-line leading-relaxed">${rc.viTranslation}</p>
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="space-y-3">
+                ${rc.questions.map((qItem, qIdx) => {
+                  const chosen = st.fullReadingCompAnswers[qItem.uid];
+                  const answered = chosen !== undefined;
+                  const ok = chosen === qItem.correct;
+                  return `
+                    <div class="p-4 rounded-2xl border-2 ${
+                      answered ? (ok ? "border-emerald-500 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200"
+                    } space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <p class="font-bold text-xs sm:text-sm text-slate-900">
+                          <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] mr-1.5">Câu ${qIdx + 1}</span>
+                          ${qItem.cleanQ}
+                        </p>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold shrink-0">${qItem.tag}</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${qItem.options.map((opt, oIdx) => {
+                          let cls = "bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-400";
+                          if (answered) {
+                            if (oIdx === qItem.correct) cls = "bg-emerald-50 border-emerald-500 text-emerald-900 font-bold";
+                            else if (oIdx === chosen) cls = "bg-rose-50 border-rose-500 text-rose-800 font-semibold";
+                          }
+                          return `
+                            <button
+                              type="button"
+                              onclick="App.answerFullTacn1ReadingComp('${qItem.uid}', ${oIdx}, ${qItem.correct})"
+                              class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-[13px] transition ${cls}"
+                            >
+                              ${opt}
+                            </button>
+                          `;
+                        }).join("")}
+                      </div>
+                      ${answered ? `
+                        <p class="text-xs ${ok ? "text-emerald-800" : "text-rose-700"} font-medium">
+                          <strong>${ok ? "✓ Đúng:" : "✗ Giải thích:"}</strong> ${qItem.explanation}
+                        </p>
+                      ` : ""}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </section>
+    `;
+  },
+
+  // MỤC 3A: CHỈ CHỨA READING TRONG SÁCH GIÁO TRÌNH PEARSON GỐC (KHÔNG TRỘN BÀI TẬP)
+  renderTextbookReadingSectionHtml() {
+    const st = this.ensureTacn1FinalState();
+    const rcSets = st.textbookReadingCompSets || [];
+    const tbCloze = st.textbookClozePassages || [];
+    const filter = st.textbookReadingFilter || "ALL";
 
     return `
       <div class="space-y-6">
-        <div class="academic-card p-4 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap gap-1.5">
+        <!-- Banner phân định rõ Sách Giáo Trình Pearson -->
+        <div class="academic-card p-5 space-y-4 border-2 border-amber-200 bg-gradient-to-r from-amber-50/70 via-white to-indigo-50/30">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold">
+                <i class="fa-solid fa-book-open"></i>
+                <span>PHẦN 1 — READING TRONG SÁCH GIÁO TRÌNH (PEARSON COURSE BOOK)</span>
+              </span>
+              <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                Bài Đọc Nguyên Văn Sách Giáo Trình English for IT 2 (Trang 6, 8, 11, 16, 18, 19)
+              </h2>
+              <p class="text-xs text-slate-600">
+                Tách riêng hoàn toàn các bài khóa trong sách giáo trình gốc trên lớp — <strong>không để lẫn</strong> với các bài đọc trong tờ bài tập và đề cương.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="App.switchTacn1SubTab('part3_reading_exercise')"
+                class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs font-bold transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-file-pen"></i>
+                <span>Sang Reading Bài Tập & Đề Cương →</span>
+              </button>
+              <button
+                type="button"
+                onclick="App.reshuffleAllTacn1Review(true, 'READING_TEXTBOOK')"
+                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-shuffle"></i>
+                <span>Xáo Trộn Riêng Reading Giáo Trình</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-amber-200/60">
             ${[
-              { id: "ALL", label: `Đầy đủ Đọc hiểu & Điền từ (${rcSets.length} bài đọc hiểu + ${clozeCount} bài điền từ)` },
-              { id: "COMP", label: `Đọc hiểu trả lời câu hỏi (${rcSets.length} bài — Futachiba/IBGroup, XBM Digital...)` },
-              { id: "CLOZE", label: `Đọc điền từ Cloze (${clozeCount} bài — gồm cả PDS Trang 11)` }
+              { id: "ALL", label: `Tất cả bài Sách giáo trình (${rcSets.length + tbCloze.length} bài)` },
+              { id: "COMP", label: `Đọc hiểu trả lời câu hỏi Sách (${rcSets.length} bài — Futachiba, XBM Digital, Projector, OS...)` },
+              { id: "CLOZE", label: `Điền từ bài khóa Sách (${tbCloze.length} bài — PDS Trang 11 & Unit 2 Trang 16, 18)` }
             ].map(f => `
               <button
                 type="button"
-                onclick="App.setTacn1ReadingSubFilter('${f.id}')"
+                onclick="App.setTacn1TextbookReadingFilter('${f.id}')"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                  st.readingSubFilter === f.id
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  filter === f.id
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "bg-white border border-slate-200 text-slate-600 hover:border-amber-400"
                 }"
               >
                 ${f.label}
               </button>
             `).join("")}
           </div>
-
-          <button
-            type="button"
-            onclick="App.reshuffleAllTacn1Review(true, 'READING')"
-            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5"
-          >
-            <i class="fa-solid fa-shuffle text-amber-200"></i>
-            <span>Xáo Trộn Toàn Bộ Phần Reading</span>
-          </button>
         </div>
 
-        ${st.readingSubFilter !== "CLOZE" ? `
-          <section class="space-y-5">
-            ${rcSets.map((rc, idx) => {
-              const showVi = Boolean(st.fullReadingCompShowVi[rc.id]);
-              return `
-                <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-slate-200">
-                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div>
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
-                          Đọc hiểu ${idx + 1}/${rcSets.length}
-                        </span>
-                        <span class="px-2.5 py-0.5 rounded-md ${rc.isPearsonOriginal ? "bg-amber-100 text-amber-900" : "bg-indigo-50 text-indigo-700"} text-xs font-bold">
-                          ${rc.unitBadge}
-                        </span>
-                      </div>
-                      <h3 class="font-display font-extrabold text-sm sm:text-base text-slate-900 mt-1">${rc.title}</h3>
-                    </div>
+        ${filter !== "CLOZE" ? this.renderReadingCompCardsListHtml(rcSets, true) : ""}
 
-                    <button
-                      type="button"
-                      onclick="App.toggleFullTacn1ReadingCompVi('${rc.id}')"
-                      class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                        showVi ? "bg-emerald-600 border-emerald-600 text-white" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                      }"
-                    >
-                      <i class="fa-solid fa-language mr-1"></i>
-                      ${showVi ? "Ẩn dịch Tiếng Việt" : "Dịch bài đọc"}
-                    </button>
-                  </div>
+        ${filter !== "COMP"
+          ? this.renderTacn1ClozeListHtml(tbCloze, {
+              isTextbook: true,
+              tagLabel: "SÁCH GIÁO TRÌNH PEARSON — GAP-FILL BÀI KHÓA TRÊN LỚP",
+              heading: "Điền Từ Vào Bài Khóa Sách Giáo Trình (Unit 1 Trang 11 & Unit 2 Trang 16, 18)"
+            })
+          : ""}
+      </div>
+    `;
+  },
 
-                  <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    ${rc.paragraphs.map(p => `<p class="text-sm text-slate-800 leading-7 text-justify">${p}</p>`).join("")}
-                    ${showVi ? `
-                      <div class="pt-3 border-t border-emerald-200 text-xs text-slate-700 space-y-1">
-                        <span class="font-extrabold text-emerald-800 block">Bản dịch Tiếng Việt:</span>
-                        <p class="whitespace-pre-line leading-relaxed">${rc.viTranslation}</p>
-                      </div>
-                    ` : ""}
-                  </div>
+  // MỤC 3B: CHỈ CHỨA READING TRONG TỜ BÀI TẬP & ĐỀ CƯƠNG (KHÔNG TRỘN SÁCH GIÁO TRÌNH)
+  renderExerciseReadingSectionHtml() {
+    const st = this.ensureTacn1FinalState();
+    const exCloze = st.exerciseClozePassages || [];
+    const exRcSets = st.exerciseReadingCompSets || [];
+    const filter = st.exerciseReadingFilter || "ALL";
 
-                  <div class="space-y-3">
-                    ${rc.questions.map((qItem, qIdx) => {
-                      const chosen = st.fullReadingCompAnswers[qItem.uid];
-                      const answered = chosen !== undefined;
-                      const ok = chosen === qItem.correct;
-                      return `
-                        <div class="p-4 rounded-2xl border-2 ${
-                          answered ? (ok ? "border-emerald-500 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200"
-                        } space-y-2.5">
-                          <div class="flex items-start justify-between gap-2">
-                            <p class="font-bold text-xs sm:text-sm text-slate-900">
-                              <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] mr-1.5">Câu ${qIdx + 1}</span>
-                              ${qItem.cleanQ}
-                            </p>
-                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-semibold shrink-0">${qItem.tag}</span>
-                          </div>
-                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            ${qItem.options.map((opt, oIdx) => {
-                              let cls = "bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-400";
-                              if (answered) {
-                                if (oIdx === qItem.correct) cls = "bg-emerald-50 border-emerald-500 text-emerald-900 font-bold";
-                                else if (oIdx === chosen) cls = "bg-rose-50 border-rose-500 text-rose-800 font-semibold";
-                              }
-                              return `
-                                <button
-                                  type="button"
-                                  onclick="App.answerFullTacn1ReadingComp('${qItem.uid}', ${oIdx}, ${qItem.correct})"
-                                  class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-[13px] transition ${cls}"
-                                >
-                                  ${opt}
-                                </button>
-                              `;
-                            }).join("")}
-                          </div>
-                          ${answered ? `
-                            <p class="text-xs ${ok ? "text-emerald-800" : "text-rose-700"} font-medium">
-                              <strong>${ok ? "✓ Đúng:" : "✗ Giải thích:"}</strong> ${qItem.explanation}
-                            </p>
-                          ` : ""}
-                        </div>
-                      `;
-                    }).join("")}
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </section>
-        ` : ""}
+    return `
+      <div class="space-y-6">
+        <!-- Banner phân định rõ Tờ Bài Tập & Đề Cương -->
+        <div class="academic-card p-5 space-y-4 border-2 border-emerald-200 bg-gradient-to-r from-emerald-50/70 via-white to-indigo-50/30">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-extrabold">
+                <i class="fa-solid fa-file-pen"></i>
+                <span>PHẦN 2 — READING BÀI TẬP & ĐỀ CƯƠNG ÔN TẬP (UNIT 1–8 & TRANG 59–61)</span>
+              </span>
+              <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                Bài Tập Đọc Điền Từ (Cloze) & Đọc Hiểu Thực Hành Ngoài Phiếu Bài Tập / Đề Cương
+              </h2>
+              <p class="text-xs text-slate-600">
+                Tách riêng trọn bộ các bài tập đọc của Unit 1–8 (Apple Inc., IT Systems, Data Communication, Databases...) và 4 bài Đề cương cuối khóa — <strong>không trộn chung</strong> bài khóa sách giáo trình.
+              </p>
+            </div>
 
-        ${st.readingSubFilter !== "COMP" ? this.renderFullClozeSectionHtml() : ""}
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="App.switchTacn1SubTab('part3_reading_textbook')"
+                class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 text-xs font-bold transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-book-open"></i>
+                <span>← Sang Reading Sách Giáo Trình</span>
+              </button>
+              <button
+                type="button"
+                onclick="App.reshuffleAllTacn1Review(true, 'READING_EXERCISE')"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-shuffle text-amber-200"></i>
+                <span>Xáo Trộn Riêng Reading Bài Tập</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-emerald-200/60">
+            ${[
+              { id: "ALL", label: `Tất cả Reading Bài tập (${exCloze.length + exRcSets.length} bài)` },
+              { id: "CLOZE", label: `Bài tập Điền từ đoạn văn Unit 1–8 & Đề cương (${exCloze.length} bài — 90 câu)` },
+              { id: "COMP", label: `Bài tập Đọc hiểu thực hành (${exRcSets.length} bài — Mạng LAN/WAN & SDLC)` }
+            ].map(f => `
+              <button
+                type="button"
+                onclick="App.setTacn1ExerciseReadingFilter('${f.id}')"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                  filter === f.id
+                    ? "bg-emerald-700 text-white shadow-sm"
+                    : "bg-white border border-slate-200 text-slate-600 hover:border-emerald-400"
+                }"
+              >
+                ${f.label}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        ${filter !== "COMP"
+          ? this.renderTacn1ClozeListHtml(exCloze, {
+              isTextbook: false,
+              tagLabel: "PHIẾU BÀI TẬP UNIT 1–8 & ĐỀ CƯƠNG ÔN TẬP (TRANG 59–61)",
+              heading: "Bài Tập Điền Từ Vào Đoạn Văn (Apple Inc., IT Systems, Databases, Software Development...)"
+            })
+          : ""}
+
+        ${filter !== "CLOZE" ? this.renderReadingCompCardsListHtml(exRcSets, false) : ""}
       </div>
     `;
   },
@@ -2262,12 +2434,18 @@ Object.assign(window.App, {
     if (st.subTab === "all_full" || st.subTab === "part2_cloze") {
       st.subTab = "part1_listening";
     }
+    if (st.subTab === "part3_reading") {
+      st.subTab = "part3_reading_textbook";
+    }
 
     const lisTrackCount = st.fullListeningTracks.length;
     const lisMcqCount = st.fullListeningTracks.reduce((s, t) => s + (t.questions?.length || 0), 0);
     const mcqTotal = st.fullMcqItems.length;
-    const rcCount = st.fullReadingCompSets.length;
-    const clozePassagesCount = st.fullClozePassages.length;
+    const tbRcCount = st.textbookReadingCompSets.length;
+    const tbClozeCount = st.textbookClozePassages.length;
+    const exClozeCount = st.exerciseClozePassages.length;
+    const exRcCount = st.exerciseReadingCompSets.length;
+    const totalReadingCount = tbRcCount + tbClozeCount + exClozeCount + exRcCount;
     const matchTotal = st.fullMatchTotalPairs;
     const transTotal = st.fullTransItems.length;
     const bestScore10 = (st.history || []).reduce((max, h) => Math.max(max, Number(h.score10) || 0), 0);
@@ -2286,10 +2464,16 @@ Object.assign(window.App, {
         badge: `Đầy đủ ${mcqTotal} câu xáo trộn`
       },
       {
-        id: "part3_reading",
-        icon: "fa-book-open-reader",
-        label: "Part 3: Reading (Đọc Hiểu)",
-        badge: `${rcCount} Đọc hiểu • ${clozePassagesCount} Điền từ`
+        id: "part3_reading_textbook",
+        icon: "fa-book-open",
+        label: "Reading: Sách Giáo Trình",
+        badge: `Pearson gốc: ${tbRcCount} Đọc hiểu • ${tbClozeCount} Điền từ`
+      },
+      {
+        id: "part3_reading_exercise",
+        icon: "fa-file-pen",
+        label: "Reading: Bài Tập & Đề Cương",
+        badge: `Bài tập: ${exClozeCount} Điền từ • ${exRcCount} Đọc hiểu`
       },
       {
         id: "part3_matching",
@@ -2334,7 +2518,7 @@ Object.assign(window.App, {
                 Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1
               </h1>
               <p class="text-xs sm:text-sm text-indigo-100/90 leading-relaxed">
-                Tách riêng rõ ràng theo đúng cấu trúc thi học kỳ: <strong>Listening Giáo trình</strong> • <strong>${mcqTotal} câu Trắc nghiệm & Ngữ pháp</strong> • <strong>Reading (${rcCount} Đọc hiểu + ${clozePassagesCount} Điền từ)</strong> • <strong>${matchTotal} câu Nối từ</strong> • <strong>${transTotal} câu Dịch</strong> & <strong>Đề Kiểm Tra Thử 70 câu</strong>.
+                Tách riêng rõ ràng theo từng nguồn học liệu: <strong>Listening Giáo trình</strong> • <strong>${mcqTotal} câu Trắc nghiệm</strong> • <strong>Reading Sách Giáo Trình (${tbRcCount + tbClozeCount} bài)</strong> tách rời khỏi <strong>Reading Bài Tập & Đề Cương (${exClozeCount + exRcCount} bài)</strong> • <strong>${matchTotal} câu Nối từ</strong> • <strong>${transTotal} câu Dịch</strong> & <strong>Đề Kiểm Tra Thử 70 câu</strong>.
               </p>
 
               <div class="pt-1 flex flex-wrap items-center gap-2.5">
@@ -2362,9 +2546,9 @@ Object.assign(window.App, {
               <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm text-center">
                 <span class="text-[11px] text-indigo-200 font-medium block">Audio & Đọc</span>
                 <span class="text-lg sm:text-xl font-display font-extrabold text-emerald-300 mt-0.5 block">
-                  ${lisTrackCount}T • ${rcCount + clozePassagesCount}R
+                  ${lisTrackCount}T • ${totalReadingCount}R
                 </span>
-                <span class="text-[10px] text-indigo-200/80 font-mono">Sách Pearson</span>
+                <span class="text-[10px] text-indigo-200/80 font-mono">Sách & Bài tập</span>
               </div>
 
               <div class="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm text-center">
@@ -2418,7 +2602,8 @@ Object.assign(window.App, {
 
         ${st.subTab === "part1_listening" ? this.renderFullListeningSectionHtml() : ""}
         ${st.subTab === "part1_mcq" ? this.renderFullMcqSectionHtml() : ""}
-        ${st.subTab === "part3_reading" ? this.renderFullReadingSectionHtml() : ""}
+        ${st.subTab === "part3_reading_textbook" ? this.renderTextbookReadingSectionHtml() : ""}
+        ${st.subTab === "part3_reading_exercise" ? this.renderExerciseReadingSectionHtml() : ""}
         ${st.subTab === "part3_matching" ? this.renderFullMatchingSectionHtml() : ""}
         ${st.subTab === "part4_translation" ? this.renderFullTranslationSectionHtml() : ""}
         ${st.subTab === "mock_exam" ? this.renderTacn1MockExamView() : ""}

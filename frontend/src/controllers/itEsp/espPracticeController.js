@@ -25,12 +25,134 @@ Object.assign(window.App, {
     return unit?.matching || [];
   },
 
+  getUnitTextbookReadingSets(unitId) {
+    const bank = window.Tacn1ExamBank || {};
+    const allRcs = bank.readingComprehensionSets || [];
+    if (unitId === "unit1") {
+      return allRcs.filter(rc => rc.isPearsonOriginal && rc.id.includes("-u1-"));
+    }
+    if (unitId === "unit2") {
+      return allRcs.filter(rc => rc.isPearsonOriginal && rc.id.includes("-u2-"));
+    }
+    return [];
+  },
+
+  answerUnitTextbookReadingMcq(qKey, choiceIdx, correctIdx) {
+    if (!this.state.unitTextbookReadingAns) this.state.unitTextbookReadingAns = {};
+    this.state.unitTextbookReadingAns[qKey] = choiceIdx;
+    if (choiceIdx === correctIdx) {
+      window.AudioEngine?.playTone?.("success");
+      this.awardXpOnce?.(`tacn1_rc:${qKey}`, 3);
+    } else {
+      window.AudioEngine?.playTone?.("error");
+    }
+    this.render();
+  },
+
+  toggleUnitTextbookReadingVi(rcId) {
+    if (!this.state.unitTextbookReadingVi) this.state.unitTextbookReadingVi = {};
+    this.state.unitTextbookReadingVi[rcId] = !this.state.unitTextbookReadingVi[rcId];
+    this.render();
+  },
+
+  renderUnitTextbookReadingTab(unit) {
+    const sets = this.getUnitTextbookReadingSets(unit.id);
+    if (!this.state.unitTextbookReadingAns) this.state.unitTextbookReadingAns = {};
+    if (!this.state.unitTextbookReadingVi) this.state.unitTextbookReadingVi = {};
+
+    return `
+      <div class="space-y-5">
+        <div class="academic-card p-4 sm:p-5 border-2 border-amber-200 bg-gradient-to-r from-amber-50/70 via-white to-white">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold">
+            <i class="fa-solid fa-book-open"></i>
+            <span>READING TRONG SÁCH GIÁO TRÌNH PEARSON (TÁCH RIÊNG KHỎI PHIẾU BÀI TẬP)</span>
+          </span>
+          <h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900 mt-1">
+            Các bài khóa Đọc hiểu nguyên văn trong sách giáo trình của ${unit.title || unit.id.toUpperCase()} (${sets.length} bài)
+          </h4>
+        </div>
+
+        ${sets.map((rc, idx) => {
+          const showVi = Boolean(this.state.unitTextbookReadingVi[rc.id]);
+          return `
+            <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-amber-200/90">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">Bài khóa sách ${idx + 1}/${sets.length}</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">${rc.unitBadge}</span>
+                  </div>
+                  <h5 class="font-display font-extrabold text-sm sm:text-base text-slate-900 mt-1">${rc.title}</h5>
+                </div>
+                <button
+                  type="button"
+                  onclick="App.toggleUnitTextbookReadingVi('${rc.id}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                    showVi ? "bg-emerald-600 border-emerald-600 text-white" : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  }"
+                >
+                  <i class="fa-solid fa-language mr-1"></i>${showVi ? "Ẩn dịch Tiếng Việt" : "Dịch bài khóa"}
+                </button>
+              </div>
+
+              <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                ${(rc.paragraphs || []).map(p => `<p class="text-sm text-slate-800 leading-7">${p}</p>`).join("")}
+                ${showVi ? `
+                  <div class="pt-3 border-t border-emerald-200 text-xs text-slate-700 space-y-1">
+                    <span class="font-extrabold text-emerald-800 block">Bản dịch Tiếng Việt:</span>
+                    <p class="whitespace-pre-line leading-relaxed">${rc.viTranslation}</p>
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="space-y-3">
+                ${(rc.questions || []).map((q, qIdx) => {
+                  const qKey = `${rc.id}-q-${q.id || qIdx + 1}`;
+                  const chosen = this.state.unitTextbookReadingAns[qKey];
+                  const answered = chosen !== undefined;
+                  const ok = chosen === q.correct;
+                  const cleanQ = String(q.q || "").replace(/^\[[^\]]+\]\s*/, "");
+                  return `
+                    <div class="p-4 rounded-2xl border-2 ${
+                      answered ? (ok ? "border-emerald-500 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200"
+                    } space-y-2.5">
+                      <p class="font-bold text-xs sm:text-sm text-slate-900">
+                        <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[11px] mr-1.5">Câu ${qIdx + 1}</span>
+                        ${cleanQ}
+                      </p>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${(q.options || []).map((opt, oIdx) => {
+                          let cls = "bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-400";
+                          if (answered) {
+                            if (oIdx === q.correct) cls = "bg-emerald-50 border-emerald-500 text-emerald-900 font-bold";
+                            else if (oIdx === chosen) cls = "bg-rose-50 border-rose-500 text-rose-800 font-semibold";
+                          }
+                          return `<button type="button" onclick="App.answerUnitTextbookReadingMcq('${qKey}', ${oIdx}, ${q.correct})" class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-[13px] transition ${cls}">${opt}</button>`;
+                        }).join("")}
+                      </div>
+                      ${answered ? `<p class="text-xs ${ok ? "text-emerald-800" : "text-rose-700"} font-medium"><strong>${ok ? "✓ Đúng:" : "✗ Giải thích:"}</strong> ${q.explanation}</p>` : ""}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  },
+
   renderStep3Practice(unit) {
     const passage = this.getClozePassageData(unit);
+    const textbookSets = this.getUnitTextbookReadingSets(unit.id);
     const totalMatchingCount = Array.isArray(unit.matchingSets) && unit.matchingSets.length
       ? unit.matchingSets.reduce((s, set) => s + (set.items || []).length, 0)
       : (unit.matching || []).length;
-    const passageCountLabel = unit.id === "revision" ? "4 bài đọc • Trang 59–61" : passage.title;
+    const passageCountLabel = unit.id === "revision" ? "4 bài đọc Đề cương • Trang 59–61" : passage.title;
+
+    if (this.state.practiceSubPart === "textbook_reading" && textbookSets.length === 0) {
+      this.state.practiceSubPart = "part1";
+    }
 
     return `
       <div class="space-y-5">
@@ -38,20 +160,27 @@ Object.assign(window.App, {
           <div class="flex flex-wrap gap-2">
             <button onclick="App.switchPracticeSubPart('part1')" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${this.state.practiceSubPart === 'part1' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
               <i class="fa-solid fa-list-check"></i>
-              <span>Part 1: Trắc Nghiệm (${(unit.mcqs || []).length} câu)</span>
+              <span>Bài Tập Trắc Nghiệm (${(unit.mcqs || []).length} câu)</span>
             </button>
+            ${textbookSets.length > 0 ? `
+              <button onclick="App.switchPracticeSubPart('textbook_reading')" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${this.state.practiceSubPart === 'textbook_reading' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100'}">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Reading Sách Giáo Trình (${textbookSets.length} bài)</span>
+              </button>
+            ` : ""}
             <button onclick="App.switchPracticeSubPart('part2')" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${this.state.practiceSubPart === 'part2' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-              <i class="fa-solid fa-file-lines"></i>
-              <span>Part 2: Điền Từ Bài Đọc (${passageCountLabel})</span>
+              <i class="fa-solid fa-file-pen"></i>
+              <span>Reading Bài Tập Điền Từ (${passageCountLabel})</span>
             </button>
             <button onclick="App.switchPracticeSubPart('part3')" class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 ${this.state.practiceSubPart === 'part3' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
               <i class="fa-solid fa-link"></i>
-              <span>Part 3: Nối Thuật Ngữ (${totalMatchingCount} câu)</span>
+              <span>Bài Tập Nối Thuật Ngữ (${totalMatchingCount} câu)</span>
             </button>
           </div>
         </div>
 
         ${this.state.practiceSubPart === "part1" ? this.renderEspPart1(unit) : ""}
+        ${this.state.practiceSubPart === "textbook_reading" ? this.renderUnitTextbookReadingTab(unit) : ""}
         ${this.state.practiceSubPart === "part2" ? this.renderEspPart2(unit) : ""}
         ${this.state.practiceSubPart === "part3" ? this.renderEspPart3(unit) : ""}
       </div>
