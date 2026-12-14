@@ -1454,6 +1454,10 @@ window.App = {
         activeInput.setSelectionRange(len, len);
       }
     }
+
+    if (window.CharacterCustomizer && typeof window.CharacterCustomizer.onViewRendered === "function") {
+      window.CharacterCustomizer.onViewRendered();
+    }
   },
 
   getGreetingByHour() {
@@ -1580,6 +1584,7 @@ window.App = {
         <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 sm:p-8 shadow-lg shadow-indigo-900/10">
           <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
           <div class="absolute right-24 -bottom-16 w-52 h-52 rounded-full bg-cyan-400/10 blur-2xl pointer-events-none"></div>
+          <div id="dashboardHeroCharacterPeek" class="absolute top-3 right-3 sm:top-4 sm:right-5 z-20"></div>
 
           <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div class="space-y-3 max-w-2xl">
@@ -1617,11 +1622,11 @@ window.App = {
 
                 <button
                   type="button"
-                  onclick="App.openWelcomeAnnouncementModal()"
-                  class="px-3.5 py-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 text-amber-200 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
+                  onclick="window.CharacterCustomizer && window.CharacterCustomizer.openModal()"
+                  class="px-3.5 py-3 rounded-xl bg-violet-400/20 hover:bg-violet-400/30 border border-violet-300/35 text-violet-100 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
                 >
-                  <i class="fa-solid fa-bullhorn text-amber-300"></i>
-                  <span>Thông báo mới</span>
+                  <i class="fa-solid fa-wand-magic-sparkles text-pink-300"></i>
+                  <span>Tùy chỉnh nhân vật</span>
                 </button>
               </div>
             </div>
