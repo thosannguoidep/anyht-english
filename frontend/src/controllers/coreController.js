@@ -121,10 +121,10 @@ window.App = {
     const espUnlocked = this.hasEspKeyAccess();
 
     mount.innerHTML = `
-      <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
-        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 view-animate my-auto">
+      <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
+        <div class="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 view-animate my-auto">
           <!-- Top Gradient Header -->
-          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 relative overflow-hidden">
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-4 sm:p-6 relative overflow-hidden shrink-0">
             <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
             <div class="flex items-start justify-between gap-3 relative z-10">
               <div class="space-y-1.5">
@@ -148,7 +148,7 @@ window.App = {
           </div>
 
           <!-- Update Highlights & Key API Notice -->
-          <div class="p-6 space-y-4">
+          <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
             <div class="space-y-2.5 text-xs sm:text-[13px] text-slate-700">
               <div class="flex items-start gap-2.5">
                 <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
@@ -236,9 +236,11 @@ window.App = {
     if (this.state.mobileSidebarOpen) {
       sidebar.classList.remove("-translate-x-full");
       backdrop.classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
     } else {
       sidebar.classList.add("-translate-x-full");
       backdrop.classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
     }
   },
 
@@ -684,11 +686,23 @@ window.App = {
     const roadmapBadge = document.getElementById("roadmap48Badge");
     if (roadmapBadge) roadmapBadge.textContent = `${done48Count}/48`;
 
+    const xpFormatted = Number(this.state.user.xp || 0).toLocaleString("vi-VN");
+    const streakVal = this.state.user.streak || 14;
+
     const xpEl = document.getElementById("xpCount");
-    if (xpEl) xpEl.textContent = Number(this.state.user.xp || 0).toLocaleString("vi-VN");
+    if (xpEl) xpEl.textContent = xpFormatted;
+    const mobileXpEl = document.getElementById("mobileXpCount");
+    if (mobileXpEl) mobileXpEl.textContent = xpFormatted;
 
     const streakEl = document.getElementById("streakCount");
-    if (streakEl) streakEl.textContent = this.state.user.streak || 14;
+    if (streakEl) streakEl.textContent = streakVal;
+    const mobileStreakEl = document.getElementById("mobileStreakCount");
+    if (mobileStreakEl) mobileStreakEl.textContent = streakVal;
+
+    const mobileItLock = document.getElementById("mobileItEspLock");
+    if (mobileItLock) mobileItLock.classList.toggle("hidden", espUnlocked);
+    const mobileTacn1Lock = document.getElementById("mobileTacn1Lock");
+    if (mobileTacn1Lock) mobileTacn1Lock.classList.toggle("hidden", espUnlocked);
 
     const unitProgressEl = document.getElementById("sidebarUnitProgress");
     if (unitProgressEl) {
@@ -904,6 +918,9 @@ window.App = {
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+    document.querySelectorAll(".mobile-nav-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mobileTab === tab);
     });
 
     const titles = {

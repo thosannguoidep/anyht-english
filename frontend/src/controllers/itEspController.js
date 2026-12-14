@@ -326,12 +326,16 @@ Object.assign(window.App, {
           { id: "step5_exam", stepLabel: "Bước 5", title: "Kiểm tra bài", sub: bestExamScore !== undefined ? `Kỷ lục: ${bestExamScore}%` : "25 câu tổng hợp", icon: "fa-trophy" }
         ];
 
+    if (this.state.espCardsCollapsed === undefined) {
+      this.state.espCardsCollapsed = typeof window !== "undefined" && window.innerWidth < 768;
+    }
+
     return `
-      <div class="space-y-5 view-animate">
-        <!-- COMPACT UNIT SWITCHER + COLLAPSIBLE 7-COURSE GRID -->
+      <div class="space-y-4 sm:space-y-5 view-animate">
+        <!-- COMPACT UNIT SWITCHER + COLLAPSIBLE 8-COURSE GRID -->
         <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+            <div class="flex overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pb-1 sm:pb-0 -mx-1 px-1">
               ${courses.map((c, idx) => {
                 const isCurrent = this.state.activeUnit === c.id;
                 const pillText = c.isRevision ? "★ Ôn tập cuối khóa" : `Bài ${idx + 1}: ${c.title}`;
@@ -339,7 +343,7 @@ Object.assign(window.App, {
                   <button
                     type="button"
                     onclick="App.switchEspUnit('${c.id}')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 whitespace-nowrap ${
                       isCurrent
                         ? (c.isRevision ? "bg-amber-500 text-slate-950 shadow-sm" : "bg-indigo-600 text-white shadow-sm")
                         : (c.isRevision ? "bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100" : "bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-700")
@@ -351,7 +355,7 @@ Object.assign(window.App, {
               }).join("")}
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center justify-between sm:justify-end gap-2">
               <button
                 type="button"
                 onclick="App.switchTab('tacn1_final')"
@@ -452,11 +456,11 @@ Object.assign(window.App, {
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 ${unit.id === 'revision' ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">
+          <div class="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-2 ${unit.id === 'revision' ? 'lg:grid-cols-3' : 'lg:grid-cols-5'} divide-x divide-slate-100 bg-white">
             ${steps.map(s => {
               const isAct = this.state.activeStep === s.id;
               return `
-                <button type="button" onclick="App.switchEspStep('${s.id}')" class="step-tab p-4 text-left flex items-start gap-3 ${isAct ? 'active' : 'hover:bg-slate-50/80'}">
+                <button type="button" onclick="App.switchEspStep('${s.id}')" class="step-tab shrink-0 min-w-[148px] sm:min-w-0 p-3.5 sm:p-4 text-left flex items-start gap-2.5 sm:gap-3 ${isAct ? 'active' : 'hover:bg-slate-50/80'}">
                   <div class="w-8 h-8 rounded-xl ${isAct ? 'bg-indigo-600 text-white shadow-sm' : s.id === 'step5_exam' ? 'bg-amber-50 text-amber-600' : 'bg-slate-100 text-slate-500'} flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid ${s.icon}"></i>
                   </div>

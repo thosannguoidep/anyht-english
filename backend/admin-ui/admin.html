@@ -2,15 +2,24 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
   <title>Back-end Admin CMS & MongoDB Atlas — AnyhtEnglish</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    html, body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 767px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
   <!-- Toast thông báo nổi cho Admin -->
-  <div id="admin-toast-box" class="fixed top-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none"></div>
+  <div id="admin-toast-box" class="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-50 space-y-2 sm:max-w-sm pointer-events-none"></div>
 
   <!-- Modal đặt lại mật khẩu học viên -->
   <div id="admin-modal-mount"></div>
@@ -25,43 +34,57 @@
 
   <!-- Giao diện Admin thực sự (Chỉ hiển thị khi đã xác thực qua Server) -->
   <div id="admin-protected-app" class="hidden min-h-screen flex flex-col lg:flex-row">
-    <aside class="w-full lg:w-72 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-5 flex flex-col justify-between shrink-0">
-      <div class="space-y-6">
-        <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg">
-            <i class="fa-solid fa-user-shield"></i>
+    <aside class="w-full lg:w-72 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-3.5 lg:p-5 flex flex-col justify-between shrink-0 sticky top-0 z-30 lg:static">
+      <div class="space-y-3 lg:space-y-6">
+        <div class="flex items-center justify-between gap-2 lg:border-b lg:border-slate-800 lg:pb-4">
+          <div class="flex items-center gap-2.5 lg:gap-3 min-w-0">
+            <div class="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-black text-base lg:text-lg shadow-lg shrink-0">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <div class="min-w-0">
+              <h1 class="font-extrabold text-xs sm:text-sm text-white tracking-wide truncate">BACK-END ADMIN</h1>
+              <span id="admin-user-badge" class="text-[11px] font-mono text-emerald-400 block truncate">● Đã bảo mật</span>
+            </div>
           </div>
-          <div class="min-w-0">
-            <h1 class="font-extrabold text-sm text-white tracking-wide">BACK-END ADMIN</h1>
-            <span id="admin-user-badge" class="text-[11px] font-mono text-emerald-400 block truncate">● Đã bảo mật</span>
+
+          <!-- Nút thao tác nhanh gọn trên điện thoại (< lg) -->
+          <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+            <a href="/" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold inline-flex items-center gap-1" title="Xem Trang Học Viên">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Web</span>
+            </a>
+            <button onclick="AdminApp.logout()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold inline-flex items-center gap-1" title="Đăng xuất Admin">
+              <i class="fa-solid fa-power-off"></i>
+              <span>Thoát</span>
+            </button>
           </div>
         </div>
 
-        <nav class="space-y-1.5">
-          <button onclick="AdminApp.switchTab('students')" data-tab="students" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between bg-indigo-600 text-white transition">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-users-gear w-4"></i> Học viên & MongoDB Atlas</span>
+        <nav class="flex lg:flex-col overflow-x-auto no-scrollbar gap-1.5 pb-0.5 lg:pb-0">
+          <button onclick="AdminApp.switchTab('students')" data-tab="students" class="admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 bg-indigo-600 text-white transition whitespace-nowrap">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-users-gear w-4"></i> Học viên & Mongo</span>
             <span id="sidebar-students-badge" class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-mono">0</span>
           </button>
-          <button onclick="AdminApp.switchTab('keys')" data-tab="keys" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between text-slate-400 hover:bg-slate-800 hover:text-white transition">
-            <span class="flex items-center gap-2.5"><i class="fa-solid fa-key w-4"></i> Quản lý Key API (anyht)</span>
+          <button onclick="AdminApp.switchTab('keys')" data-tab="keys" class="admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 text-slate-400 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-key w-4"></i> Cấp Key API (anyht)</span>
             <span id="sidebar-keys-badge" class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-mono">0</span>
           </button>
-          <button onclick="AdminApp.switchTab('dashboard')" data-tab="dashboard" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
-            <i class="fa-solid fa-chart-pie w-4"></i> Tổng quan Học liệu
+          <button onclick="AdminApp.switchTab('dashboard')" data-tab="dashboard" class="admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+            <i class="fa-solid fa-chart-pie w-4"></i> Học liệu
           </button>
-          <button onclick="AdminApp.switchTab('cms')" data-tab="cms" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
-            <i class="fa-solid fa-database w-4"></i> Kho Dữ liệu (Units)
+          <button onclick="AdminApp.switchTab('cms')" data-tab="cms" class="admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+            <i class="fa-solid fa-database w-4"></i> Kho Units
           </button>
-          <button onclick="AdminApp.switchTab('api')" data-tab="api" class="admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2.5 text-slate-400 hover:bg-slate-800 hover:text-white transition">
-            <i class="fa-solid fa-plug-circle-bolt w-4"></i> Kiểm thử REST API
+          <button onclick="AdminApp.switchTab('api')" data-tab="api" class="admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 text-slate-400 hover:bg-slate-800 hover:text-white transition whitespace-nowrap">
+            <i class="fa-solid fa-plug-circle-bolt w-4"></i> REST API
           </button>
         </nav>
 
-        <!-- Trạng thái MongoDB Atlas trực tiếp trên Sidebar -->
-        <div id="sidebar-mongo-card" class="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs"></div>
+        <!-- Trạng thái MongoDB Atlas trực tiếp trên Sidebar (Ẩn trên thanh top mobile để tiết kiệm diện tích) -->
+        <div id="sidebar-mongo-card" class="hidden lg:block p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs"></div>
       </div>
 
-      <div class="pt-6 border-t border-slate-800 mt-6 space-y-2.5">
+      <div class="hidden lg:block pt-6 border-t border-slate-800 mt-6 space-y-2.5">
         <a href="/" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition">
           <i class="fa-solid fa-graduation-cap"></i> Xem Trang Học Viên
         </a>
@@ -71,7 +94,7 @@
       </div>
     </aside>
 
-    <main class="flex-1 min-w-0 p-6 lg:p-8 overflow-y-auto space-y-6">
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto space-y-5 lg:space-y-6">
       <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h2 class="text-xl font-extrabold text-white">Quản Trị Học Viên, Key API & MongoDB Atlas</h2>
@@ -230,9 +253,9 @@
         document.querySelectorAll(".admin-tab").forEach(function (btn) {
           var active = btn.dataset.tab === tab;
           var hasBadge = btn.dataset.tab === "keys" || btn.dataset.tab === "students";
-          btn.className = "admin-tab w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center " +
-            (hasBadge ? "justify-between " : "gap-2.5 ") +
-            "transition " +
+          btn.className = "admin-tab shrink-0 lg:w-full text-left px-3 lg:px-3.5 py-2 lg:py-2.5 rounded-xl text-xs font-bold flex items-center " +
+            (hasBadge ? "justify-between gap-2 " : "gap-2 ") +
+            "transition whitespace-nowrap " +
             (active ? "bg-indigo-600 text-white" : "text-slate-400 hover:bg-slate-800 hover:text-white");
         });
         this.render();

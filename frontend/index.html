@@ -2,8 +2,16 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AnyhtEnglish" />
   <title>AnyhtEnglish — Nền Tảng Học Tiếng Anh & CNTT Thông Minh</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -37,26 +45,26 @@
 <body class="bg-[#F8FAFC] text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-600 selection:text-white">
 
   <!-- TOP NAVIGATION BAR -->
-  <header class="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40">
-    <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+  <header class="h-14 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center gap-2 sm:gap-5 min-w-0">
       <!-- Mobile Drawer Toggle -->
       <button
         type="button"
         onclick="App.toggleMobileSidebar()"
-        class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition shrink-0"
+        class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white active:bg-slate-100 text-slate-700 flex items-center justify-center transition shrink-0"
         aria-label="Mở danh mục điều hướng"
       >
         <i class="fa-solid fa-bars text-sm"></i>
       </button>
 
       <!-- Brand Logo -->
-      <div class="flex items-center gap-3 cursor-pointer shrink-0 group" onclick="App.switchTab('dashboard')">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-display font-extrabold text-sm sm:text-base shadow-sm shadow-indigo-600/20 group-hover:scale-[1.03] transition-transform">
+      <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0 group" onclick="App.switchTab('dashboard')">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white font-display font-extrabold text-xs sm:text-base shadow-sm shadow-indigo-600/20 group-hover:scale-[1.03] transition-transform">
           AE
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 whitespace-nowrap">
+            <span class="font-display font-extrabold text-[15px] sm:text-lg tracking-tight text-slate-900 whitespace-nowrap">
               Anyht<span class="text-indigo-600">English</span>
             </span>
           </div>
@@ -91,11 +99,11 @@
         </div>
       </div>
 
-      <!-- Quick Audio Check -->
+      <!-- Quick Audio Check (Hidden on < sm phones to keep header clean; available inside mobile drawer) -->
       <button
         type="button"
         onclick="AudioEngine.speak('Welcome back to Anyht English. Ready for today\'s lesson?')"
-        class="w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+        class="hidden sm:flex w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-slate-100/80 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition items-center justify-center gap-1.5 whitespace-nowrap"
         title="Kiểm tra âm thanh phát âm chuẩn Mỹ"
       >
         <i class="fa-solid fa-volume-high text-indigo-600"></i>
@@ -103,7 +111,7 @@
       </button>
 
       <!-- Auth Header Mount (populated by authController.js) -->
-      <div id="anyht-header-auth-box" class="relative flex items-center gap-2 shrink-0"></div>
+      <div id="anyht-header-auth-box" class="relative flex items-center gap-1.5 sm:gap-2 shrink-0"></div>
     </div>
   </header>
 
@@ -120,19 +128,46 @@
     <!-- LEFT NAVIGATION SIDEBAR -->
     <aside
       id="appSidebar"
-      class="fixed inset-y-0 left-0 z-50 w-[280px] bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] transition-transform duration-200 ease-out overflow-y-auto"
+      class="fixed inset-y-0 left-0 z-50 w-[284px] max-w-[84vw] h-[100dvh] bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] transition-transform duration-200 ease-out overflow-y-auto overscroll-contain pb-safe"
     >
-      <div class="p-4 space-y-6">
+      <div class="p-4 space-y-5">
         <!-- Mobile Drawer Header -->
         <div class="flex items-center justify-between lg:hidden pb-3 border-b border-slate-100">
-          <span class="font-display font-extrabold text-base text-slate-900">Danh mục học tập</span>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-base text-slate-900">Danh mục học tập</span>
+            <button
+              type="button"
+              onclick="AudioEngine.speak('Welcome back to Anyht English!')"
+              class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold inline-flex items-center gap-1"
+              title="Kiểm tra loa trên điện thoại"
+            >
+              <i class="fa-solid fa-volume-high text-[10px]"></i>
+              <span>Thử loa</span>
+            </button>
+          </div>
           <button
             type="button"
             onclick="App.closeMobileSidebar()"
             class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200"
+            aria-label="Đóng danh mục"
           >
             <i class="fa-solid fa-xmark"></i>
           </button>
+        </div>
+
+        <!-- Mobile Gamification Summary Pill (Visible only inside drawer on phones) -->
+        <div class="flex md:hidden items-center justify-between bg-slate-50 border border-slate-200/90 px-3.5 py-2 rounded-xl text-xs">
+          <div class="flex items-center gap-1.5 font-bold text-amber-600">
+            <i class="fa-solid fa-fire text-amber-500"></i>
+            <span id="mobileStreakCount">14</span>
+            <span class="font-medium text-slate-500">ngày liên tiếp</span>
+          </div>
+          <span class="w-px h-3.5 bg-slate-200"></span>
+          <div class="flex items-center gap-1.5 font-bold text-indigo-600 font-mono">
+            <i class="fa-solid fa-bolt text-indigo-500"></i>
+            <span id="mobileXpCount">2,450</span>
+            <span class="text-[11px] font-sans font-semibold text-slate-500">XP</span>
+          </div>
         </div>
 
         <!-- Primary Navigation -->
@@ -230,11 +265,57 @@
     </aside>
 
     <!-- MAIN CONTENT CONTAINER -->
-    <main id="mainView" class="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 max-w-6xl mx-auto w-full"></main>
+    <main id="mainView" class="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 sm:pb-24 lg:pb-8 min-w-0 max-w-6xl mx-auto w-full"></main>
   </div>
 
-  <!-- Unified Toast Notification Container (Top-right below header, never blocks bottom CTAs) -->
-  <div id="toastContainer" class="fixed top-20 right-4 sm:right-6 z-[10010] space-y-2.5 max-w-sm w-full pointer-events-none"></div>
+  <!-- NATIVE-STYLE MOBILE BOTTOM NAVIGATION BAR (< lg screens) -->
+  <nav
+    id="mobileBottomNav"
+    aria-label="Điều hướng nhanh trên điện thoại"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(15,23,42,0.05)] mobile-bottom-nav"
+  >
+    <div class="grid grid-cols-5 h-14 max-w-lg mx-auto px-1">
+      <button type="button" onclick="App.switchTab('dashboard')" data-mobile-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+        <span class="mobile-nav-pill px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
+          <i class="fa-solid fa-compass"></i>
+        </span>
+        <span class="truncate max-w-full">Tổng quan</span>
+      </button>
+
+      <button type="button" onclick="App.switchTab('roadmap48')" data-mobile-tab="roadmap48" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+        <span class="mobile-nav-pill px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
+          <i class="fa-solid fa-layer-group"></i>
+        </span>
+        <span class="truncate max-w-full">48 Ngày</span>
+      </button>
+
+      <button type="button" onclick="App.switchTab('it_esp')" data-mobile-tab="it_esp" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+        <span class="mobile-nav-pill relative px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
+          <i class="fa-solid fa-laptop-code"></i>
+          <i id="mobileItEspLock" class="fa-solid fa-lock text-[8px] text-amber-500 absolute -top-0.5 right-0.5 hidden"></i>
+        </span>
+        <span class="truncate max-w-full">TA CNTT</span>
+      </button>
+
+      <button type="button" onclick="App.switchTab('tacn1_final')" data-mobile-tab="tacn1_final" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+        <span class="mobile-nav-pill relative px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <i id="mobileTacn1Lock" class="fa-solid fa-lock text-[8px] text-amber-500 absolute -top-0.5 right-0.5 hidden"></i>
+        </span>
+        <span class="truncate max-w-full">Ôn Thi</span>
+      </button>
+
+      <button type="button" onclick="App.switchTab('srs')" data-mobile-tab="srs" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+        <span class="mobile-nav-pill px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
+          <i class="fa-solid fa-bolt-lightning"></i>
+        </span>
+        <span class="truncate max-w-full">Flashcard</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Unified Toast Notification Container (Responsive on narrow 360px phones & desktop) -->
+  <div id="toastContainer" class="fixed top-16 sm:top-20 left-3 right-3 sm:left-auto sm:right-6 z-[10010] space-y-2 sm:max-w-sm sm:w-full pointer-events-none"></div>
 
   <!-- Confirmation Modal Mount -->
   <div id="appModalContainer"></div>

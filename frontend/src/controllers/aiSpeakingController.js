@@ -600,30 +600,32 @@
                 '<button type="button" data-ai-action="open-key" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold transition"><i class="fa-solid fa-key text-amber-500 mr-1"></i>Cấu hình AI</button>' +
               '</div>' +
             '</div>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">' + scBtns + '</div>' +
+            '<div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">' + scBtns + '</div>' +
           '</div>' +
 
           (this.errorBanner ? '<div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i><span>' + esc(this.errorBanner) + '</span></div>' : "") +
 
           '<!-- Conversation Stream -->' +
-          '<div id="ai-chat-box" class="academic-card p-5 bg-slate-50/60 space-y-4 min-h-[280px] max-h-[390px] overflow-y-auto">' +
+          '<div id="ai-chat-box" class="academic-card p-4 sm:p-5 bg-slate-50/60 space-y-4 min-h-[240px] max-h-[45dvh] sm:max-h-[390px] overflow-y-auto">' +
             chatHtml +
             (this.isLoading ? '<div class="flex items-center gap-2 text-xs font-semibold text-indigo-600 pl-2"><i class="fa-solid fa-circle-notch fa-spin"></i><span>' + esc(sc.name) + ' đang phân tích câu nói & phản hồi...</span></div>' : "") +
           '</div>' +
 
           '<!-- Voice & Text Composer -->' +
-          '<div class="academic-card p-4 sm:p-5 space-y-3.5">' +
+          '<div class="academic-card p-3.5 sm:p-5 space-y-3">' +
             hintsHtml +
-            '<div class="flex flex-col sm:flex-row gap-2.5">' +
+            '<div class="flex flex-col sm:flex-row gap-2">' +
               '<button type="button" data-ai-action="mic" class="px-5 py-3 rounded-xl font-bold text-xs text-white shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 ' + (this.isRecording ? "bg-rose-600 animate-pulse" : "bg-rose-500 hover:bg-rose-600") + '">' +
                 '<i class="fa-solid ' + (this.isRecording ? "fa-stop" : "fa-microphone") + '"></i>' +
                 '<span>' + (this.isRecording ? "Đang nghe... (Nhấp để dừng)" : "Bấm để nói tiếng Anh") + '</span>' +
               '</button>' +
-              '<input id="ai-speaking-input" type="text" value="' + esc(this.liveTranscript) + '" placeholder="Giọng nói chuyển thành chữ tại đây (hoặc nhập câu tiếng Anh rồi nhấn Enter)..." class="flex-1 px-4 py-3 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-slate-900" />' +
-              '<button type="button" data-ai-action="send" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0">' +
-                '<span>Gửi</span>' +
-                '<i class="fa-solid fa-paper-plane text-[10px]"></i>' +
-              '</button>' +
+              '<div class="flex-1 flex gap-2 min-w-0">' +
+                '<input id="ai-speaking-input" type="text" value="' + esc(this.liveTranscript) + '" placeholder="Nhập câu tiếng Anh hoặc bấm Mic để nói..." class="flex-1 min-w-0 px-3.5 py-3 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-slate-900" />' +
+                '<button type="button" data-ai-action="send" class="px-4 sm:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0">' +
+                  '<span>Gửi</span>' +
+                  '<i class="fa-solid fa-paper-plane text-[10px]"></i>' +
+                '</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
           keyModalHtml +

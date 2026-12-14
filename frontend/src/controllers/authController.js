@@ -333,7 +333,7 @@
             '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>' +
           "</button>" +
           (this.profileMenuOpen
-            ? '<div class="absolute right-0 top-11 w-68 min-w-[265px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50 space-y-1.5">' +
+            ? '<div class="absolute right-0 top-11 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50 space-y-1.5">' +
                 '<div id="hdr-card-open-profile" title="Nhấp để xem hồ sơ cá nhân" class="p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-100 flex items-center gap-2.5 cursor-pointer transition">' +
                   renderAvatarHtml(this.currentUser, "w-10 h-10", "text-sm") +
                   '<div class="min-w-0 flex-1">' +
@@ -418,8 +418,8 @@
         }
       } else {
         headerBox.innerHTML =
-          '<button type="button" id="hdr-login-btn" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">Đăng nhập</button>' +
-          '<button type="button" id="hdr-register-btn" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Đăng ký</button>';
+          '<button type="button" id="hdr-login-btn" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">Đăng nhập</button>' +
+          '<button type="button" id="hdr-register-btn" class="px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm transition whitespace-nowrap">Đăng ký</button>';
         var lBtn = document.getElementById("hdr-login-btn");
         var rBtn = document.getElementById("hdr-register-btn");
         if (lBtn) lBtn.onclick = function () { self.openModal("login"); };

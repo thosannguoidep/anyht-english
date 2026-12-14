@@ -337,6 +337,7 @@ Object.assign(window.App, {
         timeLeft: 60 * 60,
         timerRunning: false,
         timerId: null,
+        mobileNavOpen: false,
         lastResult: null,
         history: savedHistory
       };
@@ -1196,8 +1197,11 @@ Object.assign(window.App, {
       if (!st.timerRunning || st.submitted) return;
       if (st.timeLeft > 0) {
         st.timeLeft -= 1;
+        const formattedClock = this.formatTacn1Clock(st.timeLeft);
         const el = document.getElementById("tacn1FinalTimerText");
-        if (el) el.textContent = this.formatTacn1Clock(st.timeLeft);
+        if (el) el.textContent = formattedClock;
+        const mobEl = document.getElementById("tacn1MobileTimerText");
+        if (mobEl) mobEl.textContent = formattedClock;
         if (st.timeLeft === 0) this.submitTacn1FinalExam(true);
       }
     }, 1000);
@@ -1474,9 +1478,22 @@ Object.assign(window.App, {
     this.renderTacn1KeepScroll();
   },
 
+  toggleTacn1MobileNavSheet() {
+    const st = this.ensureTacn1FinalState();
+    st.mobileNavOpen = !st.mobileNavOpen;
+    this.renderTacn1KeepScroll();
+  },
+
   scrollToTacn1Question(qNum) {
-    const el = document.getElementById(`tacn1-q-${qNum}`);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const st = this.state.tacn1Final;
+    if (st && st.mobileNavOpen) {
+      st.mobileNavOpen = false;
+      this.renderTacn1KeepScroll();
+    }
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`tacn1-q-${qNum}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   },
 
   countTacn1AnsweredItems() {
@@ -1782,7 +1799,7 @@ Object.assign(window.App, {
       `;
     });
 
-    return `<p class="text-sm sm:text-[15px] text-slate-800 leading-8 text-justify">${html}</p>`;
+    return `<p class="text-sm sm:text-[15px] text-slate-800 leading-8 text-left sm:text-justify">${html}</p>`;
   },
 
   // ============================================================================
@@ -2355,28 +2372,28 @@ Object.assign(window.App, {
           </div>
         </section>
 
-        <!-- LƯỚI 3 CỘT x 2 DÒNG (ĐÃ XÓA THẺ "TỔNG ÔN ĐẦY ĐỦ (GỘP 4 PHẦN)") -->
-        <div class="academic-card p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <!-- LƯỚI 2 CỘT TRÊN MOBILE / 3 CỘT TRÊN DESKTOP -->
+        <div class="academic-card p-2 sm:p-2.5 grid grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2">
           ${subTabs.map(t => {
             const active = st.subTab === t.id;
             return `
               <button
                 type="button"
                 onclick="App.switchTacn1SubTab('${t.id}')"
-                class="px-3.5 py-3 rounded-xl text-left transition flex items-center gap-3 min-w-0 border ${
+                class="p-2.5 sm:px-3.5 sm:py-3 rounded-xl text-left transition flex items-center gap-2 sm:gap-3 min-w-0 border ${
                   active
                     ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
                     : "bg-slate-50/70 border-slate-200/70 text-slate-700 hover:bg-white hover:border-indigo-300"
                 }"
               >
-                <span class="w-9 h-9 rounded-xl flex items-center justify-center text-xs shrink-0 ${
+                <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-xs shrink-0 ${
                   active ? "bg-white/15 text-amber-300" : "bg-indigo-50 text-indigo-600"
                 }">
                   <i class="fa-solid ${t.icon}"></i>
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-xs sm:text-[13px] font-extrabold leading-snug truncate">${t.label}</span>
-                  <span class="block text-[11px] font-mono mt-0.5 truncate ${
+                  <span class="block text-[11px] sm:text-[13px] font-extrabold leading-snug truncate">${t.label}</span>
+                  <span class="block text-[10px] sm:text-[11px] font-mono mt-0.5 truncate ${
                     active ? "text-indigo-100" : "text-slate-500"
                   }">${t.badge}</span>
                 </span>
@@ -2635,6 +2652,86 @@ Object.assign(window.App, {
               <i class="fa-solid fa-shuffle text-amber-300"></i>
               <span>Tạo đề 70 câu mới</span>
             </button>
+          </div>
+        </div>
+
+        <!-- THANH NỔI CỐ ĐỊNH TRÊN ĐIỆN THOẠI KHI LÀM ĐỀ 70 CÂU (< xl) -->
+        <div class="xl:hidden sticky top-14 sm:top-16 z-30 -mx-1 px-1">
+          <div class="rounded-2xl bg-slate-900/95 backdrop-blur-md text-white border border-slate-700 shadow-lg p-2.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl ${
+                  st.timeLeft <= 300 && !st.submitted ? "bg-rose-600 text-white" : "bg-white/10 text-amber-300"
+                } font-mono font-extrabold text-xs shrink-0">
+                  <i class="fa-solid fa-clock text-[10px]"></i>
+                  <span id="tacn1MobileTimerText">${this.formatTacn1Clock(st.timeLeft)}</span>
+                </span>
+                ${!st.submitted ? `
+                  <button
+                    type="button"
+                    onclick="App.toggleTacn1FinalTimer()"
+                    class="w-7 h-7 rounded-lg ${st.timerRunning ? "bg-white/15 text-amber-200" : "bg-emerald-500 text-white"} flex items-center justify-center text-[11px] shrink-0"
+                    title="${st.timerRunning ? "Tạm dừng đồng hồ" : "Bắt đầu tính giờ"}"
+                  >
+                    <i class="fa-solid ${st.timerRunning ? "fa-pause" : "fa-play"}"></i>
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="App.toggleTacn1MobileNavSheet()"
+                  class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold inline-flex items-center gap-1.5"
+                >
+                  <i class="fa-solid fa-table-cells text-[10px] text-indigo-300"></i>
+                  <span>${answeredCount}/70 câu</span>
+                  <i class="fa-solid ${st.mobileNavOpen ? "fa-chevron-up" : "fa-chevron-down"} text-[9px]"></i>
+                </button>
+
+                ${!st.submitted ? `
+                  <button
+                    type="button"
+                    onclick="App.submitTacn1FinalExam(false)"
+                    class="px-3 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold shadow-sm"
+                  >
+                    Nộp bài
+                  </button>
+                ` : `
+                  <span class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono text-xs font-extrabold">
+                    ${res ? `${res.totalScore10}/10` : "Đã nộp"}
+                  </span>
+                `}
+              </div>
+            </div>
+
+            ${st.mobileNavOpen ? `
+              <div class="pt-2 border-t border-slate-700/80 max-h-[48dvh] overflow-y-auto space-y-2">
+                <div class="grid grid-cols-10 gap-1">
+                  ${Array.from({ length: 70 }, (_, idx) => {
+                    const n = idx + 1;
+                    const info = liveEval?.itemStatus?.[n] || {};
+                    const flagged = Boolean(st.flaggedMap[n]);
+                    let cls = "bg-slate-800 text-slate-300 border-slate-700";
+                    if (st.submitted) {
+                      cls = info.correct ? "bg-emerald-600 text-white border-emerald-500" : "bg-rose-600 text-white border-rose-500";
+                    } else if (info.answered) {
+                      cls = "bg-indigo-600 text-white border-indigo-500";
+                    }
+                    return `
+                      <button
+                        type="button"
+                        onclick="App.scrollToTacn1Question(${n})"
+                        class="relative h-7 rounded-md border font-mono text-[10px] font-bold flex items-center justify-center ${cls}"
+                      >
+                        ${n}
+                        ${flagged ? `<span class="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-amber-400"></span>` : ""}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            ` : ""}
           </div>
         </div>
 
@@ -2998,7 +3095,7 @@ Object.assign(window.App, {
 
                     <div class="p-5 sm:p-6 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-3.5">
                       <h5 class="font-display font-extrabold text-sm sm:text-base text-indigo-950">${rc.title}</h5>
-                      ${rc.paragraphs.map(para => `<p class="text-sm text-slate-800 leading-7 text-justify">${para}</p>`).join("")}
+                      ${rc.paragraphs.map(para => `<p class="text-sm text-slate-800 leading-7 text-left sm:text-justify">${para}</p>`).join("")}
                       ${st.submitted && st.showExamBilingual ? `
                         <div class="pt-3 border-t border-emerald-200 text-xs text-emerald-950 space-y-1.5">
                           <p class="font-extrabold text-emerald-800">✓ Bản dịch tiếng Việt:</p>

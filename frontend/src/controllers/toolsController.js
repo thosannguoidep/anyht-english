@@ -1164,10 +1164,10 @@ Object.assign(window.App, {
         </div>
 
         <!-- 3D Flip Card -->
-        <div onclick="App.flipSrsCard()" class="perspective-1000 cursor-pointer h-80 sm:h-[340px] select-none">
+        <div onclick="App.flipSrsCard()" class="perspective-1000 cursor-pointer h-[340px] sm:h-[360px] select-none">
           <div class="w-full h-full relative transform-style-3d ${this.state.srsFlipped ? "rotate-y-180" : ""}">
             <!-- FRONT FACE -->
-            <div class="absolute inset-0 backface-hidden academic-card p-6 sm:p-8 flex flex-col justify-between text-center border-slate-200 hover:border-indigo-300">
+            <div class="absolute inset-0 backface-hidden academic-card p-5 sm:p-8 flex flex-col justify-between text-center border-slate-200 hover:border-indigo-300 overflow-hidden">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
                   ${card.unit || "Từ vựng"}
@@ -1229,27 +1229,27 @@ Object.assign(window.App, {
             </div>
 
             <!-- BACK FACE -->
-            <div class="absolute inset-0 backface-hidden rotate-y-180 academic-card border-2 border-indigo-500 p-6 sm:p-8 flex flex-col justify-between text-center bg-gradient-to-b from-white to-indigo-50/40">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-indigo-600 truncate max-w-[70%]">${isEnFront ? card.word : card.meaning}</span>
+            <div class="absolute inset-0 backface-hidden rotate-y-180 academic-card border-2 border-indigo-500 p-5 sm:p-8 flex flex-col justify-between text-center bg-gradient-to-b from-white to-indigo-50/40 overflow-hidden">
+              <div class="flex items-center justify-between text-xs shrink-0">
+                <span class="font-bold text-indigo-600 truncate max-w-[68%]">${isEnFront ? card.word : card.meaning}</span>
                 <button
                   type="button"
                   onclick="event.stopPropagation(); AudioEngine.speak('${coreSpeakWord}', 1.0)"
-                  class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] inline-flex items-center gap-1"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] inline-flex items-center gap-1 shrink-0"
                 >
                   <i class="fa-solid fa-volume-high"></i> Nghe từ
                 </button>
               </div>
 
-              <div class="space-y-3 my-auto">
+              <div class="space-y-2.5 my-auto overflow-y-auto no-scrollbar py-2">
                 ${isEnFront ? `
-                  <p class="text-xl sm:text-2xl font-display font-extrabold text-emerald-700 leading-snug">${card.meaning}</p>
+                  <p class="text-lg sm:text-2xl font-display font-extrabold text-emerald-700 leading-snug">${card.meaning}</p>
                 ` : `
-                  <p class="text-2xl sm:text-3xl font-display font-extrabold text-indigo-700 tracking-tight">${card.word}</p>
+                  <p class="text-xl sm:text-3xl font-display font-extrabold text-indigo-700 tracking-tight">${card.word}</p>
                   ${card.ipa ? `<p class="text-xs text-slate-500 font-mono">${card.ipa}</p>` : ""}
                 `}
                 ${card.example ? `
-                  <div class="p-3.5 rounded-xl bg-white/95 border border-slate-200/80 max-w-lg mx-auto space-y-1.5">
+                  <div class="p-3 sm:p-3.5 rounded-xl bg-white/95 border border-slate-200/80 max-w-lg mx-auto space-y-1.5">
                     <p class="text-xs sm:text-sm text-slate-700 italic leading-relaxed">"${card.example}"</p>
                     <button
                       type="button"

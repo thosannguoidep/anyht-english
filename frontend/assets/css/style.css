@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ANYHT ENGLISH — MODERN EDTECH DESIGN SYSTEM
+   ANYHT ENGLISH — MODERN EDTECH DESIGN SYSTEM (DESKTOP & MOBILE NATIVE FEEL)
    ========================================================================== */
 
 :root {
@@ -11,15 +11,53 @@
   --brand-primary-soft: #EEF2FF;
   --text-primary: #0F172A;
   --text-secondary: #475569;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+label,
+select,
+input,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   letter-spacing: -0.015em;
+}
+
+/* Hide Horizontal Scrollbar Cleanly on Mobile Pill Strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe-Area Helpers for Notched iPhones & Android Gesture Bars */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Sidebar Navigation */
@@ -52,6 +90,38 @@ h1, h2, h3, h4, .font-display {
   box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
 }
 
+/* Mobile Bottom Tab Bar Buttons */
+.mobile-nav-btn {
+  color: #64748B;
+  position: relative;
+  transition: color 0.16s ease, transform 0.14s ease;
+}
+
+.mobile-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.mobile-nav-btn.active {
+  color: #4F46E5;
+  font-weight: 800;
+}
+
+.mobile-nav-btn.active .mobile-nav-pill {
+  background-color: #EEF2FF;
+  color: #4F46E5;
+}
+
+.mobile-nav-btn.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 2.5px;
+  border-radius: 0 0 999px 999px;
+  background-color: #4F46E5;
+}
+
 /* Primary Elevated Surface Card */
 .academic-card {
   background-color: var(--surface-card);
@@ -63,12 +133,22 @@ h1, h2, h3, h4, .font-display {
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-.academic-card-interactive:hover {
-  border-color: #C7D2FE;
-  box-shadow:
-    0 4px 12px -2px rgba(15, 23, 42, 0.05),
-    0 12px 24px -6px rgba(79, 70, 229, 0.08);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .academic-card-interactive:hover {
+    border-color: #C7D2FE;
+    box-shadow:
+      0 4px 12px -2px rgba(15, 23, 42, 0.05),
+      0 12px 24px -6px rgba(79, 70, 229, 0.08);
+    transform: translateY(-2px);
+  }
+
+  .stair-bar:hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+}
+
+.academic-card-interactive:active {
+  transform: scale(0.992);
 }
 
 /* Pedagogical Step Tabs */
@@ -87,10 +167,6 @@ h1, h2, h3, h4, .font-display {
 .stair-bar {
   transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
-}
-
-.stair-bar:hover:not(:disabled) {
-  transform: translateY(-3px);
 }
 
 .stair-bar-active {
@@ -148,25 +224,49 @@ h1, h2, h3, h4, .font-display {
   /* No opacity:0 flicker on in-page re-renders */
 }
 
-/* Highlighter marker for TOEIC passage */
-.toeic-highlight {
-  background-color: #FEF08A;
-  padding: 0 2px;
-  border-radius: 3px;
+/* ==========================================================================
+   MOBILE ERGONOMICS & iOS SAFARI AUTO-ZOOM PREVENTION
+   ========================================================================== */
+@media (max-width: 767px) {
+  /* Prevent iOS Safari from auto-zooming viewport on form focus (requires >= 16px) */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="number"],
+  input:not([type]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Keep inline Cloze / Gap-fill dropdowns compact and never overflowing 360px width */
+  p select,
+  span select {
+    max-width: min(195px, 68vw);
+    text-overflow: ellipsis;
+  }
+
+  .academic-card {
+    border-radius: 16px;
+  }
 }
 
-/* Refined Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+/* Refined Scrollbar (Desktop) */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+  }
 }

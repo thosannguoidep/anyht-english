@@ -138,39 +138,48 @@ Object.assign(window.App, {
 
   renderCharacterSlots(targetWord, typedValue, isFocused = false, isChecked = false) {
     const cleanTarget = this.getTargetCleanWord(targetWord);
-    const chars = cleanTarget.split("");
     const typedChars = String(typedValue || "").split("");
     const activeIndex = typedChars.length;
+    const words = cleanTarget.split(" ");
+    let globalIdx = 0;
 
     return `
-      <div class="flex flex-wrap items-center gap-1.5 mt-3.5 select-none cursor-text">
-        ${chars.map((ch, idx) => {
-          if (ch === " ") {
-            return `<span class="w-3.5 h-10 inline-flex items-center justify-center text-slate-300 font-mono text-xs">␣</span>`;
-          }
-          const userCh = typedChars[idx];
-          const isCurrentBox = isFocused && idx === activeIndex && !isChecked;
-          let boxStyle = "border-slate-200 bg-slate-50/80 text-slate-400";
-          let displayContent = "";
+      <div class="flex flex-wrap items-center gap-y-2 gap-x-2.5 mt-3.5 select-none cursor-text">
+        ${words.map((word, wIdx) => {
+          const wordSlots = word.split("").map(ch => {
+            const idx = globalIdx++;
+            const userCh = typedChars[idx];
+            const isCurrentBox = isFocused && idx === activeIndex && !isChecked;
+            let boxStyle = "border-slate-200 bg-slate-50/80 text-slate-400";
+            let displayContent = "";
 
-          if (userCh !== undefined) {
-            displayContent = userCh;
-            if (isChecked) {
-              boxStyle = userCh.toLowerCase() === ch.toLowerCase()
-                ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold"
-                : "border-rose-400 bg-rose-50 text-rose-600 font-bold";
-            } else {
-              boxStyle = "border-indigo-300 bg-white text-slate-900 font-bold";
+            if (userCh !== undefined) {
+              displayContent = userCh;
+              if (isChecked) {
+                boxStyle = userCh.toLowerCase() === ch.toLowerCase()
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-bold"
+                  : "border-rose-400 bg-rose-50 text-rose-600 font-bold";
+              } else {
+                boxStyle = "border-indigo-300 bg-white text-slate-900 font-bold";
+              }
+            } else if (isChecked) {
+              boxStyle = "border-rose-200 bg-rose-50/40 text-rose-400";
+              displayContent = "•";
+            } else if (isCurrentBox) {
+              boxStyle = "border-indigo-600 bg-indigo-50/50 text-indigo-600 ring-2 ring-indigo-500/15 char-slot-focus";
+              displayContent = `<span class="animate-pulse font-normal text-indigo-600">|</span>`;
             }
-          } else if (isChecked) {
-            boxStyle = "border-rose-200 bg-rose-50/40 text-rose-400";
-            displayContent = "•";
-          } else if (isCurrentBox) {
-            boxStyle = "border-indigo-600 bg-indigo-50/50 text-indigo-600 ring-2 ring-indigo-500/15 char-slot-focus";
-            displayContent = `<span class="animate-pulse font-normal text-indigo-600">|</span>`;
+
+            return `<span class="char-slot w-7 h-9 sm:w-8 sm:h-10 rounded-lg sm:rounded-xl border flex items-center justify-center text-xs sm:text-sm font-mono ${boxStyle}">${displayContent}</span>`;
+          }).join("");
+
+          let spaceHtml = "";
+          if (wIdx < words.length - 1) {
+            globalIdx++; // count the space character index
+            spaceHtml = `<span class="w-2.5 h-9 sm:h-10 inline-flex items-center justify-center text-slate-300 font-mono text-xs">␣</span>`;
           }
 
-          return `<span class="char-slot w-8 h-10 rounded-xl border flex items-center justify-center text-sm font-mono ${boxStyle}">${displayContent}</span>`;
+          return `<span class="inline-flex flex-wrap items-center gap-1 sm:gap-1.5">${wordSlots}</span>${spaceHtml}`;
         }).join("")}
       </div>
     `;

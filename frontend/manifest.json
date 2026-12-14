@@ -1,0 +1,20 @@
+{
+  "name": "AnyhtEnglish — Học Tiếng Anh & CNTT",
+  "short_name": "AnyhtEnglish",
+  "description": "Nền tảng lấy gốc Tiếng Anh 48 Ngày, Tiếng Anh Chuyên Ngành CNTT & Ôn Thi TACN 1",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4F46E5",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
