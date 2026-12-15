@@ -696,6 +696,23 @@ Object.assign(window.App, {
     const blankObj = (pWrap?.passageData?.blanks || []).find(b => b.index === blankIdx);
     if (blankObj && val) {
       if (val.toLowerCase() === blankObj.answer.toLowerCase()) {
+        // Tự động gỡ từ đã trả lời đúng khỏi các ô khác đang chọn sai trùng từ trong cùng bài đọc
+        const pData = pWrap?.passageData || {};
+        const wordBank = st.fullClozeWordBanks[passageKey] || pData.wordBank || [];
+        const totalSameInBank = wordBank.filter(w => String(w).toLowerCase() === val.toLowerCase()).length || 1;
+        const solvedSameCount = (pData.blanks || []).filter(b => {
+          const v = st.fullClozeAnswers[passageKey]?.[b.index] || "";
+          return v.toLowerCase() === val.toLowerCase() && b.answer.toLowerCase() === val.toLowerCase();
+        }).length;
+        if (solvedSameCount >= totalSameInBank) {
+          (pData.blanks || []).forEach(b => {
+            if (b.index === blankIdx) return;
+            const otherVal = st.fullClozeAnswers[passageKey]?.[b.index] || "";
+            if (otherVal.toLowerCase() === val.toLowerCase() && b.answer.toLowerCase() !== val.toLowerCase()) {
+              delete st.fullClozeAnswers[passageKey][b.index];
+            }
+          });
+        }
         window.AudioEngine?.playTone?.("success");
         this.awardXpOnce?.(`tacn1_cloze:${passageKey}:${blankIdx}`, 3);
       } else {
@@ -754,11 +771,11 @@ Object.assign(window.App, {
             const wordBank = st.fullClozeWordBanks[pWrap.key] || pWrap.passageData.wordBank || [];
             const ansMap = st.fullClozeAnswers[pWrap.key] || {};
             const showVi = Boolean(st.fullClozeShowVi[pWrap.key]);
-            const usedLower = Object.values(ansMap).filter(Boolean).map(v => String(v).toLowerCase());
+            const solvedLower = (pWrap.passageData.blanks || [])
+              .filter(b => String(ansMap[b.index] || "").toLowerCase() === b.answer.toLowerCase())
+              .map(b => b.answer.toLowerCase());
             const pTotalBlanks = (pWrap.passageData.blanks || []).length || 10;
-            const pCorrect = (pWrap.passageData.blanks || []).filter(
-              b => String(ansMap[b.index] || "").toLowerCase() === b.answer.toLowerCase()
-            ).length;
+            const pCorrect = solvedLower.length;
 
             return `
               <div class="academic-card p-5 sm:p-6 space-y-4 border-2 ${isTb ? "border-amber-200/90" : "border-slate-200"}">
@@ -797,12 +814,12 @@ Object.assign(window.App, {
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
                   <span class="text-[11px] font-bold uppercase text-slate-500 mr-1">Word Box:</span>
                   ${wordBank.map(w => {
-                    const used = usedLower.includes(String(w).toLowerCase());
+                    const used = solvedLower.includes(String(w).toLowerCase());
                     return `
                       <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${
-                        used ? "bg-emerald-50 text-emerald-700 border-emerald-300 line-through" : "bg-white text-slate-800 border-slate-300"
+                        used ? "bg-emerald-50 text-emerald-700 border-emerald-300 line-through opacity-60" : "bg-white text-slate-800 border-slate-300"
                       }">
-                        ${w}
+                        ${w}${used ? " ✓" : ""}
                       </span>
                     `;
                   }).join("")}
@@ -949,8 +966,18 @@ Object.assign(window.App, {
                                   : "bg-white text-slate-700 border-slate-300"
                               }"
                             >
-                              <option value="">--</option>
-                              ${letters.map(L => `<option value="${L}" ${chosen === L ? "selected" : ""}>${L}</option>`).join("")}
+                              ${isOk
+                                ? `<option value="${chosen}" selected>${chosen}</option>`
+                                : `<option value="">--</option>` +
+                                  letters
+                                    .filter(L => {
+                                      const solvedElsewhere = board.terms.some(
+                                        otherT => otherT.uid !== t.uid && otherT.correctLetter === L && st.fullMatchAnswers[otherT.uid] === L
+                                      );
+                                      return !solvedElsewhere || chosen === L;
+                                    })
+                                    .map(L => `<option value="${L}" ${chosen === L ? "selected" : ""}>${L}</option>`)
+                                    .join("")}
                             </select>
                           </div>
                           ${chosen && !isOk ? `
@@ -1903,6 +1930,16 @@ Object.assign(window.App, {
     st.fullListeningTalkAnswers[talkId][blankNum] = val;
     if (val) {
       if (val.toLowerCase() === String(expected || "").toLowerCase()) {
+        const tk = (st.fullListeningTalks || []).find(t => t.id === talkId);
+        if (tk) {
+          (tk.blanks || []).forEach(b => {
+            if (b.num === blankNum) return;
+            const otherVal = st.fullListeningTalkAnswers[talkId][b.num] || "";
+            if (otherVal.toLowerCase() === val.toLowerCase() && b.answer.toLowerCase() !== val.toLowerCase()) {
+              delete st.fullListeningTalkAnswers[talkId][b.num];
+            }
+          });
+        }
         window.AudioEngine?.playTone?.("success");
         this.awardXpOnce?.(`tacn1_lis_gap:${talkId}:${blankNum}`, 3);
       } else {
@@ -2063,7 +2100,9 @@ Object.assign(window.App, {
 
           ${talks.map(tk => {
             const ansMap = st.fullListeningTalkAnswers[tk.id] || {};
-            const usedLower = Object.values(ansMap).filter(Boolean).map(v => String(v).toLowerCase());
+            const solvedLower = (tk.blanks || [])
+              .filter(b => String(ansMap[b.num] || "").toLowerCase() === String(b.answer || "").toLowerCase())
+              .map(b => String(b.answer || "").toLowerCase());
             return `
               <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-slate-200">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -2092,13 +2131,16 @@ Object.assign(window.App, {
 
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2">
                   <span class="text-[11px] font-bold uppercase text-slate-500 mr-1">Word Box:</span>
-                  ${tk.wordBank.map(w => `
-                    <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${
-                      usedLower.includes(String(w).toLowerCase())
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-300 line-through"
-                        : "bg-white text-slate-800 border-slate-300"
-                    }">${w}</span>
-                  `).join("")}
+                  ${tk.wordBank.map(w => {
+                    const isSolved = solvedLower.includes(String(w).toLowerCase());
+                    return `
+                      <span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${
+                        isSolved
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-300 line-through opacity-60"
+                          : "bg-white text-slate-800 border-slate-300"
+                      }">${w}${isSolved ? " ✓" : ""}</span>
+                    `;
+                  }).join("")}
                 </div>
 
                 <div class="p-5 rounded-2xl bg-white border border-slate-200 space-y-3.5">
@@ -2114,19 +2156,46 @@ Object.assign(window.App, {
                         : ok
                         ? "bg-emerald-50 border-emerald-500 text-emerald-900 font-extrabold"
                         : "bg-rose-50 border-rose-500 text-rose-900 font-extrabold";
+
+                      const otherSolvedCounts = {};
+                      (tk.blanks || []).forEach(otherB => {
+                        if (otherB.num === bNum) return;
+                        const otherVal = String(ansMap[otherB.num] || "").trim().toLowerCase();
+                        const otherAns = String(otherB.answer || "").trim().toLowerCase();
+                        if (otherVal && otherVal === otherAns) {
+                          otherSolvedCounts[otherVal] = (otherSolvedCounts[otherVal] || 0) + 1;
+                        }
+                      });
+
+                      let optsHtml = "";
+                      if (ok) {
+                        optsHtml = `<option value="${val}" selected>${val}</option>`;
+                      } else {
+                        const seenInBank = {};
+                        const availableWords = (tk.wordBank || []).filter(w => {
+                          const lw = String(w || "").trim().toLowerCase();
+                          seenInBank[lw] = (seenInBank[lw] || 0) + 1;
+                          if (seenInBank[lw] <= (otherSolvedCounts[lw] || 0) && val.toLowerCase() !== lw) {
+                            return false;
+                          }
+                          return true;
+                        });
+                        optsHtml = `<option value="">--- (${bNum - 10}) ---</option>` +
+                          availableWords.map(w => `<option value="${w}" ${val.toLowerCase() === String(w).toLowerCase() ? "selected" : ""}>${w}</option>`).join("");
+                      }
+
                       return `
                         <span class="inline-flex items-center gap-1 mx-1 my-0.5 align-baseline">
                           <select
                             onchange="App.chooseFullTacn1ListeningGap('${tk.id}', ${bNum}, this.value, '${bObj.answer.replace(/'/g, "\\'")}')"
-                            class="px-2 py-1 rounded-lg border-2 text-xs sm:text-sm font-bold focus:outline-none ${selCls}"
+                            class="px-2 py-1 rounded-lg border-2 text-xs sm:text-sm font-bold focus:outline-none ${selCls} ${ok ? "cursor-default" : "cursor-pointer"}"
                           >
-                            <option value="">--- (${bNum - 10}) ---</option>
-                            ${tk.wordBank.map(w => `<option value="${w}" ${val.toLowerCase() === String(w).toLowerCase() ? "selected" : ""}>${w}</option>`).join("")}
+                            ${optsHtml}
                           </select>
                         </span>
                       `;
                     });
-                    return `<p class="text-sm text-slate-800 leading-8 text-justify">${html}</p>`;
+                    return `<p class="text-sm text-slate-800 leading-8 text-left sm:text-justify">${html}</p>`;
                   }).join("")}
                 </div>
               </div>

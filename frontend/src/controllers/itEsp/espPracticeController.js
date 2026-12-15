@@ -288,6 +288,47 @@ Object.assign(window.App, {
         }
       }
 
+      // Đếm các từ đã được trả lời ĐÚNG ở các ô khác để ẩn hoàn toàn khỏi thanh chọn của ô hiện tại
+      const otherSolvedCounts = {};
+      if (showResultColors) {
+        blanks.forEach(b => {
+          if (b.index === idx) return;
+          if (Array.isArray(activeBlankIndices) && !activeBlankIndices.includes(b.index)) return;
+          const otherVal = String(answersMap[b.index] || "").trim().toLowerCase();
+          const otherAns = String(b.answer || "").trim().toLowerCase();
+          if (otherVal && otherVal === otherAns) {
+            otherSolvedCounts[otherVal] = (otherSolvedCounts[otherVal] || 0) + 1;
+          }
+        });
+      }
+
+      let optionsHtml = "";
+      if (showResultColors && isCorrect) {
+        optionsHtml = `
+          <option value="${val}" class="bg-white text-emerald-900 font-bold" selected>
+            ${val}
+          </option>
+        `;
+      } else {
+        const seenInBank = {};
+        const filteredWords = wordBank.filter(w => {
+          const lw = String(w || "").trim().toLowerCase();
+          seenInBank[lw] = (seenInBank[lw] || 0) + 1;
+          if (showResultColors && seenInBank[lw] <= (otherSolvedCounts[lw] || 0) && val.toLowerCase() !== lw) {
+            return false;
+          }
+          return true;
+        });
+        optionsHtml = `
+          <option value="" class="bg-white text-slate-500">--- (${displayNum}) ---</option>
+          ${filteredWords.map(w => `
+            <option value="${w}" class="bg-white text-slate-900 font-semibold" ${val.toLowerCase() === String(w).toLowerCase() ? "selected" : ""}>
+              ${w}
+            </option>
+          `).join("")}
+        `;
+      }
+
       return `
         <span class="inline-flex items-center gap-1 mx-1 my-0.5 align-baseline">
           <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-extrabold ${badgeStyle}">
@@ -296,14 +337,9 @@ Object.assign(window.App, {
           <select
             ${isLocked ? "disabled" : ""}
             onchange="${onchangeFnName}('${unitId}', ${idx}, this.value)"
-            class="px-2.5 py-1 rounded-lg border-2 text-xs sm:text-sm font-bold transition focus:outline-none ${selectStyle} ${isLocked ? 'cursor-default' : 'cursor-pointer'}"
+            class="px-2.5 py-1 rounded-lg border-2 text-xs sm:text-sm font-bold transition focus:outline-none ${selectStyle} ${isLocked || (showResultColors && isCorrect) ? 'cursor-default' : 'cursor-pointer'}"
           >
-            <option value="" class="bg-white text-slate-500">--- (${displayNum}) ---</option>
-            ${wordBank.map(w => `
-              <option value="${w}" class="bg-white text-slate-900 font-semibold" ${val.toLowerCase() === w.toLowerCase() ? "selected" : ""}>
-                ${w}
-              </option>
-            `).join("")}
+            ${optionsHtml}
           </select>
         </span>
       `;
@@ -578,6 +614,22 @@ Object.assign(window.App, {
     const blank = (passage.blanks || []).find(b => b.index === index);
     if (blank && value) {
       if (value.toLowerCase() === blank.answer.toLowerCase()) {
+        // Nếu từ này vừa được điền ĐÚNG, tự động gỡ từ này khỏi các ô khác đang chọn sai trùng tên
+        const totalSameInBank = (passage.wordBank || []).filter(w => String(w).toLowerCase() === value.toLowerCase()).length || 1;
+        const solvedSameCount = (passage.blanks || []).filter(b => {
+          const v = this.state.clozeAnswers[`${storagePrefix}-cloze-${b.index}`] || "";
+          return v.toLowerCase() === value.toLowerCase() && b.answer.toLowerCase() === value.toLowerCase();
+        }).length;
+        if (solvedSameCount >= totalSameInBank) {
+          (passage.blanks || []).forEach(b => {
+            if (b.index === index) return;
+            const otherKey = `${storagePrefix}-cloze-${b.index}`;
+            const otherVal = this.state.clozeAnswers[otherKey] || "";
+            if (otherVal.toLowerCase() === value.toLowerCase() && b.answer.toLowerCase() !== value.toLowerCase()) {
+              delete this.state.clozeAnswers[otherKey];
+            }
+          });
+        }
         window.AudioEngine.playTone("success");
         this.awardXpOnce?.(`esp_cloze:${storagePrefix}:${index}`, 3);
       } else {
@@ -800,7 +852,7 @@ Object.assign(window.App, {
                       <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
                         <select
                           onchange="App.selectMatching('${unit.id}', ${item.id}, this.value)"
-                          class="px-3 py-2 rounded-xl border text-xs font-mono font-extrabold transition focus:outline-none cursor-pointer ${
+                          class="px-3 py-2 rounded-xl border text-xs font-mono font-extrabold transition focus:outline-none ${isCorrect ? "cursor-default" : "cursor-pointer"} ${
                             val
                               ? isCorrect
                                 ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
@@ -808,8 +860,18 @@ Object.assign(window.App, {
                               : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300"
                           }"
                         >
-                          <option value="" class="bg-white text-slate-700">Chọn</option>
-                          ${allLetters.map(l => `<option value="${l}" class="bg-white text-slate-900 font-bold" ${val === l ? "selected" : ""}>${l}</option>`).join("")}
+                          ${isCorrect
+                            ? `<option value="${val}" selected>${val}</option>`
+                            : `<option value="" class="bg-white text-slate-700">Chọn</option>` +
+                              allLetters
+                                .filter(l => {
+                                  const solvedElsewhere = termsColumn.some(
+                                    otherT => otherT.id !== item.id && otherT.correctLetter === l && this.state.matchingAnswers[`${unit.id}-match-${otherT.id}`] === l
+                                  );
+                                  return !solvedElsewhere || val === l;
+                                })
+                                .map(l => `<option value="${l}" class="bg-white text-slate-900 font-bold" ${val === l ? "selected" : ""}>${l}</option>`)
+                                .join("")}
                         </select>
                       </div>
                     </div>
