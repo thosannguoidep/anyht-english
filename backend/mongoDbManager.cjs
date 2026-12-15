@@ -100,80 +100,12 @@ function maskMongoUri(uri) {
 
 function ensureModels() {
   if (!mongoose) return false;
-  if (UserModel && ApiKeyModel && SessionModel) return true;
+  if (UserModel && ApiKeyModel && SessionModel && AppSettingModel) return true;
 
-  const userSchema = new mongoose.Schema(
-    {
-      id: { type: String, required: true, unique: true, index: true },
-      fullName: { type: String, default: "Học viên" },
-      email: { type: String, required: true, index: true },
-      passwordSalt: { type: String, default: "" },
-      passwordHash: { type: String, default: "" },
-      passwordSetByUser: { type: Boolean, default: false },
-      customNameSet: { type: Boolean, default: false },
-      customAvatarSet: { type: Boolean, default: false },
-      provider: { type: String, default: "email" },
-      providerId: { type: String, default: "" },
-      avatarUrl: { type: String, default: "" },
-      googleAvatarUrl: { type: String, default: "" },
-      avatarColor: { type: String, default: "#4f46e5" },
-      phone: { type: String, default: "" },
-      birthday: { type: String, default: "" },
-      targetGoal: { type: String, default: "Chinh phục Lộ trình 48 Ngày & Tiếng Anh CNTT" },
-      bio: { type: String, default: "" },
-      role: { type: String, default: "STUDENT" },
-      isBlocked: { type: Boolean, default: false },
-      learningStats: {
-        xp: { type: Number, default: 2450 },
-        streak: { type: Number, default: 1 },
-        roadmapDoneCount: { type: Number, default: 0 },
-        srsCount: { type: Number, default: 0 },
-        espAvgScore: { type: Number, default: 0 },
-        tacn1BestScore: { type: Number, default: 0 },
-        lastStudyAt: { type: String, default: "" }
-      },
-      createdAt: { type: String, default: () => new Date().toISOString() }
-    },
-    { collection: "users", minimize: false, versionKey: false }
-  );
-
-  const apiKeySchema = new mongoose.Schema(
-    {
-      id: { type: String, required: true, unique: true, index: true },
-      key: { type: String, required: true, unique: true, index: true },
-      note: { type: String, default: "" },
-      status: { type: String, enum: ["UNUSED", "BOUND", "REVOKED"], default: "UNUSED" },
-      boundUserId: { type: String, default: null, index: true },
-      boundUserEmail: { type: String, default: null },
-      boundUserName: { type: String, default: null },
-      createdBy: { type: String, default: "admin" },
-      createdAt: { type: String, default: () => new Date().toISOString() },
-      activatedAt: { type: String, default: null }
-    },
-    { collection: "api_keys", versionKey: false }
-  );
-
-  const sessionSchema = new mongoose.Schema(
-    {
-      sid: { type: String, required: true, unique: true, index: true },
-      userId: { type: String, required: true, index: true },
-      expiresAt: { type: Number, required: true }
-    },
-    { collection: "sessions", versionKey: false }
-  );
-
-  const appSettingSchema = new mongoose.Schema(
-    {
-      key: { type: String, required: true, unique: true, index: true },
-      value: { type: mongoose.Schema.Types.Mixed, default: {} }
-    },
-    { collection: "app_settings", minimize: false, versionKey: false }
-  );
-
-  UserModel = mongoose.models.AnyhtUser || mongoose.model("AnyhtUser", userSchema);
-  ApiKeyModel = mongoose.models.AnyhtApiKey || mongoose.model("AnyhtApiKey", apiKeySchema);
-  SessionModel = mongoose.models.AnyhtSession || mongoose.model("AnyhtSession", sessionSchema);
-  AppSettingModel = mongoose.models.AnyhtAppSetting || mongoose.model("AnyhtAppSetting", appSettingSchema);
+  UserModel = require("./models/User.model.cjs");
+  ApiKeyModel = require("./models/ApiKey.model.cjs");
+  SessionModel = require("./models/Session.model.cjs");
+  AppSettingModel = require("./models/AppSetting.model.cjs");
   return true;
 }
 

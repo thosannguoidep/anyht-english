@@ -37,6 +37,9 @@ function sendJson(res, status, payload) {
 }
 
 function readBody(req) {
+  if (req.body && typeof req.body === "object") {
+    return Promise.resolve(req.body);
+  }
   return new Promise(function (resolve, reject) {
     let raw = "";
     req.on("data", function (chunk) {

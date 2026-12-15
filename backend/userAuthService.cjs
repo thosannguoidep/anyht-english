@@ -128,14 +128,30 @@ function saveUsers(users) {
   return mongoDbManager.syncUsersToAtlas(users);
 }
 
-function hashPassword(password, saltHex) {
-  const salt = saltHex || crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(String(password), salt, 64).toString("hex");
-  return { salt: salt, hash: hash };
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const JWT_USER_SECRET =
+  process.env.JWT_SECRET ||
+  process.env.SESSION_SECRET ||
+  "anyht_english_jwt_secret_2026";
+
+function hashPassword(password) {
+  const hash = bcrypt.hashSync(String(password), 10);
+  return { salt: "bcrypt", hash: hash };
 }
 
 function verifyPassword(password, salt, expectedHash) {
-  if (!salt || !expectedHash) return false;
+  if (!expectedHash) return false;
+  // Hỗ trợ chuẩn BCryptJS mới ($2a$ / $2b$ / $2y$)
+  if (String(expectedHash).indexOf("$2") === 0) {
+    try {
+      return bcrypt.compareSync(String(password), String(expectedHash));
+    } catch (e) {
+      return false;
+    }
+  }
+  // Tương thích ngược với các tài khoản cũ đã mã hóa bằng scrypt trước đó
+  if (!salt) return false;
   const computed = crypto.scryptSync(String(password), salt, 64);
   const expected = Buffer.from(expectedHash, "hex");
   if (computed.length !== expected.length) return false;
@@ -257,11 +273,25 @@ function signSessionId(sid) {
 }
 
 function verifySignedCookie(rawVal) {
-  if (!rawVal || rawVal.indexOf(".") === -1) return null;
-  const parts = rawVal.split(".");
-  if (parts.length !== 2) return null;
-  const sid = parts[0];
-  const sig = parts[1];
+  if (!rawVal) return null;
+
+  // 1. Ưu tiên xác thực chuẩn JWT (3 đoạn header.payload.signature) — hoạt động stateless trên Vercel Serverless
+  const dotParts = String(rawVal).split(".");
+  if (dotParts.length === 3) {
+    try {
+      const decoded = jwt.verify(String(rawVal), JWT_USER_SECRET);
+      if (decoded && decoded.sub && decoded.type === "student") {
+        return { sid: decoded.jti || "", userId: decoded.sub, isJwt: true };
+      }
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // 2. Tương thích ngược với phiên cookie HMAC cũ
+  if (dotParts.length !== 2) return null;
+  const sid = dotParts[0];
+  const sig = dotParts[1];
   const expected = crypto.createHmac("sha256", SESSION_SECRET).update(sid).digest("hex");
   if (sig !== expected) return null;
 
@@ -321,18 +351,16 @@ function verifySignedOAuthState(rawState, expectedProvider) {
 }
 
 function createSessionCookie(userId, rememberMe, isHttps) {
-  const sid = crypto.randomBytes(24).toString("hex");
+  const sid = crypto.randomBytes(16).toString("hex");
   const maxAgeSec = rememberMe ? 30 * 24 * 3600 : 12 * 3600;
-  const sessions = loadSessionsObj();
-  sessions[sid] = {
-    userId: userId,
-    expiresAt: Date.now() + maxAgeSec * 1000
-  };
-  saveSessionsObj(sessions);
-  const signed = encodeURIComponent(signSessionId(sid));
+  const token = jwt.sign(
+    { sub: userId, type: "student", jti: sid },
+    JWT_USER_SECRET,
+    { expiresIn: maxAgeSec }
+  );
   return (
     "anyht_user_sid=" +
-    signed +
+    encodeURIComponent(token) +
     "; HttpOnly; Path=/; Max-Age=" +
     maxAgeSec +
     "; SameSite=Lax" +
@@ -494,6 +522,9 @@ function readRawString(req) {
 }
 
 async function readJsonBody(req) {
+  if (req.body && typeof req.body === "object") {
+    return req.body;
+  }
   const raw = await readRawString(req);
   return raw ? JSON.parse(raw) : {};
 }
