@@ -45,6 +45,31 @@ Object.assign(window.App, {
       this.awardXpOnce?.(`tacn1_rc:${qKey}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
+      const allRcs = window.Tacn1ExamBank?.readingComprehensionSets || [];
+      let foundQ = null;
+      let foundRc = null;
+      for (const rc of allRcs) {
+        const hit = (rc.questions || []).find((q, idx) => `${rc.id}-q-${q.id || idx + 1}` === qKey);
+        if (hit) { foundQ = hit; foundRc = rc; break; }
+      }
+      if (foundQ) {
+        const snippet = (foundRc?.paragraphs || []).join(" ").slice(0, 320);
+        this.recordMistake?.({
+          id: `esp_textbook_rc:${qKey}`,
+          source: "it_esp",
+          sourceLabel: "Tiếng Anh CNTT",
+          category: "reading",
+          categoryLabel: "Đọc hiểu Giáo trình",
+          unitBadge: foundRc?.unitBadge || foundRc?.title || "Reading",
+          question: String(foundQ.q || "").replace(/^\[[^\]]+\]\s*/, ""),
+          context: snippet ? `${snippet}...` : "",
+          options: foundQ.options || [],
+          correctIndex: correctIdx,
+          correctAnswer: this.stripMistakeOptionLabel?.(foundQ.options?.[correctIdx] || "") || "",
+          userWrongAnswer: this.stripMistakeOptionLabel?.(foundQ.options?.[choiceIdx] || "") || "",
+          explanation: foundQ.explanation || ""
+        });
+      }
     }
     this.render();
   },
@@ -231,6 +256,24 @@ Object.assign(window.App, {
       this.awardXpOnce?.(`esp_mcq:${unitId}:${qId}`, 3);
     } else {
       window.AudioEngine.playTone("error");
+      const unit = this.getUnitById(unitId);
+      const item = (unit?.mcqs || []).find(m => m.id === qId);
+      if (item) {
+        this.recordMistake?.({
+          id: `esp_mcq:${unitId}:${qId}`,
+          source: "it_esp",
+          sourceLabel: "Tiếng Anh CNTT",
+          category: "mcq",
+          categoryLabel: "Trắc nghiệm",
+          unitBadge: unit?.title || unitId.toUpperCase(),
+          question: item.q,
+          options: item.options || [],
+          correctIndex: correctIdx,
+          correctAnswer: this.stripMistakeOptionLabel?.(item.options?.[correctIdx] || "") || "",
+          userWrongAnswer: this.stripMistakeOptionLabel?.(item.options?.[choiceIdx] || "") || "",
+          explanation: item.explanation || ""
+        });
+      }
     }
     this.updateSidebarStats();
     this.render();
@@ -634,6 +677,23 @@ Object.assign(window.App, {
         this.awardXpOnce?.(`esp_cloze:${storagePrefix}:${index}`, 3);
       } else {
         window.AudioEngine.playTone("error");
+        const optInfo = this.buildMistakeMcqOptions?.(blank.answer, passage.wordBank || [], value) || { options: [], correctIndex: -1 };
+        const snippet = this.extractClozeSnippet?.(passage.paragraphs || [], index) || "";
+        this.recordMistake?.({
+          id: `esp_cloze:${storagePrefix}:${index}`,
+          source: "it_esp",
+          sourceLabel: "Tiếng Anh CNTT",
+          category: "cloze",
+          categoryLabel: "Điền từ đoạn văn",
+          unitBadge: unit?.title || unitId.toUpperCase(),
+          question: `Điền từ vào chỗ trống (${index}) trong bài đọc "${passage.title || unitId}":`,
+          context: snippet,
+          options: optInfo.options,
+          correctIndex: optInfo.correctIndex,
+          correctAnswer: blank.answer,
+          userWrongAnswer: value,
+          explanation: blank.hint || `Từ cần điền cho chỗ trống (${index}) là "${blank.answer}".`
+        });
       }
     }
     this.updateSidebarStats();
@@ -979,6 +1039,29 @@ Object.assign(window.App, {
       } else {
         window.AudioEngine.playTone("error");
         this.state.activeMatchingTermId = id;
+        const cleanTerm = String(item.term || "").replace(/^\d+\.\s*/, "").trim();
+        const cleanDef = String(item.definition || "").replace(/^[A-Z]\.\s*/i, "").trim();
+        const wrongItem = activeList.find(m => {
+          const mLet = (m.correctLetter || String(m.definition || "").match(/^([A-Z])\./i)?.[1] || "").toUpperCase();
+          return mLet === letter;
+        });
+        const wrongDef = wrongItem ? String(wrongItem.definition || "").replace(/^[A-Z]\.\s*/i, "").trim() : letter;
+        const allDefs = activeList.map(m => String(m.definition || "").replace(/^[A-Z]\.\s*/i, "").trim());
+        const optInfo = this.buildMistakeMcqOptions?.(cleanDef, allDefs, wrongDef) || { options: [], correctIndex: -1 };
+        this.recordMistake?.({
+          id: `esp_match:${unitId}:${id}`,
+          source: "it_esp",
+          sourceLabel: "Tiếng Anh CNTT",
+          category: "matching",
+          categoryLabel: "Nối thuật ngữ",
+          unitBadge: unit?.title || unitId.toUpperCase(),
+          question: `Chọn định nghĩa đúng cho thuật ngữ: "${cleanTerm}"`,
+          options: optInfo.options,
+          correctIndex: optInfo.correctIndex,
+          correctAnswer: cleanDef,
+          userWrongAnswer: wrongDef,
+          explanation: `Thuật ngữ "${cleanTerm}" có nghĩa là: "${cleanDef}".`
+        });
       }
     }
     this.updateSidebarStats();

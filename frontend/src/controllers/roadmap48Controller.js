@@ -410,6 +410,52 @@ Object.assign(window.App, {
     this.state.audioExamSubmitted[dayNumber] = true;
     const scoreInfo = this.calculateAudioExamScore(dayNumber);
 
+    // Tự động lưu các câu Nghe hiểu / Chép chính tả làm sai vào Sổ Tay Câu Sai
+    const dayObjForMistakes = (window.Roadmap48Data?.days || []).find(d => d.day === dayNumber);
+    if (dayObjForMistakes && typeof this.recordMistake === "function") {
+      const examSet = this.ensureAudioExamData(dayObjForMistakes);
+      (examSet.listeningMcq || []).forEach(q => {
+        const chosen = this.state.audioExamMcqChoices[q.id];
+        if (chosen !== q.correct) {
+          this.recordMistake({
+            id: `roadmap48_audio_mcq:d${dayNumber}:${q.id}`,
+            source: "roadmap48",
+            sourceLabel: "48 Ngày Lấy Gốc",
+            category: "listening",
+            categoryLabel: "Nghe hiểu 48 Ngày",
+            unitBadge: `Ngày ${dayNumber}`,
+            question: q.prompt || q.q || "Nghe âm thanh và chọn nghĩa đúng:",
+            audioText: q.audioText || q.word || "",
+            options: q.options || [],
+            correctIndex: q.correct,
+            correctAnswer: this.stripMistakeOptionLabel?.(q.options?.[q.correct] || "") || "",
+            userWrongAnswer: chosen !== undefined ? this.stripMistakeOptionLabel?.(q.options?.[chosen] || "") : "(Bỏ trống)",
+            explanation: q.explanation || ""
+          });
+        }
+      });
+      (examSet.listeningDictation || []).forEach(q => {
+        const val = (this.state.audioExamDictationInputs[q.id] || "").trim();
+        if (this.normalizeAnswer(val) !== this.normalizeAnswer(q.answer)) {
+          this.recordMistake({
+            id: `roadmap48_audio_dict:d${dayNumber}:${q.id}`,
+            source: "roadmap48",
+            sourceLabel: "48 Ngày Lấy Gốc",
+            category: "listening",
+            categoryLabel: "Nghe chép từ",
+            unitBadge: `Ngày ${dayNumber}`,
+            question: q.prompt || "Nghe và gõ lại chính xác từ/cụm từ tiếng Anh:",
+            audioText: q.audioText || q.answer || "",
+            options: [],
+            correctIndex: -1,
+            correctAnswer: q.answer,
+            userWrongAnswer: val || "(Bỏ trống)",
+            explanation: q.hint || q.meaning || `Đáp án đúng là "${q.answer}".`
+          });
+        }
+      });
+    }
+
     const prevBest = this.state.audioBestScores[dayNumber] || 0;
     if (scoreInfo.percent > prevBest) {
       this.state.audioBestScores[dayNumber] = scoreInfo.percent;
@@ -811,6 +857,51 @@ Object.assign(window.App, {
   submitRoadmapTest(dayNumber) {
     this.state.roadmapTestSubmitted[dayNumber] = true;
     const scoreInfo = this.calculateRoadmapTestScore(dayNumber);
+
+    // Tự động lưu các câu sai của Phòng Thi Ngày vào Sổ Tay Câu Sai
+    const dayObjForMistakes = (window.Roadmap48Data?.days || []).find(d => d.day === dayNumber);
+    if (dayObjForMistakes && typeof this.recordMistake === "function") {
+      const questions = this.getGatekeeperQuestions(dayObjForMistakes);
+      questions.forEach(q => {
+        if (q.type === "INPUT") {
+          const rawVal = (this.state.roadmapTestInputs[q.id] || "").trim();
+          if (!this.isGatekeeperInputCorrect(q, rawVal)) {
+            this.recordMistake({
+              id: `roadmap48_test:d${dayNumber}:${q.id}`,
+              source: "roadmap48",
+              sourceLabel: "48 Ngày Lấy Gốc",
+              category: "grammar",
+              categoryLabel: "Điền từ 48 Ngày",
+              unitBadge: `Ngày ${dayNumber}`,
+              question: q.q || q.prompt || "Điền từ đúng:",
+              options: [],
+              correctIndex: -1,
+              correctAnswer: Array.isArray(q.answer) ? q.answer[0] : (q.answer || ""),
+              userWrongAnswer: rawVal || "(Bỏ trống)",
+              explanation: q.explanation || q.hint || ""
+            });
+          }
+        } else {
+          const chosen = this.state.roadmapTestChoices[q.id];
+          if (chosen !== q.correct) {
+            this.recordMistake({
+              id: `roadmap48_test:d${dayNumber}:${q.id}`,
+              source: "roadmap48",
+              sourceLabel: "48 Ngày Lấy Gốc",
+              category: "grammar",
+              categoryLabel: "Ngữ pháp / Từ vựng 48 Ngày",
+              unitBadge: `Ngày ${dayNumber}`,
+              question: q.q || q.prompt || "",
+              options: q.options || [],
+              correctIndex: q.correct,
+              correctAnswer: this.stripMistakeOptionLabel?.(q.options?.[q.correct] || "") || "",
+              userWrongAnswer: chosen !== undefined ? this.stripMistakeOptionLabel?.(q.options?.[chosen] || "") : "(Bỏ trống)",
+              explanation: q.explanation || ""
+            });
+          }
+        }
+      });
+    }
 
     if (!this.state.roadmapBestScores) this.state.roadmapBestScores = {};
     const prevBest = this.state.roadmapBestScores[dayNumber] || 0;

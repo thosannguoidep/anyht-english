@@ -226,6 +226,16 @@
                 </span>
                 <span id="srsBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 shrink-0">0</span>
               </button>
+
+              <button type="button" onclick="App.switchTab('mistake_bank')" data-tab="mistake_bank" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-rotate"></i>
+                  </span>
+                  <span class="truncate">Ôn Tập Câu Sai</span>
+                </span>
+                <span id="mistakeBankBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0</span>
+              </button>
             </nav>
           </div>
         </div>
@@ -438,6 +448,7 @@
   <script src="./src/controllers/itEsp/espExamController.js"></script>
   <script src="./src/controllers/itEspController.js"></script>
   <script src="./src/controllers/finalExamTacn1Controller.js"></script>
+  <script src="./src/controllers/mistakeBankController.js"></script>
   <script src="./src/controllers/aiSpeakingController.js"></script>
   <script src="./src/controllers/toolsController.js"></script>
   <script src="./src/controllers/customizerController.js"></script>

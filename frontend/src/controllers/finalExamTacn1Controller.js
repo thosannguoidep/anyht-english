@@ -511,6 +511,20 @@ Object.assign(window.App, {
       this.awardXpOnce?.(`tacn1_mcq:${item.uid}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
+      this.recordMistake?.({
+        id: `tacn1_mcq:${item.uid}`,
+        source: "tacn1",
+        sourceLabel: "Ôn Thi TACN 1",
+        category: "mcq",
+        categoryLabel: "Trắc nghiệm",
+        unitBadge: item.unitBadge || "",
+        question: item.q,
+        options: item.options || [],
+        correctIndex: item.correct,
+        correctAnswer: this.stripOptionPrefix(item.options?.[item.correct] || ""),
+        userWrongAnswer: this.stripOptionPrefix(item.options?.[choiceIdx] || ""),
+        explanation: item.explanation || ""
+      });
     }
     this.renderTacn1KeepScroll();
   },
@@ -717,6 +731,24 @@ Object.assign(window.App, {
         this.awardXpOnce?.(`tacn1_cloze:${passageKey}:${blankIdx}`, 3);
       } else {
         window.AudioEngine?.playTone?.("error");
+        const pData = pWrap?.passageData || {};
+        const optInfo = this.buildMistakeMcqOptions?.(blankObj.answer, st.fullClozeWordBanks[passageKey] || pData.wordBank || [], val) || { options: [], correctIndex: -1 };
+        const snippet = this.extractClozeSnippet?.(pData.paragraphs || [], blankIdx) || "";
+        this.recordMistake?.({
+          id: `tacn1_cloze:${passageKey}:${blankIdx}`,
+          source: "tacn1",
+          sourceLabel: "Ôn Thi TACN 1",
+          category: "cloze",
+          categoryLabel: "Điền từ đoạn văn",
+          unitBadge: pWrap?.unitBadge || pWrap?.label || "",
+          question: `Điền từ thích hợp vào chỗ trống (${blankIdx}) trong bài đọc "${pWrap?.label || passageKey}":`,
+          context: snippet,
+          options: optInfo.options,
+          correctIndex: optInfo.correctIndex,
+          correctAnswer: blankObj.answer,
+          userWrongAnswer: val,
+          explanation: blankObj.hint || blankObj.explanation || `Từ cần điền cho chỗ trống (${blankIdx}) là "${blankObj.answer}".`
+        });
       }
     }
     this.renderTacn1KeepScroll();
@@ -870,6 +902,29 @@ Object.assign(window.App, {
       } else {
         window.AudioEngine?.playTone?.("error");
         board.activeTermUid = termUid;
+        const correctDefObj = (board.defs || []).find(d => d.letter === termObj.correctLetter);
+        const wrongDefObj = (board.defs || []).find(d => d.letter === letter);
+        if (correctDefObj) {
+          const optInfo = this.buildMistakeMcqOptions?.(
+            correctDefObj.cleanDef,
+            (board.defs || []).map(d => d.cleanDef),
+            wrongDefObj?.cleanDef || ""
+          ) || { options: [], correctIndex: -1 };
+          this.recordMistake?.({
+            id: `tacn1_match:${termObj.uid}`,
+            source: "tacn1",
+            sourceLabel: "Ôn Thi TACN 1",
+            category: "matching",
+            categoryLabel: "Nối thuật ngữ",
+            unitBadge: termObj.unitBadge || "",
+            question: `Chọn định nghĩa đúng cho thuật ngữ: "${termObj.cleanTerm}"`,
+            options: optInfo.options,
+            correctIndex: optInfo.correctIndex,
+            correctAnswer: correctDefObj.cleanDef,
+            userWrongAnswer: wrongDefObj?.cleanDef || letter,
+            explanation: `Thuật ngữ "${termObj.cleanTerm}" tương ứng với định nghĩa: "${correctDefObj.cleanDef}".`
+          });
+        }
       }
     }
     this.renderTacn1KeepScroll();
@@ -1747,6 +1802,138 @@ Object.assign(window.App, {
     st.submitted = true;
     st.lastResult = result;
 
+    // Tự động lưu toàn bộ câu sai của bài thi thử 70 câu vào Sổ Tay Câu Sai
+    let recordedExamMistakes = 0;
+    const p = st.paper;
+    if (p && typeof this.recordMistake === "function") {
+      // Part 1: Listening MCQ
+      (p.part1ListeningMcqs || []).forEach(item => {
+        const chosen = st.ansMap[item.num];
+        if (chosen !== item.correct) {
+          recordedExamMistakes++;
+          this.recordMistake({
+            id: `mock_exam:lis_mcq:${item.id || item.num}`,
+            source: "mock_exam",
+            sourceLabel: "Thi Thử 70 Câu",
+            category: "listening",
+            categoryLabel: "Nghe hiểu",
+            unitBadge: item.unitLabel || "Part 1 Listening",
+            question: item.q,
+            audioText: item.audioText || "",
+            options: item.options || [],
+            correctIndex: item.correct,
+            correctAnswer: this.stripOptionPrefix(item.options?.[item.correct] || ""),
+            userWrongAnswer: chosen !== undefined ? this.stripOptionPrefix(item.options?.[chosen] || "") : "(Bỏ trống)",
+            explanation: item.explanation || ""
+          });
+        }
+      });
+
+      // Part 1: Listening Talk Gap-fill
+      if (p.part1ListeningTalk) {
+        const tk = p.part1ListeningTalk;
+        (tk.blanks || []).forEach(b => {
+          const val = String(st.ansMap[b.num] || "").trim();
+          if (val.toLowerCase() !== String(b.answer || "").toLowerCase()) {
+            recordedExamMistakes++;
+            const optInfo = this.buildMistakeMcqOptions?.(b.answer, tk.wordBank || [], val) || { options: [], correctIndex: -1 };
+            this.recordMistake({
+              id: `mock_exam:lis_gap:${tk.id || "talk"}:${b.num}`,
+              source: "mock_exam",
+              sourceLabel: "Thi Thử 70 Câu",
+              category: "listening",
+              categoryLabel: "Nghe điền từ",
+              unitBadge: tk.title || "Part 1 Talk",
+              question: `Nghe và điền từ vào chỗ trống (${b.num}) trong bài "${tk.title || "Listening Talk"}":`,
+              audioText: tk.fullAudioText || "",
+              options: optInfo.options,
+              correctIndex: optInfo.correctIndex,
+              correctAnswer: b.answer,
+              userWrongAnswer: val || "(Bỏ trống)",
+              explanation: `Đáp án nghe đúng tại vị trí (${b.num}) là "${b.answer}".`
+            });
+          }
+        });
+      }
+
+      // Part 2: Grammar & Vocab MCQ
+      (p.part2GrammarVocab || []).forEach(item => {
+        const chosen = st.ansMap[item.num];
+        if (chosen !== item.correct) {
+          recordedExamMistakes++;
+          this.recordMistake({
+            id: `mock_exam:mcq:${item.uid || item.num}`,
+            source: "mock_exam",
+            sourceLabel: "Thi Thử 70 Câu",
+            category: "mcq",
+            categoryLabel: "Trắc nghiệm",
+            unitBadge: item.unitLabel || "Part 2 Grammar & Vocab",
+            question: item.q,
+            options: item.options || [],
+            correctIndex: item.correct,
+            correctAnswer: this.stripOptionPrefix(item.options?.[item.correct] || ""),
+            userWrongAnswer: chosen !== undefined ? this.stripOptionPrefix(item.options?.[chosen] || "") : "(Bỏ trống)",
+            explanation: item.explanation || ""
+          });
+        }
+      });
+
+      // Part 3: Reading Cloze
+      if (p.part3ReadingCloze) {
+        const rcCloze = p.part3ReadingCloze;
+        (rcCloze.blanks || []).forEach(b => {
+          const val = String(st.ansMap[b.num] || "").trim();
+          if (val.toLowerCase() !== String(b.answer || "").toLowerCase()) {
+            recordedExamMistakes++;
+            const optInfo = this.buildMistakeMcqOptions?.(b.answer, rcCloze.wordBank || [], val) || { options: [], correctIndex: -1 };
+            const snippet = this.extractClozeSnippet?.(rcCloze.paragraphs || [], b.origIndex || b.num) || "";
+            this.recordMistake({
+              id: `mock_exam:cloze:${rcCloze.passageKey || "p3"}:${b.origIndex || b.num}`,
+              source: "mock_exam",
+              sourceLabel: "Thi Thử 70 Câu",
+              category: "cloze",
+              categoryLabel: "Điền từ đoạn văn",
+              unitBadge: rcCloze.unitBadge || rcCloze.title || "Part 3 Cloze",
+              question: `Điền từ thích hợp cho câu ${b.num} trong bài đọc "${rcCloze.title || "Reading Cloze"}":`,
+              context: snippet,
+              options: optInfo.options,
+              correctIndex: optInfo.correctIndex,
+              correctAnswer: b.answer,
+              userWrongAnswer: val || "(Bỏ trống)",
+              explanation: b.hint || `Từ cần điền chính xác là "${b.answer}".`
+            });
+          }
+        });
+      }
+
+      // Part 3: Reading Comprehension
+      (p.part3ReadingComp || []).forEach(rc => {
+        const snippet = (rc.paragraphs || []).join(" ").slice(0, 320);
+        (rc.questions || []).forEach(qItem => {
+          const chosen = st.ansMap[qItem.num];
+          if (chosen !== qItem.correct) {
+            recordedExamMistakes++;
+            this.recordMistake({
+              id: `mock_exam:rc:${rc.id || "rc"}:${qItem.id || qItem.num}`,
+              source: "mock_exam",
+              sourceLabel: "Thi Thử 70 Câu",
+              category: "reading",
+              categoryLabel: "Đọc hiểu",
+              unitBadge: rc.unitBadge || rc.title || "Part 3 Reading",
+              question: String(qItem.q || "").replace(/^\[[^\]]+\]\s*/, ""),
+              context: snippet ? `${snippet}...` : "",
+              options: qItem.options || [],
+              correctIndex: qItem.correct,
+              correctAnswer: this.stripOptionPrefix(qItem.options?.[qItem.correct] || ""),
+              userWrongAnswer: chosen !== undefined ? this.stripOptionPrefix(qItem.options?.[chosen] || "") : "(Bỏ trống)",
+              explanation: qItem.explanation || ""
+            });
+          }
+        });
+      });
+    }
+    st.lastRecordedMistakeCount = recordedExamMistakes;
+
     const record = {
       id: st.paper.id,
       paperNo: st.paperNo || 1,
@@ -1920,6 +2107,29 @@ Object.assign(window.App, {
       this.awardXpOnce?.(`tacn1_lis_mcq:${qId}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
+      let foundQ = null;
+      let foundTrack = null;
+      for (const trk of st.fullListeningTracks || []) {
+        const hit = (trk.questions || []).find(x => x.id === qId);
+        if (hit) { foundQ = hit; foundTrack = trk; break; }
+      }
+      if (foundQ) {
+        this.recordMistake?.({
+          id: `tacn1_lis_mcq:${qId}`,
+          source: "tacn1",
+          sourceLabel: "Ôn Thi TACN 1",
+          category: "listening",
+          categoryLabel: "Nghe hiểu",
+          unitBadge: foundTrack?.unitBadge || foundTrack?.title || "Listening",
+          question: foundQ.q,
+          audioText: foundTrack?.audioText || foundTrack?.fullAudioText || "",
+          options: foundQ.options || [],
+          correctIndex: correctIdx,
+          correctAnswer: this.stripOptionPrefix(foundQ.options?.[correctIdx] || ""),
+          userWrongAnswer: this.stripOptionPrefix(foundQ.options?.[choiceIdx] || ""),
+          explanation: foundQ.explanation || ""
+        });
+      }
     }
     this.renderTacn1KeepScroll();
   },
@@ -1944,6 +2154,25 @@ Object.assign(window.App, {
         this.awardXpOnce?.(`tacn1_lis_gap:${talkId}:${blankNum}`, 3);
       } else {
         window.AudioEngine?.playTone?.("error");
+        const tk = (st.fullListeningTalks || []).find(t => t.id === talkId);
+        if (tk) {
+          const optInfo = this.buildMistakeMcqOptions?.(expected, tk.wordBank || [], val) || { options: [], correctIndex: -1 };
+          this.recordMistake?.({
+            id: `tacn1_lis_gap:${talkId}:${blankNum}`,
+            source: "tacn1",
+            sourceLabel: "Ôn Thi TACN 1",
+            category: "listening",
+            categoryLabel: "Nghe điền từ",
+            unitBadge: tk.unitBadge || tk.title || "Listening Talk",
+            question: `Nghe và điền từ vào chỗ trống (${blankNum}) trong bài "${tk.title || talkId}":`,
+            audioText: tk.fullAudioText || "",
+            options: optInfo.options,
+            correctIndex: optInfo.correctIndex,
+            correctAnswer: expected,
+            userWrongAnswer: val,
+            explanation: `Từ đúng nghe được tại vị trí (${blankNum}) là "${expected}".`
+          });
+        }
       }
     }
     this.renderTacn1KeepScroll();
@@ -2229,6 +2458,31 @@ Object.assign(window.App, {
       this.awardXpOnce?.(`tacn1_rc:${uid}`, 3);
     } else {
       window.AudioEngine?.playTone?.("error");
+      const allSets = [...(st.textbookReadingCompSets || []), ...(st.exerciseReadingCompSets || [])];
+      let foundQ = null;
+      let foundSet = null;
+      for (const rc of allSets) {
+        const hit = (rc.questions || []).find(x => x.uid === uid);
+        if (hit) { foundQ = hit; foundSet = rc; break; }
+      }
+      if (foundQ) {
+        const passageSnippet = (foundSet?.paragraphs || []).join(" ").slice(0, 320);
+        this.recordMistake?.({
+          id: `tacn1_rc:${uid}`,
+          source: "tacn1",
+          sourceLabel: "Ôn Thi TACN 1",
+          category: "reading",
+          categoryLabel: "Đọc hiểu",
+          unitBadge: foundSet?.unitBadge || foundSet?.title || "Reading",
+          question: String(foundQ.q || "").replace(/^\[[^\]]+\]\s*/, ""),
+          context: passageSnippet ? `${passageSnippet}...` : "",
+          options: foundQ.options || [],
+          correctIndex: correctIdx,
+          correctAnswer: this.stripOptionPrefix(foundQ.options?.[correctIdx] || ""),
+          userWrongAnswer: this.stripOptionPrefix(foundQ.options?.[choiceIdx] || ""),
+          explanation: foundQ.explanation || ""
+        });
+      }
     }
     this.renderTacn1KeepScroll();
   },
@@ -3018,6 +3272,16 @@ Object.assign(window.App, {
                         <span class="text-2xl sm:text-3xl font-display font-extrabold text-rose-600">${res.totalScore10}</span>
                         <span class="text-xs font-bold text-slate-500"> / 10</span>
                         <span class="block text-[11px] font-bold text-emerald-700">Xếp loại: ${res.letterGrade} (${res.totalExactItems}/70 câu)</span>
+                        ${st.lastRecordedMistakeCount > 0 ? `
+                          <button
+                            type="button"
+                            onclick="App.setMistakeBankFilter('sourceFilter', 'mock_exam'); App.setMistakeBankFilter('statusFilter', 'PENDING'); App.switchTab('mistake_bank')"
+                            class="mt-1.5 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-sm transition inline-flex items-center gap-1"
+                          >
+                            <i class="fa-solid fa-rotate text-[10px]"></i>
+                            <span>Ôn ngay ${st.lastRecordedMistakeCount} câu sai</span>
+                          </button>
+                        ` : ""}
                       </div>
                     ` : `
                       <span class="text-xs text-slate-400 italic py-2">(Chấm tự động khi nộp bài)</span>

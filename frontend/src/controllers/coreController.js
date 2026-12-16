@@ -81,6 +81,7 @@ window.App = {
     }
 
     this.loadAttendanceState();
+    this.loadMistakeBank?.();
 
     // Tự động chọn ngày đang học tiếp theo trên Lộ trình 48 Ngày
     const nextDay = this.getNextRecommendedRoadmapDay();
@@ -1107,6 +1108,7 @@ window.App = {
   },
 
   updateSidebarStats() {
+    this.updateMistakeBankBadge?.();
     const srsBadge = document.getElementById("srsBadge");
     if (srsBadge) srsBadge.textContent = this.state.srsCards.length;
 
@@ -1472,6 +1474,7 @@ window.App = {
       tacn1_final: "Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1",
       ai_speaking: "Luyện Nói Phản Xạ 1-1 Cùng AI",
       srs: "Flashcard Ghi Nhớ Dài Hạn (SM-2)",
+      mistake_bank: "Sổ Tay Ôn Tập Câu Sai",
       admin: "Quản Trị Học Liệu & Hệ Thống"
     };
     const titleEl = document.getElementById("pageTitle");
@@ -1512,6 +1515,7 @@ window.App = {
     } else if (this.state.activeTab === "tacn1_final") {
       main.innerHTML = this.hasEspKeyAccess() ? this.renderTacn1Final() : this.renderEspKeyGate("tacn1_final");
     } else if (this.state.activeTab === "srs") main.innerHTML = this.renderSrs();
+    else if (this.state.activeTab === "mistake_bank") main.innerHTML = this.renderMistakeBank();
     else if (this.state.activeTab === "admin") main.innerHTML = this.renderAdmin();
 
     if (this.state.typingFocusedKey) {
@@ -1884,6 +1888,34 @@ window.App = {
             <div>
               <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">Phòng Luyện Kỹ Năng</h2>
               <p class="text-xs text-slate-500 mt-0.5">Phản xạ giao tiếp, ôn thẻ nhớ & giải đề</p>
+            </div>
+
+            <!-- Wrong Answers Review Card -->
+            <div onclick="App.switchTab('mistake_bank')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-rose-200/80 bg-gradient-to-br from-white to-rose-50/50">
+              <div class="flex items-center justify-between">
+                <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm shadow-sm">
+                  <i class="fa-solid fa-rotate"></i>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${
+                  (this.getPendingMistakesCount?.() || 0) > 0
+                    ? "bg-rose-600 text-white"
+                    : "bg-emerald-100 text-emerald-700"
+                }">
+                  ${(this.getPendingMistakesCount?.() || 0) > 0
+                    ? `${this.getPendingMistakesCount()} câu cần ôn`
+                    : "0 câu sai"}
+                </span>
+              </div>
+              <div>
+                <h3 class="text-sm font-display font-extrabold text-slate-900">Sổ Tay Ôn Tập Câu Sai</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Tự động gom mọi câu làm sai từ TACN 1, Thi thử 70 câu, TA CNTT & 48 Ngày để làm lại từng câu kèm giải thích.
+                </p>
+              </div>
+              <div class="text-xs font-bold text-rose-600 flex items-center gap-1.5">
+                <span>${(this.getPendingMistakesCount?.() || 0) > 0 ? "Ôn lại các câu sai ngay" : "Mở sổ tay câu sai"}</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </div>
             </div>
 
             <!-- AI Speaking Card -->
