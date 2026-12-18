@@ -5,26 +5,26 @@ window.Roadmap48Data = {
     {
       id: "phase1",
       name: "Giai đoạn 1 (Ngày 1 – 12)",
-      title: "To Be, Từ Loại, Mạo Từ & Chuẩn Hóa Ngữ Âm IPA",
-      desc: "Nắm vững các ngôi nhân xưng, tính từ sở hữu, mạo từ a/an/the, động từ To Be và nền tảng từ loại."
+      title: "Đại Từ, Danh Từ, To Be, Hiện Tại Đơn – Tiếp Diễn & Quá Khứ Đơn",
+      desc: "Nắm chắc đại từ nhân xưng, tính từ sở hữu, mạo từ, giới từ nơi chốn/thời gian, cấu trúc câu cơ bản và 3 thì nền tảng đầu tiên."
     },
     {
       id: "phase2",
       name: "Giai đoạn 2 (Ngày 13 – 24)",
-      title: "Làm Chủ 6 Thì Cốt Lõi & Cấu Trúc Câu Đơn",
-      desc: "Nắm chắc công thức, dấu hiệu nhận biết 6 thì quan trọng nhất và 5 mẫu câu giao tiếp cơ bản."
+      title: "Hoàn Thiện Hệ Thống Thì, Ngữ Âm – Trọng Âm, Câu Hỏi Wh- & Liên Từ",
+      desc: "Làm chủ Quá khứ tiếp diễn, Hiện tại hoàn thành, Tương lai đơn/hoàn thành, Phát âm chuẩn IPA, Nghe số & tên, Động từ khuyết thiếu và Liên từ."
     },
     {
       id: "phase3",
       name: "Giai đoạn 3 (Ngày 25 – 36)",
-      title: "Ngữ Pháp Trung Cấp & Tư Duy Ghép Câu Phức",
-      desc: "Chinh phục Câu bị động, Câu điều kiện, Mệnh đề quan hệ và Liên từ học thuật."
+      title: "Câu Điều Kiện Loại 1–2–3, Nghe Điền Từ – Chính Tả & Chuyên Đề Nghe Thực Tế",
+      desc: "Chinh phục liên từ đối lập, 3 loại câu điều kiện, kỹ thuật nghe điền từ & chép chính tả, nghe giờ giấc, ngày tháng, địa điểm, tiền tệ và Sự phối thì."
     },
     {
       id: "phase4",
       name: "Giai đoạn 4 (Ngày 37 – 48)",
-      title: "Thực Chiến Giao Tiếp, Email, Đọc Hiểu & TOEIC",
-      desc: "Ứng dụng vào viết Email, họp trực tuyến, phỏng vấn xin việc và giải đề chuẩn TOEIC."
+      title: "Giao Tiếp Thực Chiến, Nghe Chuyên Đề TOEIC, Note-taking & Thuyết Trình",
+      desc: "Thực chiến tình huống giao tiếp, cặp liên từ, 6 chủ đề nghe phổ biến (Quốc gia, Sở thích, Phương tiện, Thể thao, Nghề nghiệp, Công nghệ), Paraphrasing & Tự giới thiệu."
     }
   ],
 

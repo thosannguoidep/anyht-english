@@ -13,7 +13,7 @@
 Object.assign(window.App, {
   isRoadmapDayUnlocked(dayNumber) {
     if (this.state.publicConfig && this.state.publicConfig.isAdminViewer) return true;
-    if (dayNumber <= 1 || dayNumber === 13) return true;
+    if (dayNumber <= 1 || dayNumber === 13 || dayNumber === 25 || dayNumber === 37) return true;
     return Boolean(this.state.completedRoadmapDays[dayNumber - 1]);
   },
 
@@ -282,6 +282,8 @@ Object.assign(window.App, {
     this.state.typingFocusedKey = null;
     this.state.isExamModalOpen = false;
     this.state.roadmapExamFilter = "ALL";
+    this.state.activeRoadmapPdfDocId = null;
+    this.state.activeRoadmapAudioTrackId = null;
     this.ensureShuffledOrder(`day${dayNumber}`);
     this.render();
   },
@@ -955,6 +957,97 @@ Object.assign(window.App, {
     this.renderRoadmapKeepScroll();
   },
 
+  selectRoadmapAudioTrack(trackId) {
+    if (this.state.activeRoadmapAudioTrackId === trackId) {
+      this.state.activeRoadmapAudioTrackId = null;
+    } else {
+      this.state.activeRoadmapAudioTrackId = trackId;
+    }
+    this.renderRoadmapKeepScroll();
+  },
+
+  renderRoadmapDriveAudioPanel(currentDayObj, isExamContext = false) {
+    const tracks = currentDayObj?.videoLecture?.audioTracks || [];
+    if (!tracks.length) return "";
+    const activeTrack =
+      tracks.find(t => t.id === this.state.activeRoadmapAudioTrackId) ||
+      (isExamContext ? tracks[0] : null);
+
+    return `
+      <div class="rounded-2xl border ${isExamContext ? "border-cyan-300 bg-cyan-50/70" : "border-indigo-200/80 bg-indigo-50/40"} p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg ${isExamContext ? "bg-cyan-600" : "bg-indigo-600"} text-white flex items-center justify-center text-xs shrink-0">
+              <i class="fa-solid fa-headphones"></i>
+            </span>
+            <div>
+              <span class="text-xs font-extrabold text-slate-900 block">
+                Audio Bài Nghe Gốc Kèm Đề Thi (${tracks.length} file nghe)
+              </span>
+              <span class="text-[11px] text-slate-500">
+                Chọn từng file nghe tương ứng với câu hỏi để phát trực tiếp hoặc mở trên Google Drive
+              </span>
+            </div>
+          </div>
+          ${currentDayObj?.videoLecture?.examFolderUrl ? `
+            <a
+              href="${currentDayObj.videoLecture.examFolderUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-xs font-bold text-indigo-700 hover:underline shrink-0"
+            >
+              Mở thư mục Audio gốc ↗
+            </a>
+          ` : ""}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${tracks.map((tr, idx) => {
+            const isSel = activeTrack && activeTrack.id === tr.id;
+            return `
+              <button
+                type="button"
+                onclick="App.selectRoadmapAudioTrack('${tr.id}')"
+                class="px-3 py-1.5 rounded-xl border text-xs font-bold transition inline-flex items-center gap-1.5 ${
+                  isSel
+                    ? "bg-slate-900 border-slate-900 text-white shadow-sm"
+                    : "bg-white hover:bg-indigo-50 border-slate-200 hover:border-indigo-300 text-slate-700"
+                }"
+              >
+                <i class="fa-solid ${isSel ? "fa-circle-play text-cyan-300" : "fa-volume-high text-indigo-600"} text-[11px]"></i>
+                <span>${this.escapeRmHtml(tr.label || tr.name || `Audio ${idx + 1}`)}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        ${activeTrack ? `
+          <div class="rounded-xl overflow-hidden border border-slate-300 bg-slate-950 shadow-sm">
+            <div class="px-3 py-1.5 bg-slate-900 text-white flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold truncate">
+                <i class="fa-solid fa-music text-cyan-400 mr-1.5"></i>Đang chọn: ${this.escapeRmHtml(activeTrack.label || activeTrack.name)}
+              </span>
+              <a
+                href="${activeTrack.viewUrl || `https://drive.google.com/file/d/${activeTrack.id}/view?usp=sharing`}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-cyan-300 hover:underline font-bold shrink-0"
+              >
+                Mở tab riêng ↗
+              </a>
+            </div>
+            <iframe
+              src="${activeTrack.embedUrl || `https://drive.google.com/file/d/${activeTrack.id}/preview`}"
+              title="${this.escapeRmHtml(activeTrack.label || activeTrack.name)}"
+              class="w-full h-24 sm:h-28 border-0 bg-slate-950"
+              allow="autoplay; encrypted-media"
+            ></iframe>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  },
+
   toggleRoadmapVideoSplitView() {
     const dayObj = (window.Roadmap48Data?.days || []).find(d => d.day === this.state.activeRoadmapDay);
     const docs = dayObj?.videoLecture?.documents || [];
@@ -1101,6 +1194,8 @@ Object.assign(window.App, {
               </div>
             ` : ""}
           </div>
+
+          ${this.renderRoadmapDriveAudioPanel(currentDayObj, false)}
         </div>
 
         <div class="px-5 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -2099,6 +2194,7 @@ Object.assign(window.App, {
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-8 space-y-5">
+            ${this.renderRoadmapDriveAudioPanel(currentDayObj, true)}
             ${visibleQuestions.length === 0 ? `
               <div class="academic-card p-8 text-center space-y-2">
                 <p class="text-sm font-extrabold text-emerald-700">🎉 Tuyệt đối! Bạn không làm sai câu nào trong đề thi này.</p>
@@ -2233,6 +2329,7 @@ Object.assign(window.App, {
     const isCorrect = chosen === qItem.correct;
     return `
       <div class="p-4 rounded-2xl bg-slate-50/80 border-2 ${isSubmitted ? (isCorrect ? "border-emerald-500 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200/80"} space-y-2.5">
+        ${qItem.imageHtml || ""}
         <p class="font-bold text-xs sm:text-sm text-slate-900">${qItem.q}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${qItem.options.map((opt, optIdx) => {
