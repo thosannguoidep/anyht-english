@@ -9,7 +9,13 @@ Object.assign(window.App, {
   },
 
   normalizeAnswer(str) {
-    return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return String(str || "")
+      .replace(/[\u2018\u2019\u02BC`]/g, "'")
+      .replace(/[\u2013\u2014]/g, "-")
+      .trim()
+      .toLowerCase()
+      .replace(/\s*-\s*/g, " - ")
+      .replace(/\s+/g, " ");
   },
 
   getTargetCleanWord(rawWord) {

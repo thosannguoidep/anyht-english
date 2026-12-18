@@ -1,6 +1,6 @@
 Object.assign(window.App, {
   isRoadmapDayUnlocked(dayNumber) {
-    if (dayNumber <= 1) return true;
+    if (dayNumber <= 1 || dayNumber === 13) return true;
     return Boolean(this.state.completedRoadmapDays[dayNumber - 1]);
   },
 
@@ -183,7 +183,7 @@ Object.assign(window.App, {
     const firstUnlocked = phaseDays.find(d => this.isRoadmapDayUnlocked(d.day)) || phaseDays[0];
     if (firstUnlocked && this.isRoadmapDayUnlocked(firstUnlocked.day)) {
       this.state.activeRoadmapDay = firstUnlocked.day;
-      this.state.activeRoadmapSubTab = "vocab_parts";
+      this.state.activeRoadmapSubTab = firstUnlocked.videoLecture ? "video_lecture" : "vocab_parts";
       this.state.activeDayVocabPartIdx = 0;
       this.state.activeDayGrammarPartIdx = 0;
       this.state.typingCursor = 0;
@@ -214,7 +214,7 @@ Object.assign(window.App, {
 
     this.state.activeRoadmapDay = dayNumber;
     this.state.activeRoadmapPhase = dayObj.phaseId;
-    this.state.activeRoadmapSubTab = "vocab_parts";
+    this.state.activeRoadmapSubTab = dayObj.videoLecture ? "video_lecture" : "vocab_parts";
     this.state.activeDayVocabPartIdx = 0;
     this.state.activeDayGrammarPartIdx = 0;
     this.state.activeDayTypingScope = "ALL";
@@ -1044,6 +1044,129 @@ Object.assign(window.App, {
     `;
   },
 
+  toggleRoadmapPdfPreview() {
+    this.state.showRoadmapPdfPreview = !this.state.showRoadmapPdfPreview;
+    this.render();
+  },
+
+  renderRoadmapDayVideoLecture(currentDayObj) {
+    const vid = currentDayObj.videoLecture;
+    if (!vid) return "";
+    const showPdf = Boolean(this.state.showRoadmapPdfPreview);
+
+    return `
+      <div class="academic-card overflow-hidden">
+        <div class="p-5 bg-gradient-to-r from-rose-50/70 via-white to-indigo-50/50 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-play"></i>
+              <span>Video Bài Giảng & Tài Liệu Đi Kèm (Google Drive)</span>
+            </span>
+            <h4 class="text-base font-display font-extrabold text-slate-900 mt-0.5">${vid.title}</h4>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            ${vid.pdfEmbedUrl ? `
+              <button
+                type="button"
+                onclick="App.toggleRoadmapPdfPreview()"
+                class="px-3 py-1.5 rounded-xl border text-xs font-bold transition inline-flex items-center gap-1.5 ${
+                  showPdf
+                    ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+                    : "bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700"
+                }"
+              >
+                <i class="fa-solid fa-file-pdf text-rose-500 ${showPdf ? "!text-white" : ""}"></i>
+                <span>${showPdf ? "Ẩn khung PDF" : "Xem PDF bài học"}</span>
+              </button>
+            ` : ""}
+            <a
+              href="${vid.viewUrl || vid.folderUrl || "#"}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5"
+              title="Mở video trực tiếp trên Google Drive nếu trình duyệt của bạn chặn cookie bên thứ 3"
+            >
+              <i class="fa-brands fa-google-drive text-emerald-600"></i>
+              <span>Mở bằng Drive</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Responsive 16:9 Google Drive Video Player -->
+          <div class="relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg" style="aspect-ratio: 16 / 9;">
+            <iframe
+              src="${vid.embedUrl}"
+              title="${vid.title}"
+              class="w-full h-full border-0"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowfullscreen
+              loading="lazy"
+            ></iframe>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
+            <p class="leading-relaxed">
+              <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>
+              <strong>Mẹo học hiệu quả:</strong> Xem kỹ video bài giảng để nắm chắc công thức <code>wasn't/weren't</code> và <code>didn't / Did + V(nguyên thể)</code>, sau đó làm 3 bước bên dưới và vượt bài sát hạch ≥ 80%!
+            </p>
+            ${vid.folderUrl ? `
+              <a
+                href="${vid.folderUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-[11px] font-extrabold text-indigo-700 hover:underline whitespace-nowrap shrink-0"
+              >
+                Thư mục gốc Drive <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+              </a>
+            ` : ""}
+          </div>
+
+          <!-- Optional Inline PDF Viewer -->
+          ${showPdf && vid.pdfEmbedUrl ? `
+            <div class="space-y-2 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-file-pdf text-rose-600"></i>
+                  <span>${vid.pdfTitle || "Tài liệu PDF đi kèm bài học"}</span>
+                </span>
+                <a
+                  href="${vid.pdfViewUrl || vid.pdfEmbedUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-xs font-bold text-indigo-600 hover:underline"
+                >
+                  Mở PDF tab mới <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+                </a>
+              </div>
+              <div class="w-full h-[540px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                <iframe
+                  src="${vid.pdfEmbedUrl}"
+                  title="${vid.pdfTitle || "PDF"}"
+                  class="w-full h-full border-0"
+                  loading="lazy"
+                ></iframe>
+              </div>
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="px-5 py-4 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-500 font-medium">Bước 0 • Học qua Video bài giảng chi tiết</span>
+          <button
+            type="button"
+            onclick="App.switchRoadmapSubTab('vocab_parts')"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5"
+          >
+            <span>Sang Bước 1: Từ vựng (${(currentDayObj.vocab || []).length} từ)</span>
+            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
   renderRoadmapDayVocabParts(currentDayObj) {
     if (currentDayObj.isPlaceholder) {
       return `
@@ -1629,7 +1752,17 @@ Object.assign(window.App, {
                 ` : ""}
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl">
+              <div class="grid grid-cols-2 ${currentDayObj.videoLecture ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl">
+                ${currentDayObj.videoLecture ? `
+                  <button
+                    type="button"
+                    onclick="App.switchRoadmapSubTab('video_lecture')"
+                    class="px-2.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${this.state.activeRoadmapSubTab === 'video_lecture' ? 'bg-rose-600 text-white font-bold shadow-sm' : 'text-rose-700 bg-rose-50/70 hover:bg-rose-100/70'}"
+                  >
+                    <i class="fa-solid fa-circle-play text-[11px]"></i>
+                    <span>Video giảng</span>
+                  </button>
+                ` : ""}
                 <button
                   type="button"
                   onclick="App.switchRoadmapSubTab('vocab_parts')"
@@ -1674,7 +1807,8 @@ Object.assign(window.App, {
               </div>
             ` : ""}
 
-            ${this.state.activeRoadmapSubTab === "vocab_parts" ? this.renderRoadmapDayVocabParts(currentDayObj) : ""}
+            ${this.state.activeRoadmapSubTab === "video_lecture" && currentDayObj.videoLecture ? this.renderRoadmapDayVideoLecture(currentDayObj) : ""}
+            ${(this.state.activeRoadmapSubTab === "vocab_parts" || (this.state.activeRoadmapSubTab === "video_lecture" && !currentDayObj.videoLecture)) ? this.renderRoadmapDayVocabParts(currentDayObj) : ""}
             ${this.state.activeRoadmapSubTab === "grammar_parts" ? this.renderRoadmapDayGrammarParts(currentDayObj) : ""}
             ${this.state.activeRoadmapSubTab === "typing" ? this.renderStep2Typing(activeTypingUnit) : ""}
           </div>
@@ -1747,9 +1881,11 @@ Object.assign(window.App, {
                           N.${String(d.day).padStart(2, "0")}
                         </span>
                         <div class="min-w-0 flex-1">
-                          <p class="text-xs font-bold truncate">${d.isPlaceholder ? `Bài học Ngày ${d.day}` : (this.formatReadableTitle ? this.formatReadableTitle(d.title) : d.title.replace(/^UNIT \d+:\s*/i, ""))}</p>
+                          <p class="text-xs font-bold truncate">
+                            ${d.isPlaceholder ? `Bài học Ngày ${d.day}` : (this.formatReadableTitle ? this.formatReadableTitle(d.title) : d.title.replace(/^UNIT \d+:\s*/i, ""))}
+                          </p>
                           <p class="text-[10px] truncate mt-0.5 ${isCurrent ? 'text-indigo-100' : 'text-slate-500'}">
-                            ${isDone ? `Hoàn thành (${best || 100}%)` : isUnlocked ? "Đang mở • Chưa qua ải" : `Mở khi qua Ngày ${d.day - 1}`}
+                            ${d.videoLecture ? '🎬 Có Video giảng • ' : ''}${isDone ? `Hoàn thành (${best || 100}%)` : isUnlocked ? "Đang mở • Chưa qua ải" : `Mở khi qua Ngày ${d.day - 1}`}
                           </p>
                         </div>
                       </div>
