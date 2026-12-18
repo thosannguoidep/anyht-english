@@ -68,7 +68,7 @@
               Anyht<span class="bg-gradient-to-r from-indigo-600 to-sky-500 bg-clip-text text-transparent">English</span>
             </span>
           </div>
-          <p class="text-[11px] text-slate-500 font-medium hidden sm:block whitespace-nowrap">Lấy gốc 48 Ngày & Tiếng Anh CNTT</p>
+          <p class="text-[11px] text-slate-500 font-medium hidden sm:block whitespace-nowrap">Lấy gốc 48 Ngày & Tiếng Anh CNTT 2</p>
         </div>
       </div>
 
@@ -182,24 +182,14 @@
                 <span id="roadmap48Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0/48</span>
               </button>
 
-              <button type="button" onclick="App.switchTab('it_esp')" data-tab="it_esp" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+              <button type="button" onclick="App.switchTab('it_esp_2')" data-tab="it_esp_2" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
                 <span class="flex items-center gap-3 min-w-0">
-                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs shrink-0">
-                    <i class="fa-solid fa-laptop-code"></i>
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-rocket"></i>
                   </span>
-                  <span class="truncate">Tiếng Anh CNTT</span>
+                  <span class="truncate">Tiếng Anh CNTT 2</span>
                 </span>
-                <span id="itEspBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shrink-0">8 Unit</span>
-              </button>
-
-              <button type="button" onclick="App.switchTab('tacn1_final')" data-tab="tacn1_final" title="Ôn tập & Thi thử Cuối kỳ Tiếng Anh Chuyên Ngành 1" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
-                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0">
-                    <i class="fa-solid fa-graduation-cap"></i>
-                  </span>
-                  <span class="truncate">Ôn Thi TACN 1</span>
-                </span>
-                <span id="tacn1Badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 shrink-0">Cuối kỳ</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/90 shrink-0">Coming Soon</span>
               </button>
             </nav>
           </div>
@@ -235,6 +225,44 @@
                   <span class="truncate">Ôn Tập Câu Sai</span>
                 </span>
                 <span id="mistakeBankBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0</span>
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+              <span>Kho lưu trữ</span>
+              <i class="fa-solid fa-box-archive text-[10px] text-slate-300"></i>
+            </p>
+            <nav class="space-y-1">
+              <button type="button" onclick="App.switchTab('archive')" data-tab="archive" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-box-archive"></i>
+                  </span>
+                  <span class="truncate">Kho Lưu Trữ Học Phần</span>
+                </span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0">TACN 1</span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('it_esp')" data-tab="it_esp" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] font-medium text-slate-500 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-laptop-code"></i>
+                  </span>
+                  <span class="truncate">Tiếng Anh CNTT 1</span>
+                </span>
+                <span id="itEspBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">Lưu trữ</span>
+              </button>
+
+              <button type="button" onclick="App.switchTab('tacn1_final')" data-tab="tacn1_final" title="Kho lưu trữ: Ôn tập & Thi thử Cuối kỳ Tiếng Anh Chuyên Ngành 1" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12.5px] font-medium text-slate-500 transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-xs shrink-0">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                  </span>
+                  <span class="truncate">Ôn Thi TACN 1</span>
+                </span>
+                <span id="tacn1Badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">Lưu trữ</span>
               </button>
             </nav>
           </div>
@@ -290,20 +318,19 @@
         <span class="truncate max-w-full">48 Ngày</span>
       </button>
 
-      <button type="button" onclick="App.switchTab('it_esp')" data-mobile-tab="it_esp" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+      <button type="button" onclick="App.switchTab('it_esp_2')" data-mobile-tab="it_esp_2" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
         <span class="mobile-nav-pill relative px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
-          <i class="fa-solid fa-laptop-code"></i>
-          <i id="mobileItEspLock" class="fa-solid fa-lock text-[8px] text-amber-500 absolute -top-0.5 right-0.5 hidden"></i>
+          <i class="fa-solid fa-rocket"></i>
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-500 absolute -top-0.5 right-1"></span>
         </span>
-        <span class="truncate max-w-full">TA CNTT</span>
+        <span class="truncate max-w-full">TA CNTT 2</span>
       </button>
 
-      <button type="button" onclick="App.switchTab('tacn1_final')" data-mobile-tab="tacn1_final" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
+      <button type="button" onclick="App.switchTab('archive')" data-mobile-tab="archive" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">
         <span class="mobile-nav-pill relative px-2.5 py-0.5 rounded-full text-sm leading-none transition-colors">
-          <i class="fa-solid fa-graduation-cap"></i>
-          <i id="mobileTacn1Lock" class="fa-solid fa-lock text-[8px] text-amber-500 absolute -top-0.5 right-0.5 hidden"></i>
+          <i class="fa-solid fa-box-archive"></i>
         </span>
-        <span class="truncate max-w-full">Ôn Thi</span>
+        <span class="truncate max-w-full">Lưu trữ</span>
       </button>
 
       <button type="button" onclick="App.switchTab('srs')" data-mobile-tab="srs" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold">

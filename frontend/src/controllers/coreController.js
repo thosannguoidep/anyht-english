@@ -107,8 +107,8 @@ window.App = {
 
   maybeShowWelcomeAnnouncement() {
     try {
-      if (sessionStorage.getItem("anyht_welcome_update_seen_v1")) return;
-      sessionStorage.setItem("anyht_welcome_update_seen_v1", "1");
+      if (sessionStorage.getItem("anyht_welcome_update_seen_v2")) return;
+      sessionStorage.setItem("anyht_welcome_update_seen_v2", "1");
     } catch (e) {}
     setTimeout(() => this.openWelcomeAnnouncementModal(), 180);
   },
@@ -116,22 +116,21 @@ window.App = {
   openWelcomeAnnouncementModal() {
     const mount = document.getElementById("appModalContainer");
     if (!mount) return;
-    const espUnlocked = this.hasEspKeyAccess();
 
     mount.innerHTML = `
       <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
         <div class="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 view-animate my-auto">
           <!-- Top Gradient Header -->
-          <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-4 sm:p-6 relative overflow-hidden shrink-0">
+          <div class="bg-gradient-to-br from-cyan-600 via-indigo-700 to-slate-900 text-white p-4 sm:p-6 relative overflow-hidden shrink-0">
             <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
             <div class="flex items-start justify-between gap-3 relative z-10">
               <div class="space-y-1.5">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-extrabold">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-300/20 border border-cyan-200/40 text-cyan-100 text-[11px] font-extrabold">
                   <i class="fa-solid fa-bullhorn text-[10px]"></i>
-                  <span>THÔNG BÁO CẬP NHẬT MỚI</span>
+                  <span>THÔNG BÁO CHUYỂN HỌC KỲ MỚI</span>
                 </span>
                 <h3 class="text-lg sm:text-xl font-display font-extrabold text-white leading-snug">
-                  Cập Nhật Trọn Bộ Ôn Thi Cuối Kỳ & Tiếng Anh CNTT
+                  Lưu Trữ Tiếng Anh CNTT 1 & Ra Mắt Tiếng Anh CNTT 2 (Coming Soon)
                 </h3>
               </div>
               <button
@@ -145,43 +144,43 @@ window.App = {
             </div>
           </div>
 
-          <!-- Update Highlights & Key API Notice -->
+          <!-- Update Highlights -->
           <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
-            <div class="space-y-2.5 text-xs sm:text-[13px] text-slate-700">
+            <div class="space-y-3 text-xs sm:text-[13px] text-slate-700">
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                  <i class="fa-solid fa-check"></i>
+                <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-box-archive"></i>
                 </span>
                 <p class="leading-relaxed">
-                  <strong>Ôn Thi TACN 1 & Unit 1–8 CNTT:</strong> Cập nhật đầy đủ ngân hàng câu hỏi trắc nghiệm, bài nghe, đọc hiểu, nối từ và dịch thuật (tự động đảo câu & đáp án sau mỗi lần ôn).
+                  <strong>Kho Lưu Trữ — Tiếng Anh CNTT 1:</strong> Toàn bộ 8 Unit học thuật, Đề cương cuối khóa và Phòng Thi Thử 70 câu của <strong>Tiếng Anh CNTT 1 (TACN 1)</strong> đã được chuyển gọn vào mục <strong>Kho Lưu Trữ</strong> (giữ nguyên 100% tiến độ để bạn tra cứu bất cứ lúc nào).
                 </p>
               </div>
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                  <i class="fa-solid fa-check"></i>
+                <span class="w-6 h-6 rounded-lg bg-cyan-50 text-cyan-700 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-rocket"></i>
                 </span>
                 <p class="leading-relaxed">
-                  <strong>Phòng Thi Thử 70 Câu (60 phút):</strong> Mô phỏng chuẩn đề thi cuối kỳ của trường theo thang điểm <strong>10.00</strong> kèm 10 câu dịch song ngữ.
+                  <strong>Tiếng Anh CNTT 2 — Coming Soon:</strong> Học phần <strong>Tiếng Anh Chuyên Ngành CNTT 2</strong> đang được biên soạn theo chuẩn giáo trình và cấu trúc đề thi học kỳ mới, sẽ sớm được mở chính thức.
                 </p>
               </div>
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] shrink-0 mt-0.5">
-                  <i class="fa-solid fa-check"></i>
+                <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-[11px] shrink-0 mt-0.5">
+                  <i class="fa-solid fa-fire"></i>
                 </span>
                 <p class="leading-relaxed">
-                  <strong>Flashcard Nhớ Lâu 4 Chế Độ:</strong> Bổ sung Lật thẻ 3D SM-2, Phản xạ 4 đáp án, Nghe & Gõ từ và Kho bộ thẻ nạp nhanh.
+                  <strong>Duy trì phong độ mỗi ngày:</strong> Trong thời gian chờ mở học phần mới, hãy tiếp tục rèn nền tảng cùng <strong>48 Ngày Lấy Gốc</strong>, <strong>Flashcard Nhớ Lâu</strong>, <strong>Ôn Tập Câu Sai</strong> và <strong>Luyện Nói AI 1-1</strong>!
                 </p>
               </div>
             </div>
 
-            <!-- Highlighted Inbox Admin Callout -->
-            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300/80 space-y-1.5">
-              <p class="text-xs sm:text-[13px] font-extrabold text-amber-950 flex items-center gap-2">
-                <i class="fa-solid fa-key text-amber-600"></i>
-                <span>NHẮN TIN (INBOX) ADMIN ĐỂ NHẬN KEY API MỞ KHÓA</span>
+            <!-- Coming Soon Callout -->
+            <div class="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 space-y-1">
+              <p class="text-xs font-extrabold text-cyan-950 flex items-center gap-2">
+                <i class="fa-solid fa-bell text-cyan-600"></i>
+                <span>Theo dõi thông báo từ Admin để nhận lịch mở Tiếng Anh CNTT 2 sớm nhất!</span>
               </p>
-              <p class="text-xs text-amber-900/90 leading-relaxed">
-                Hai mục <strong>Tiếng Anh CNTT</strong> và <strong>Ôn Thi TACN 1</strong> yêu cầu mã Key kích hoạt riêng. Các bạn vui lòng <strong>inbox trực tiếp cho Admin</strong> để lấy Key API nhé! <em>(Mỗi Key chỉ dùng cố định cho 1 tài khoản đăng nhập duy nhất).</em>
+              <p class="text-[11.5px] text-cyan-900/85 leading-relaxed">
+                Nếu cần xem lại tài liệu hoặc làm đề kỳ trước, bạn chỉ cần vào mục <strong>Kho Lưu Trữ</strong> ở thanh menu bên trái.
               </p>
             </div>
 
@@ -189,18 +188,19 @@ window.App = {
             <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
-                onclick="App.closeAppModal()"
-                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                onclick="App.closeAppModal(); App.switchTab('archive')"
+                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
               >
-                Để sau
+                <i class="fa-solid fa-box-archive text-[11px]"></i>
+                <span>Mở Kho Lưu Trữ TACN 1</span>
               </button>
               <button
                 type="button"
-                onclick="App.closeAppModal(); App.switchTab('tacn1_final')"
+                onclick="App.closeAppModal(); App.switchTab('it_esp_2')"
                 class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-md transition inline-flex items-center justify-center gap-2"
               >
-                <i class="fa-solid ${espUnlocked ? "fa-graduation-cap" : "fa-unlock-keyhole"} text-[11px]"></i>
-                <span>${espUnlocked ? "Vào Ôn Thi TACN 1 Ngay" : "Đăng Nhập & Nhập Key Ngay"}</span>
+                <i class="fa-solid fa-rocket text-[11px]"></i>
+                <span>Xem Tiếng Anh CNTT 2</span>
               </button>
             </div>
           </div>
@@ -1117,8 +1117,8 @@ window.App = {
     if (itEspBadge) {
       if (espUnlocked) {
         itEspBadge.className =
-          "text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shrink-0";
-        itEspBadge.innerHTML = "8 Unit";
+          "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0";
+        itEspBadge.innerHTML = "Lưu trữ";
       } else {
         itEspBadge.className =
           "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0 inline-flex items-center gap-1";
@@ -1130,8 +1130,8 @@ window.App = {
     if (tacn1Badge) {
       if (espUnlocked) {
         tacn1Badge.className =
-          "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 shrink-0";
-        tacn1Badge.innerHTML = "Cuối kỳ";
+          "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0";
+        tacn1Badge.innerHTML = "Lưu trữ";
       } else {
         tacn1Badge.className =
           "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0 inline-flex items-center gap-1";
@@ -1264,17 +1264,21 @@ window.App = {
             </div>
           </div>
 
-          <div class="space-y-1.5 cursor-pointer group" onclick="App.switchTab('it_esp')">
+          <div class="space-y-1 cursor-pointer group" onclick="App.switchTab('it_esp_2')">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700 group-hover:text-indigo-700 transition">Tiếng Anh CNTT</span>
+              <span class="font-semibold text-slate-700 group-hover:text-cyan-700 transition">Tiếng Anh CNTT 2</span>
+              <span class="text-[10px] font-extrabold text-cyan-700 bg-cyan-50 border border-cyan-200 px-1.5 py-0.2 rounded-full">Coming Soon</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 cursor-pointer group pt-1 border-t border-slate-200/60" onclick="App.switchTab('archive')">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-500 group-hover:text-slate-800 transition"><i class="fa-solid fa-box-archive text-[10px] mr-1"></i>Lưu trữ: CNTT 1</span>
               ${
                 espUnlocked
-                  ? `<span class="font-mono font-bold text-indigo-600">${espAvg}%</span>`
-                  : `<span class="text-[10px] font-bold text-amber-700"><i class="fa-solid fa-lock text-[9px] mr-1"></i>Khóa Key</span>`
+                  ? `<span class="font-mono font-bold text-slate-600">${espAvg}%</span>`
+                  : `<span class="text-[10px] font-bold text-slate-500">Lưu trữ</span>`
               }
-            </div>
-            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div class="h-full ${espUnlocked ? "bg-indigo-500" : "bg-slate-300"} rounded-full transition-all duration-300" style="width: ${espUnlocked ? espAvg : 0}%"></div>
             </div>
           </div>
         </div>
@@ -1470,8 +1474,10 @@ window.App = {
     const titles = {
       dashboard: "Tổng Quan Học Tập",
       roadmap48: "Lộ Trình 48 Ngày Lấy Gốc",
-      it_esp: "Tiếng Anh Chuyên Ngành CNTT",
-      tacn1_final: "Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1",
+      it_esp_2: "Tiếng Anh Chuyên Ngành CNTT 2 (Coming Soon)",
+      archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
+      it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
+      tacn1_final: "Kho Lưu Trữ • Ôn Tập & Thi Thử Cuối Kỳ TACN 1",
       ai_speaking: "Luyện Nói Phản Xạ 1-1 Cùng AI",
       srs: "Flashcard Ghi Nhớ Dài Hạn (SM-2)",
       mistake_bank: "Sổ Tay Ôn Tập Câu Sai",
@@ -1510,10 +1516,14 @@ window.App = {
 
     if (this.state.activeTab === "dashboard") main.innerHTML = this.renderDashboard();
     else if (this.state.activeTab === "roadmap48") main.innerHTML = this.renderRoadmap48();
+    else if (this.state.activeTab === "it_esp_2") main.innerHTML = this.renderItEsp2ComingSoon();
+    else if (this.state.activeTab === "archive") main.innerHTML = this.renderArchiveHub();
     else if (this.state.activeTab === "it_esp") {
-      main.innerHTML = this.hasEspKeyAccess() ? this.renderItEsp() : this.renderEspKeyGate("it_esp");
+      main.innerHTML = this.renderArchivedModuleBanner("Tiếng Anh Chuyên Ngành CNTT 1 (Unit 1–8 & Đề cương)") +
+        (this.hasEspKeyAccess() ? this.renderItEsp() : this.renderEspKeyGate("it_esp"));
     } else if (this.state.activeTab === "tacn1_final") {
-      main.innerHTML = this.hasEspKeyAccess() ? this.renderTacn1Final() : this.renderEspKeyGate("tacn1_final");
+      main.innerHTML = this.renderArchivedModuleBanner("Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1") +
+        (this.hasEspKeyAccess() ? this.renderTacn1Final() : this.renderEspKeyGate("tacn1_final"));
     } else if (this.state.activeTab === "srs") main.innerHTML = this.renderSrs();
     else if (this.state.activeTab === "mistake_bank") main.innerHTML = this.renderMistakeBank();
     else if (this.state.activeTab === "admin") main.innerHTML = this.renderAdmin();
@@ -1530,6 +1540,329 @@ window.App = {
     if (window.CharacterCustomizer && typeof window.CharacterCustomizer.onViewRendered === "function") {
       window.CharacterCustomizer.onViewRendered();
     }
+  },
+
+  renderArchivedModuleBanner(moduleLabel) {
+    return `
+      <div class="mb-5 p-3.5 sm:p-4 rounded-2xl bg-slate-100/90 border border-slate-300/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-xs shrink-0">
+            <i class="fa-solid fa-box-archive"></i>
+          </span>
+          <div class="min-w-0">
+            <span class="text-[10px] font-mono font-extrabold uppercase tracking-wider text-slate-500 block">HỌC PHẦN ĐÃ ĐƯA VÀO KHO LƯU TRỮ</span>
+            <p class="text-xs sm:text-[13px] font-bold text-slate-800 truncate">${moduleLabel}</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onclick="App.switchTab('archive')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-left text-[10px]"></i>
+            <span>Về Kho Lưu Trữ</span>
+          </button>
+          <button type="button" onclick="App.switchTab('it_esp_2')" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-rocket text-[10px]"></i>
+            <span>Tiếng Anh CNTT 2 (Coming Soon)</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderItEsp2ComingSoon() {
+    const upcomingFeatures = [
+      {
+        icon: "fa-book-atlas",
+        color: "bg-cyan-50 text-cyan-600 border-cyan-200",
+        title: "Từ Vựng & Thuật Ngữ Chuyên Sâu CNTT 2",
+        desc: "Hệ thống hóa từ vựng theo từng Unit của học phần Tiếng Anh CNTT 2 kèm phiên âm IPA, giọng đọc chuẩn Mỹ và phòng luyện gõ phản xạ."
+      },
+      {
+        icon: "fa-book-open-reader",
+        color: "bg-indigo-50 text-indigo-600 border-indigo-200",
+        title: "Tách Bạch Reading Giáo Trình & Phiếu Bài Tập",
+        desc: "Phân chia rõ ràng bài khóa nguyên văn trên lớp và bài tập điền từ Cloze, nối thuật ngữ, trắc nghiệm ngữ pháp chuyên ngành."
+      },
+      {
+        icon: "fa-headphones-simple",
+        color: "bg-violet-50 text-violet-600 border-violet-200",
+        title: "Luyện Nghe Audio & Tự Luận Dịch Song Ngữ",
+        desc: "Audio Tracks chuẩn giáo trình kèm transcript song ngữ và ngân hàng câu dịch tự luận Anh ⇄ Việt sát đề thi cuối kỳ."
+      },
+      {
+        icon: "fa-file-signature",
+        color: "bg-amber-50 text-amber-600 border-amber-200",
+        title: "Đề Cương Tổng Hợp & Phòng Thi Thử Cuối Kỳ TACN 2",
+        desc: "Tự động xáo trộn câu hỏi & đáp án sau mỗi lượt ôn, chấm điểm thang 10.00 và tự động gom lỗi vào Sổ Tay Câu Sai."
+      }
+    ];
+
+    return `
+      <div class="space-y-6 view-animate">
+        <!-- HERO COMING SOON -->
+        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-cyan-900 text-white p-6 sm:p-10 shadow-xl">
+          <div class="absolute -right-12 -top-12 w-72 h-72 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none"></div>
+          <div class="absolute left-12 -bottom-16 w-60 h-60 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10 max-w-3xl space-y-4">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-400/15 border border-cyan-300/35 text-cyan-200 text-xs font-extrabold tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-cyan-300 animate-pulse"></span>
+              <span>COMING SOON • HỌC PHẦN HỌC KỲ MỚI</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-display font-extrabold tracking-tight leading-tight">
+              Tiếng Anh Chuyên Ngành CNTT 2
+              <span class="block text-cyan-300 text-lg sm:text-xl font-bold mt-1.5">
+                Đang biên soạn học liệu & chuẩn hóa ngân hàng đề cương
+              </span>
+            </h1>
+
+            <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-2xl">
+              Sau khi hoàn thành kỳ thi <strong>Tiếng Anh CNTT 1</strong> (đã được chuyển an toàn vào <strong>Kho Lưu Trữ</strong>), đội ngũ Admin đang cập nhật trọn bộ bài giảng, bài đọc giáo trình, bài nghe và đề thi thử cho học phần <strong>Tiếng Anh CNTT 2</strong>.
+            </p>
+
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onclick="App.continueCurrentRoadmapDay()"
+                class="px-5 py-3 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-display font-extrabold text-xs sm:text-sm shadow-lg transition inline-flex items-center gap-2"
+              >
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Rèn nền tảng 48 Ngày trong lúc chờ</span>
+              </button>
+              <button
+                type="button"
+                onclick="App.switchTab('archive')"
+                class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
+              >
+                <i class="fa-solid fa-box-archive text-amber-300"></i>
+                <span>Xem lại Kho Lưu Trữ (TA CNTT 1)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- UPCOMING MODULES PREVIEW -->
+        <section class="space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">Các Hạng Mục Sắp Mở Trong Tiếng Anh CNTT 2</h2>
+              <p class="text-xs text-slate-500">Thiết kế đồng bộ trải nghiệm học nhanh – nhớ lâu – sát đề thi thực tế</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 text-xs font-extrabold">
+              <i class="fa-solid fa-hourglass-half mr-1"></i>Đang hoàn thiện nội dung
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${upcomingFeatures.map(f => `
+              <div class="academic-card p-5 space-y-3 border border-slate-200/90 relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-xl border ${f.color} flex items-center justify-center text-sm">
+                    <i class="fa-solid ${f.icon}"></i>
+                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold uppercase tracking-wider">
+                    Coming Soon
+                  </span>
+                </div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">${f.title}</h3>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">${f.desc}</p>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- NOTICE BANNER -->
+        <section class="academic-card p-5 border-2 border-indigo-100 bg-gradient-to-r from-indigo-50/70 via-white to-cyan-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <span class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">
+              <i class="fa-solid fa-bullhorn"></i>
+            </span>
+            <div class="space-y-0.5">
+              <h3 class="text-sm font-display font-extrabold text-slate-900">Thông báo mở khóa sẽ hiển thị ngay khi học phần sẵn sàng</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Bạn vẫn có thể ôn lại các thẻ từ trong <strong>Flashcard Nhớ Lâu</strong> hoặc xem lại toàn bộ dữ liệu <strong>Tiếng Anh CNTT 1</strong> trong Kho Lưu Trữ.
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="App.switchTab('srs')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition shrink-0">
+            Ôn Flashcard Ngay
+          </button>
+        </section>
+      </div>
+    `;
+  },
+
+  renderArchiveHub() {
+    const unitIds = ["unit1", "unit2", "unit3", "unit4", "unit5", "unit6", "unit7", "unit8"];
+    const unitMetrics = unitIds.map(id => this.calculateUnitMetrics(id));
+    const revMetrics = this.calculateUnitMetrics("revision");
+    const allM = [...unitMetrics, revMetrics];
+
+    const totalVocab = unitMetrics.reduce((s, m) => s + m.vocabTotal, 0);
+    const masteredVocab = unitMetrics.reduce((s, m) => s + m.vocabMastered, 0);
+    const totalMcq = allM.reduce((s, m) => s + m.mcqTotal, 0);
+    const correctMcq = allM.reduce((s, m) => s + m.mcqCorrect, 0);
+    const avgPct = Math.round(allM.reduce((s, m) => s + m.overallPercent, 0) / allM.length);
+    const espUnlocked = this.hasEspKeyAccess();
+
+    const quickUnits = [
+      { id: "unit1", label: "Unit 1: Working in IT" },
+      { id: "unit2", label: "Unit 2: IT Systems" },
+      { id: "unit3", label: "Unit 3: Data Comm" },
+      { id: "unit4", label: "Unit 4: Databases" },
+      { id: "unit5", label: "Unit 5: Choice & Costs" },
+      { id: "unit6", label: "Unit 6: Interactions" },
+      { id: "unit7", label: "Unit 7: Development" },
+      { id: "unit8", label: "Unit 8: IT Solutions" },
+      { id: "revision", label: "★ Đề cương cuối khóa", isRev: true }
+    ];
+
+    return `
+      <div class="space-y-6 view-animate">
+        <!-- ARCHIVE HERO -->
+        <section class="rounded-3xl bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 text-white p-6 sm:p-8 shadow-lg relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-white/5 blur-2xl pointer-events-none"></div>
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold">
+                <i class="fa-solid fa-box-archive"></i>
+                <span>KHO LƯU TRỮ HỌC PHẦN ĐÃ HOÀN THÀNH</span>
+              </span>
+              <h1 class="text-xl sm:text-2xl font-display font-extrabold tracking-tight">
+                Kho Lưu Trữ — Tiếng Anh Chuyên Ngành CNTT 1 (TACN 1)
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Học phần <strong>Tiếng Anh CNTT 1</strong> và <strong>Ôn Thi Cuối Kỳ TACN 1</strong> đã được đóng gói lưu trữ gọn gàng tại đây để nhường không gian chính cho học kỳ mới (<strong>Tiếng Anh CNTT 2 — Coming Soon</strong>). Toàn bộ tiến độ học và lịch sử thi thử của bạn vẫn được bảo toàn 100%.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 shrink-0">
+              <div class="rounded-2xl bg-white/10 border border-white/10 px-3.5 py-2.5 text-center">
+                <div class="text-lg sm:text-xl font-display font-extrabold text-emerald-300">${avgPct}%</div>
+                <div class="text-[10px] text-slate-300 font-semibold">Tiến độ lưu</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/10 px-3.5 py-2.5 text-center">
+                <div class="text-lg sm:text-xl font-display font-extrabold text-white">${masteredVocab}/${totalVocab}</div>
+                <div class="text-[10px] text-slate-300 font-semibold">Từ vựng IT 1</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/10 px-3.5 py-2.5 text-center">
+                <div class="text-lg sm:text-xl font-display font-extrabold text-amber-300">${correctMcq}/${totalMcq}</div>
+                <div class="text-[10px] text-slate-300 font-semibold">Trắc nghiệm</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 ARCHIVED MODULES -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Card 1: Tiếng Anh CNTT 1 (8 Units + Revision) -->
+          <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-slate-200 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-box-archive text-slate-500"></i>
+                  <span>Lưu trữ #1 • Học phần chính khóa</span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full ${espUnlocked ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"} border text-[11px] font-bold">
+                  ${espUnlocked ? "✓ Đã mở khóa" : "🔒 Yêu cầu Key API"}
+                </span>
+              </div>
+
+              <div>
+                <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                  Tiếng Anh Chuyên Ngành CNTT 1 (Unit 1 – Unit 8)
+                </h2>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Trọn bộ 8 Unit học thuật và Đề cương cuối khóa theo quy trình 5 bước: Từ vựng chuyên ngành, Luyện gõ, Thực hành Reading/Cloze/Matching, Tự luận dịch Anh ⇄ Việt và Kiểm tra Unit.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${quickUnits.map(u => `
+                  <button
+                    type="button"
+                    onclick="App.openEspUnitDirect('${u.id}', '${u.isRev ? "step3_practice" : "step1_vocab"}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                      u.isRev
+                        ? "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200"
+                        : "bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200"
+                    }"
+                  >${u.label}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-xs text-slate-500 font-medium">Đã lưu ${avgPct}% tiến độ</span>
+              <button
+                type="button"
+                onclick="App.switchTab('it_esp')"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm transition inline-flex items-center gap-2"
+              >
+                <span>Mở Tiếng Anh CNTT 1</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Card 2: Ôn Thi & Thi Thử Cuối Kỳ TACN 1 -->
+          <div class="academic-card p-5 sm:p-6 space-y-4 border-2 border-amber-200/80 bg-gradient-to-br from-white to-amber-50/30 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-200 text-xs font-extrabold inline-flex items-center gap-1.5">
+                  <i class="fa-solid fa-graduation-cap text-amber-700"></i>
+                  <span>Lưu trữ #2 • Ngân hàng ôn thi</span>
+                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-bold">
+                  Đề 70 câu • 60 phút
+                </span>
+              </div>
+
+              <div>
+                <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
+                  Ôn Tập Tổng Hợp & Thi Thử Cuối Kỳ — TACN 1
+                </h2>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Gộp toàn bộ Listening Pearson, Trắc nghiệm MCQ, Reading Sách giáo trình, Reading Phiếu bài tập, Nối thuật ngữ, Dịch câu tự luận và Phòng Thi Thử 70 câu chuẩn mẫu trường.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${[
+                  { sub: "part1_listening", label: "Listening" },
+                  { sub: "part1_mcq", label: "Trắc nghiệm MCQ" },
+                  { sub: "part3_reading_textbook", label: "Reading Sách giáo trình" },
+                  { sub: "part3_reading_exercise", label: "Reading Bài tập" },
+                  { sub: "part3_matching", label: "Nối thuật ngữ" },
+                  { sub: "part4_translation", label: "Tự luận Dịch" },
+                  { sub: "mock_exam", label: "★ Phòng Thi Thử 70 Câu" }
+                ].map(item => `
+                  <button
+                    type="button"
+                    onclick="App.switchTab('tacn1_final'); App.setTacn1SubTab && App.setTacn1SubTab('${item.sub}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-900 border-slate-200 transition"
+                  >${item.label}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-amber-100 flex items-center justify-between">
+              <span class="text-xs text-slate-500 font-medium">Giữ nguyên lịch sử điểm thi</span>
+              <button
+                type="button"
+                onclick="App.switchTab('tacn1_final')"
+                class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-display font-extrabold shadow-sm transition inline-flex items-center gap-2"
+              >
+                <span>Mở Ôn Thi TACN 1</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
   },
 
   getGreetingByHour() {
@@ -1741,33 +2074,33 @@ window.App = {
             </div>
           </div>
 
-          <div onclick="App.switchTab('it_esp')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
+          <div onclick="App.switchTab('it_esp_2')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3 border-cyan-200/80 bg-gradient-to-br from-white to-cyan-50/40">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Thuật ngữ CNTT</span>
-              <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">
-                <i class="fa-solid fa-laptop-code"></i>
+              <span class="text-xs font-semibold text-slate-500">Học kỳ mới</span>
+              <span class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-sm">
+                <i class="fa-solid fa-rocket"></i>
               </span>
             </div>
             <div>
-              <p class="text-2xl font-display font-extrabold text-slate-900">
-                ${totalMastered} <span class="text-sm font-sans font-medium text-slate-400">/ ${totalVocabCount} từ</span>
+              <p class="text-xl font-display font-extrabold text-slate-900">
+                TA CNTT 2 <span class="text-xs font-sans font-extrabold text-cyan-700 bg-cyan-100 px-2 py-0.5 rounded-full ml-1">Soon</span>
               </p>
-              <p class="text-xs text-indigo-600 font-medium mt-1">Trọn bộ 8 chuyên đề IT (Unit 1–8)</p>
+              <p class="text-xs text-cyan-700 font-medium mt-1">Đang chuẩn bị học liệu mới</p>
             </div>
           </div>
 
-          <div onclick="App.openEspUnitDirect('unit1', 'step3_practice')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
+          <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Bài tập chuyên ngành</span>
-              <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
-                <i class="fa-solid fa-circle-check"></i>
+              <span class="text-xs font-semibold text-slate-500">Kho lưu trữ CNTT 1</span>
+              <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm">
+                <i class="fa-solid fa-box-archive"></i>
               </span>
             </div>
             <div>
               <p class="text-2xl font-display font-extrabold text-slate-900">
                 ${totalMcq} <span class="text-sm font-sans font-medium text-slate-400">/ ${totalMcqCount} câu</span>
               </p>
-              <p class="text-xs text-blue-600 font-medium mt-1">Trắc nghiệm, đọc hiểu & dịch câu</p>
+              <p class="text-xs text-slate-600 font-medium mt-1">Đã lưu ${totalMastered}/${totalVocabCount} từ & Đề TACN 1</p>
             </div>
           </div>
 
@@ -1787,99 +2120,156 @@ window.App = {
           </div>
         </section>
 
-        <!-- FEATURED EXAM HUB: ÔN THI CUỐI KỲ TIẾNG ANH CHUYÊN NGÀNH 1 -->
+        <!-- ANNOUNCEMENT BANNER: ARCHIVED TACN 1 & COMING SOON TACN 2 -->
         <section
-          onclick="App.switchTab('tacn1_final')"
-          class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-amber-200 bg-gradient-to-r from-amber-50/70 via-white to-indigo-50/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          class="academic-card p-5 sm:p-6 border-2 border-cyan-200/90 bg-gradient-to-r from-cyan-50/80 via-white to-indigo-50/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         >
           <div class="flex items-start gap-4 min-w-0">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
-              <i class="fa-solid fa-graduation-cap"></i>
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
+              <i class="fa-solid fa-bullhorn"></i>
             </div>
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full ${espUnlocked ? "bg-emerald-100 text-emerald-800 border-emerald-200" : "bg-slate-900 text-amber-300 border-slate-800"} border text-[11px] font-extrabold">
-                  ${espUnlocked ? "✓ Đã mở khóa Key API" : "🔒 Inbox Admin nhận Key mở khóa"}
+                <span class="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-300 text-[11px] font-extrabold">
+                  🚀 COMING SOON: TIẾNG ANH CNTT 2
                 </span>
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">
-                  Gộp đủ 100% câu hỏi • Xáo trộn tự động
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">
+                  📦 Tiếng Anh CNTT 1 đã chuyển vào Kho Lưu Trữ
                 </span>
               </div>
               <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">
-                Ôn Tập Tổng Hợp & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1 (CNTT)
+                Thông Báo: Đã Lưu Trữ Học Phần Tiếng Anh CNTT 1 & Chuẩn Bị Mở Tiếng Anh CNTT 2
               </h2>
               <p class="text-xs text-slate-600 leading-relaxed">
-                Gộp đầy đủ toàn bộ bài tập thực hành và câu dịch của Unit 1–8 cùng Đề cương cuối khóa thành 1 mục duy nhất; tự động đảo mới thứ tự câu và đáp án A/B/C/D sau mỗi lần ôn.
+                Toàn bộ 8 Unit và Phòng Ôn Thi Cuối Kỳ <strong>Tiếng Anh CNTT 1</strong> đã được cất gọn trong <strong>Kho Lưu Trữ</strong> (giữ nguyên 100% tiến độ). Học phần <strong>Tiếng Anh CNTT 2</strong> đang được biên soạn và sẽ sớm ra mắt!
               </p>
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0">
-            <span class="px-4 py-2.5 rounded-xl ${espUnlocked ? "bg-indigo-600 hover:bg-indigo-700" : "bg-slate-900 hover:bg-indigo-700"} text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-2">
-              <i class="fa-solid ${espUnlocked ? "fa-graduation-cap" : "fa-key text-amber-300"} text-[11px]"></i>
-              <span>${espUnlocked ? "Vào Phòng Ôn Thi" : "Nhập Key Mở Khóa"}</span>
-            </span>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onclick="App.switchTab('archive')"
+              class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-box-archive text-[11px]"></i>
+              <span>Kho Lưu Trữ CNTT 1</span>
+            </button>
+            <button
+              type="button"
+              onclick="App.switchTab('it_esp_2')"
+              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-2 transition"
+            >
+              <i class="fa-solid fa-rocket text-[11px]"></i>
+              <span>Tiếng Anh CNTT 2</span>
+            </button>
           </div>
         </section>
 
         <!-- MAIN LEARNING HUB (2 COLUMNS) -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left: IT ESP Units -->
-          <div class="lg:col-span-8 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">Học Phần Tiếng Anh Chuyên Ngành CNTT</h2>
-                  ${!espUnlocked ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold"><i class="fa-solid fa-lock text-[9px] mr-1"></i>Yêu cầu Key API</span>` : ""}
+          <!-- Left: Tiếng Anh CNTT 2 (Coming Soon) + Kho Lưu Trữ TACN 1 -->
+          <div class="lg:col-span-8 space-y-5">
+            <!-- Tiếng Anh CNTT 2 Coming Soon Showcase -->
+            <div class="academic-card p-6 border-2 border-cyan-200/80 bg-gradient-to-br from-white via-cyan-50/30 to-indigo-50/30 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                  <span class="w-11 h-11 rounded-2xl bg-cyan-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">
+                    <i class="fa-solid fa-rocket"></i>
+                  </span>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-base sm:text-lg font-display font-extrabold text-slate-900">Học Phần Tiếng Anh Chuyên Ngành CNTT 2</h2>
+                      <span class="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200 text-[10px] font-extrabold uppercase tracking-wider">Coming Soon</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Học liệu học kỳ tiếp theo đang được biên soạn theo chuẩn giáo trình & đề thi mới</p>
+                  </div>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Lộ trình 5 bước từ Từ vựng, Luyện gõ, Thực hành, Dịch thuật đến Kiểm tra tổng hợp</p>
+                <button type="button" onclick="App.switchTab('it_esp_2')" class="text-xs font-bold text-cyan-700 hover:text-cyan-800 whitespace-nowrap">
+                  Xem lộ trình <i class="fa-solid fa-arrow-right ml-1 text-[10px]"></i>
+                </button>
               </div>
-              <button type="button" onclick="App.switchTab('it_esp')" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 whitespace-nowrap">
-                ${espUnlocked ? 'Xem tất cả <i class="fa-solid fa-arrow-right ml-1 text-[10px]"></i>' : '<i class="fa-solid fa-key mr-1 text-[10px]"></i>Mở khóa'}
-              </button>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-1">
+                  <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-atlas text-cyan-600"></i>
+                    <span>Từ vựng & Ngữ pháp CNTT 2</span>
+                  </p>
+                  <p class="text-[11.5px] text-slate-500 leading-relaxed">Phát âm IPA, flashcard học nhanh và phòng luyện gõ thuật ngữ theo từng Unit.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-1">
+                  <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-open-reader text-indigo-600"></i>
+                    <span>Reading Giáo trình & Bài tập riêng</span>
+                  </p>
+                  <p class="text-[11.5px] text-slate-500 leading-relaxed">Tách rõ bài đọc sách giáo trình và bài tập điền từ Cloze, nối từ, dịch câu.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-1">
+                  <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-headphones-simple text-violet-600"></i>
+                    <span>Listening Audio & Tự luận Dịch</span>
+                  </p>
+                  <p class="text-[11.5px] text-slate-500 leading-relaxed">Luyện nghe theo transcript giáo trình và ngân hàng câu dịch song ngữ Anh ⇄ Việt.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-1">
+                  <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-signature text-amber-600"></i>
+                    <span>Ôn Thi & Phòng Thi Thử Cuối Kỳ</span>
+                  </p>
+                  <p class="text-[11.5px] text-slate-500 leading-relaxed">Tự động đảo câu & đáp án mỗi lượt, chấm điểm thang 10.00 và lưu Sổ tay câu sai.</p>
+                </div>
+              </div>
             </div>
 
-            <div class="space-y-3.5">
-              ${espUnits.map(u => `
-                <div
-                  onclick="App.openEspUnitDirect('${u.id}', '${u.isRevision ? 'step3_practice' : 'step1_vocab'}')"
-                  class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${u.isRevision ? 'border-amber-200 bg-gradient-to-r from-amber-50/40 via-white to-indigo-50/30' : ''}"
-                >
-                  <div class="space-y-1.5 min-w-0 flex-1">
+            <!-- Compact Archived TACN 1 Box -->
+            <div class="academic-card p-5 sm:p-6 border border-slate-200/90 bg-slate-50/70 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <span class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shrink-0">
+                    <i class="fa-solid fa-box-archive"></i>
+                  </span>
+                  <div>
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg ${u.isRevision ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100'} font-bold text-[11px] border">
-                        ${u.badge}
-                      </span>
-                      <span class="text-xs text-slate-500 font-medium">
-                        ${u.isRevision ? `50 trắc nghiệm • 4 bài đọc • 30 câu nối • 20 câu dịch` : `${u.metrics.vocabTotal} từ vựng • ${u.metrics.mcqTotal} câu trắc nghiệm`}
-                      </span>
-                      ${u.bestExam !== undefined ? `
-                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-mono font-bold">
-                          Điểm thi: ${u.bestExam}%
-                        </span>
-                      ` : ""}
+                      <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Kho Lưu Trữ: Tiếng Anh CNTT 1 & Ôn Thi TACN 1</h3>
+                      <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-bold">Đã lưu trữ</span>
                     </div>
-                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">${u.title}</h3>
-                    <p class="text-xs text-slate-500 leading-relaxed">${u.desc}</p>
-                  </div>
-
-                  <div class="sm:w-44 shrink-0 flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                    <div class="w-32 sm:w-full space-y-1">
-                      <div class="flex items-center justify-between text-[11px]">
-                        <span class="text-slate-400 font-medium">Hoàn thành</span>
-                        <span class="font-mono font-bold text-slate-700">${u.metrics.overallPercent}%</span>
-                      </div>
-                      <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full bg-indigo-600 rounded-full transition-all" style="width: ${u.metrics.overallPercent}%"></div>
-                      </div>
-                    </div>
-                    <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600">
-                      <span>Vào học</span>
-                      <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                    </span>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      Bao gồm đầy đủ ${espUnits.length - 1} Unit chính khóa, Đề cương cuối khóa và Phòng Thi Thử 70 câu của học kỳ vừa qua.
+                    </p>
                   </div>
                 </div>
-              `).join("")}
+                <button
+                  type="button"
+                  onclick="App.switchTab('archive')"
+                  class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold transition shrink-0 self-start sm:self-center"
+                >
+                  Mở Kho Lưu Trữ <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  onclick="App.switchTab('it_esp')"
+                  class="p-3.5 rounded-xl bg-white hover:border-indigo-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
+                >
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-800 truncate">📚 Tiếng Anh CNTT 1 (Unit 1–8)</p>
+                    <p class="text-[11px] text-slate-500">${totalMastered}/${totalVocabCount} từ • ${totalMcq}/${totalMcqCount} trắc nghiệm</p>
+                  </div>
+                  <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
+                </div>
+                <div
+                  onclick="App.switchTab('tacn1_final')"
+                  class="p-3.5 rounded-xl bg-white hover:border-amber-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
+                >
+                  <div class="min-w-0">
+                    <p class="text-xs font-extrabold text-slate-800 truncate">🎓 Ôn Thi & Đề Thi Thử 70 Câu TACN 1</p>
+                    <p class="text-[11px] text-slate-500">Listening, MCQ, Reading, Dịch thuật</p>
+                  </div>
+                  <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1958,22 +2348,22 @@ window.App = {
               </div>
             </div>
 
-            <!-- TACN 1 Mock Exam Shortcut Card -->
-            <div onclick="App.switchTab('tacn1_final'); App.setTacn1SubTab && App.setTacn1SubTab('mock_exam')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-amber-100 bg-gradient-to-br from-white to-amber-50/40">
+            <!-- Archive Shortcut Card -->
+            <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-slate-200 bg-gradient-to-br from-white to-slate-50">
               <div class="flex items-center justify-between">
-                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm">
-                  <i class="fa-solid fa-file-pen"></i>
+                <div class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shadow-sm">
+                  <i class="fa-solid fa-box-archive"></i>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">70 câu • 60 phút</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Đã lưu trữ</span>
               </div>
               <div>
-                <h3 class="text-sm font-display font-extrabold text-slate-900">Kiểm Tra Thử Cuối Kỳ TACN 1</h3>
+                <h3 class="text-sm font-display font-extrabold text-slate-900">Kho Lưu Trữ Học Phần (TACN 1)</h3>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Đề thi chuẩn mẫu trường thang điểm 10.00 gồm Listening, Grammar & Vocab, Reading và 10 câu Dịch song ngữ.
+                  Tra cứu lại trọn bộ 8 Unit Tiếng Anh CNTT 1, Đề cương cuối khóa và Phòng Thi Thử 70 câu bất cứ khi nào bạn cần.
                 </p>
               </div>
-              <div class="text-xs font-bold text-amber-700 flex items-center gap-1.5">
-                <span>Làm đề thi thử</span>
+              <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <span>Mở kho lưu trữ</span>
                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
               </div>
             </div>
