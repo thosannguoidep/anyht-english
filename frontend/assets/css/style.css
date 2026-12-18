@@ -354,3 +354,44 @@ body.has-character-tint {
   background-image: var(--custom-bg-gradient, none);
   background-attachment: fixed;
 }
+
+/* ==========================================================================
+   48-DAY FOUNDATION COURSE — SENIOR EDTECH WORKSPACE SYSTEM
+   ========================================================================== */
+.rm48-day-node {
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.18s ease,
+              background-color 0.18s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rm48-day-node:not(.is-locked):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.2);
+  }
+}
+
+.rm48-day-node.is-active {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.38);
+}
+
+.rm48-vocab-masked {
+  filter: blur(5px);
+  user-select: none;
+  transition: filter 0.18s ease;
+}
+
+.rm48-vocab-card:hover .rm48-vocab-masked,
+.rm48-vocab-card.is-peeking .rm48-vocab-masked {
+  filter: blur(0);
+  user-select: auto;
+}
+
+.rm48-formula-surface {
+  background-image:
+    radial-gradient(rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
