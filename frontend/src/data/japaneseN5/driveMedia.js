@@ -730,6 +730,336 @@ window.JapaneseN5DriveMedia = {
     }
    ],
    "docs": []
+  },
+  "17": {
+   "videos": [
+    {
+     "id": "1SR8NXADnC_Rzst0-T9nWcoJ36Q6wrZMC",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4"
+    },
+    {
+     "id": "1S7vkk8fL93a_jvbZtbvYrRyOR8z-HC7w",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2.mp4"
+    },
+    {
+     "id": "1yZWFgwrUpuAfRUQRT4MAWuJzmygh1k5V",
+     "title": "3 Ngữ Pháp",
+     "name": "Bản sao của 3 Ngữ Pháp.mp4_2_2.mp4"
+    },
+    {
+     "id": "1KRCPAm-Z8gqIOP1HOSc81cWf1bHU8-GT",
+     "title": "4 Nâng cao Mina bài 17",
+     "name": "Bản sao của 4 Nâng cao Mina bài 17.MP4_2.mp4"
+    },
+    {
+     "id": "1vH0043hfNO4yuFeDQVGjJ2VVN_6eboG6",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2.mp4"
+    },
+    {
+     "id": "1opELFi3iMsn_a1XvaYGiX3UFTJO_zp52",
+     "title": "6  Nghe hiểu",
+     "name": "Bản sao của 6  Nghe hiểu.mp4_2.mp4"
+    },
+    {
+     "id": "1n_jCprCmRWlV1NWubfC7xkG_rwnE-aMQ",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4_2_2.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "18": {
+   "videos": [
+    {
+     "id": "1_LZiXKTXJsjtlEo9aD89gTiDxR5ZzYP1",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4_2.mp4"
+    },
+    {
+     "id": "1mNVZIe8poV-fEhQqXU2IPLW4xcuKmlIk",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2_2.mp4"
+    },
+    {
+     "id": "1QvuABZO700xpx1LuV6rVVd_ASgTJBT4F",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2.mp4"
+    },
+    {
+     "id": "1jsKAagXKj-EtAHTkpU2_oLVVFv7M77Qc",
+     "title": "4  Nâng cao Mina bài 18",
+     "name": "Bản sao của 4  Nâng cao Mina bài 18.MP4_2.mp4"
+    },
+    {
+     "id": "1yyEv-QyF1pzgKhLqIEBruB0nhEB6XFyR",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2_2.mp4"
+    },
+    {
+     "id": "1m8T3thpi2RqQJhMRtfrtxXPkLBxrqZA0",
+     "title": "6  Nghe hiểu",
+     "name": "Bản sao của 6  Nghe hiểu.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "19": {
+   "videos": [
+    {
+     "id": "11ZEOp5QvbukHp0gqpxuf2qhqkBwn5ooK",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2.mp4"
+    },
+    {
+     "id": "1QpkNE4EATLL9xTv5iC2U3cYfdIJ7oTsA",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2_2.mp4"
+    },
+    {
+     "id": "1drrKubLy_0qqiQnsxREYXOxjFnPLfkzf",
+     "title": "4 Nâng cao Mina bài 19",
+     "name": "Bản sao của 4 Nâng cao Mina bài 19.MP4_2.mp4"
+    },
+    {
+     "id": "1JJpmtOYbHJuQOhnAux8KivBw6nWYQNSs",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2.mp4"
+    },
+    {
+     "id": "1i_cYtbf433Ut2ogArSYiHLk8XhbLRXAT",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4_2.mp4"
+    },
+    {
+     "id": "1PtB4rJvpoZCzUAScBLGwfMwBHwOROdSf",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4_2.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "20": {
+   "videos": [
+    {
+     "id": "1ssjxtj1I9Jb4yjMtq20UL2Jz32erqaTm",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4_2.mp4"
+    },
+    {
+     "id": "1WpFD8sSox6xyATFwOMeqS2K6UqXJtBza",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2_2.mp4"
+    },
+    {
+     "id": "1Nhjn_PWLqUtuyGoEY0QO5rzxzGsg3cdb",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2.mp4"
+    },
+    {
+     "id": "1DS1n7BsA88c4k7NK03hBfnySbrHUG0UX",
+     "title": "4 Nâng cao Mina bài 20",
+     "name": "Bản sao của 4 Nâng cao Mina bài 20.MP4_2.mp4"
+    },
+    {
+     "id": "11touGjWobYpYB7xEzOCx0TwfwriLDGiJ",
+     "title": "5 Hội Thoại",
+     "name": "Bản sao của 5 Hội Thoại.mp4_2_2.mp4"
+    },
+    {
+     "id": "1-69uJu4i05KkX87Kegaws5XucOSkIImI",
+     "title": "6  Nghe hiểu",
+     "name": "Bản sao của 6  Nghe hiểu.mp4_2.mp4"
+    },
+    {
+     "id": "1qcYxPceKotEFfyH5JYjtHMHJX5tunp4U",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "21": {
+   "videos": [
+    {
+     "id": "1h74Au8PDbGN9uUY4ScKwST30FjefZlL8",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2.mp4"
+    },
+    {
+     "id": "11t0CZsxFLuaH7dZSHDQ0vMPk9mQxda71",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2_2.mp4"
+    },
+    {
+     "id": "1aMYY72JH4NfZqVkTUfHGgYsfeXyVBPgt",
+     "title": "4 Nâng cao Mina bài 21",
+     "name": "Bản sao của 4 Nâng cao Mina bài 21.MP4_2.mp4"
+    },
+    {
+     "id": "1g5pt-Z1w2GTEupz2zHW3tVgc-hnnRMqo",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2.mp4"
+    },
+    {
+     "id": "1dnd-MiHLp2HeA0NHojP5cgeX7cL8ZYD9",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4_2.mp4"
+    },
+    {
+     "id": "1BRtgSKyUeY7RT0Hx3uM5rvA0D9f8YgfB",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4_2.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "22": {
+   "videos": [
+    {
+     "id": "18mdE6ZU1CNmEbXg0Jh6nR0dafH-Pzp4X",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4_2.mp4"
+    },
+    {
+     "id": "1ElwZvQo4jhA2-6wPWgaTiXR08nZ9aTlN",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2_2.mp4"
+    },
+    {
+     "id": "1RYLESsG7dIUxG2drH3QhdzjnP8LDXEts",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2.mp4"
+    },
+    {
+     "id": "1Qc-Zl_7UgUXg-yKK83oWtN2b8jID9dGg",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2_2.mp4"
+    },
+    {
+     "id": "1holSY03_1JkVs7MJE6lK03NKRtTGqhHE",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4_2_2.mp4"
+    },
+    {
+     "id": "1qE3sKDChWMkAQDhXeNK_yChKVlt_Ac5W",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4_2_2.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "23": {
+   "videos": [
+    {
+     "id": "1aEYBE0q9TzyPB4yJUb2VsqjpRwi_-eOo",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4_2_2.mp4"
+    },
+    {
+     "id": "1FW66nb2DtkGP6TPMCLzRws2ag5MqRGQJ",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2.mp4"
+    },
+    {
+     "id": "16Glxow0PHwXvByzmGhfWzoNzySBrY4gn",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2_2.mp4"
+    },
+    {
+     "id": "1_t0A_8tHT4_769suzpcKixXOrqs-Prne",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2.mp4"
+    },
+    {
+     "id": "1d_QvGld7nXZSkNLawXM1YGTS6YhwxWW8",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4_2.mp4"
+    },
+    {
+     "id": "1duiqCVQZRanj1zVLoDjo0ynu8HlCYyQX",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "24": {
+   "videos": [
+    {
+     "id": "1IDSKqt7rCgUdjeKn_CjEtupg4QfLLHYG",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2_2.mp4"
+    },
+    {
+     "id": "1KxICov4QIXm7PVOGXKtLNZF8JF0dWSkr",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2.mp4"
+    },
+    {
+     "id": "1qewrpCNiRyCdKb7yPdZ5kHApm2Lxnpri",
+     "title": "4 Nâng cao Mina bài 24",
+     "name": "Bản sao của 4 Nâng cao Mina bài 24.MP4_2.mp4"
+    },
+    {
+     "id": "1eYvjhMAyFc5oZbLZ5MWuFurHuyweciq1",
+     "title": "5 Hội thoại",
+     "name": "Bản sao của 5 Hội thoại.mp4_2_2.mp4"
+    },
+    {
+     "id": "1p8mOlQfDJUSAvO2UhZ33z5f-WsdbtCVq",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4_2_2.mp4"
+    },
+    {
+     "id": "194_rNMwgJg1mAP8BKZ1IsmHOKZHRB1Rn",
+     "title": "7 Đọc hiểu",
+     "name": "Bản sao của 7 Đọc hiểu.mp4"
+    }
+   ],
+   "docs": []
+  },
+  "25": {
+   "videos": [
+    {
+     "id": "1z7hdV8CVs-RomOrh7DSX0rXaABZPZE9e",
+     "title": "1 Kanji",
+     "name": "Bản sao của 1 Kanji.mp4_2.mp4"
+    },
+    {
+     "id": "1sz1f7GA0VFHDUeYVVfYAv96DNBT3ELYk",
+     "title": "2 Từ vựng",
+     "name": "Bản sao của 2 Từ vựng.mp4_2.mp4"
+    },
+    {
+     "id": "1985thmWae4VGjrXWoVy8GAgmtmaJUQe7",
+     "title": "3 Ngữ pháp",
+     "name": "Bản sao của 3 Ngữ pháp.mp4_2_2.mp4"
+    },
+    {
+     "id": "19ARr7CfMkgeQSIaoA3lU1CrelxMOymPY",
+     "title": "4 Nâng cao Mina bài 25",
+     "name": "Bản sao của 4 Nâng cao Mina bài 25.MP4_2.mp4"
+    },
+    {
+     "id": "18M2LT2VAMaUJ-fO5pZgbw-xc07YUO6wb",
+     "title": "5  Hội thoại",
+     "name": "Bản sao của 5  Hội thoại.mp4_2.mp4"
+    },
+    {
+     "id": "1rfCdkLkDOMcB6L1MnAcONVLjSihfjK_X",
+     "title": "6 Nghe hiểu",
+     "name": "Bản sao của 6 Nghe hiểu.mp4"
+    },
+    {
+     "id": "1n6-dy32ejqAM8aVK-8FuuHIPkT8kFa44",
+     "title": "7   Đọc hiểu",
+     "name": "Bản sao của 7   Đọc hiểu.mp4"
+    }
+   ],
+   "docs": []
   }
  },
  "kanaVideos": [
@@ -1001,6 +1331,26 @@ window.JapaneseN5DriveMedia = {
      "id": "1UBnTYFVzuewRrXMjH81yA1JXmwcKr9HD",
      "title": "25",
      "name": "Bản sao của 25.mp3"
+    },
+    {
+     "id": "1rEJJ5tOzSKkcYUtAEH7KBVhgbODT6u-l",
+     "title": "26",
+     "name": "Bản sao của 26.mp3"
+    },
+    {
+     "id": "1qeq03nMozRJ_NaIulZ8HTgFFgM2Pslvy",
+     "title": "27",
+     "name": "Bản sao của 27.mp3"
+    },
+    {
+     "id": "1_xJBr-tCxhTq-rU1e6v6Nc8Fed-B4N4f",
+     "title": "28",
+     "name": "Bản sao của 28.mp3"
+    },
+    {
+     "id": "1OLOpP2DQcfZcEDXRhrSYrS9MvJgOm58X",
+     "title": "29",
+     "name": "Bản sao của 29.mp3"
     }
    ]
   },
@@ -1132,6 +1482,16 @@ window.JapaneseN5DriveMedia = {
      "id": "1NCi8tUEntpq-s8DM2Lav_v7zszXuaYk-",
      "title": "77 Track 77",
      "name": "Bản sao của 77 Track 77.mp3"
+    },
+    {
+     "id": "1nU6OnU1LuYcyPhf27aBQNtbNR0DYIU5A",
+     "title": "78 Track 78",
+     "name": "Bản sao của 78 Track 78.mp3"
+    },
+    {
+     "id": "1YEmJk4cZ0sPhE4Z6VmHxe104vSfL4EQI",
+     "title": "79 Track 79",
+     "name": "Bản sao của 79 Track 79.mp3"
     }
    ]
   },
@@ -1253,6 +1613,16 @@ window.JapaneseN5DriveMedia = {
      "id": "1Rj3XZIPPPPE39i5cDAqjD-d0_tOSURNR",
      "title": "32 Nummer 32",
      "name": "Bản sao của 32 Nummer 32.mp3"
+    },
+    {
+     "id": "1P299EdeXy6MXcx5Q2vQVxCGat-DSg9kV",
+     "title": "33 Nummer 33",
+     "name": "Bản sao của 33 Nummer 33.mp3"
+    },
+    {
+     "id": "1XGLhaKBkCZevxgSK81B1Qc5PLPq_qzJk",
+     "title": "34 Nummer 34",
+     "name": "Bản sao của 34 Nummer 34.mp3"
     }
    ]
   }
