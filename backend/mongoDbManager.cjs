@@ -22,6 +22,7 @@ const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), "anyht_data") : path.joi
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const SESSIONS_FILE = path.join(DATA_DIR, "sessions.json");
+const PUBLIC_SETTINGS_FILE = path.join(DATA_DIR, "public_settings.json");
 
 try {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -32,6 +33,7 @@ let ApiKeyModel = null;
 let SessionModel = null;
 let AppSettingModel = null;
 let cachedOAuthConfig = null;
+let cachedPublicSettings = null;
 
 let connectionState = {
   connected: false,
@@ -192,15 +194,24 @@ async function pullFromAtlasToLocal() {
   if (!isConnected()) return false;
   ensureModels();
 
-  const [remoteUsers, remoteKeys, remoteSessions, oauthDoc] = await Promise.all([
+  const [remoteUsers, remoteKeys, remoteSessions, oauthDoc, publicUiDoc] = await Promise.all([
     UserModel.find({}).sort({ createdAt: -1 }).lean(),
     ApiKeyModel.find({}).sort({ createdAt: -1 }).lean(),
     SessionModel.find({ expiresAt: { $gt: Date.now() } }).lean(),
-    AppSettingModel.findOne({ key: "oauth_config" }).lean()
+    AppSettingModel.findOne({ key: "oauth_config" }).lean(),
+    AppSettingModel.findOne({ key: "public_ui_config" }).lean()
   ]);
 
   if (oauthDoc && oauthDoc.value) {
     cachedOAuthConfig = oauthDoc.value;
+  }
+
+  if (publicUiDoc && publicUiDoc.value && typeof publicUiDoc.value === "object") {
+    cachedPublicSettings = {
+      showArchivedTacn1: Boolean(publicUiDoc.value.showArchivedTacn1),
+      updatedAt: publicUiDoc.updatedAt || new Date().toISOString()
+    };
+    writeLocalJson(PUBLIC_SETTINGS_FILE, cachedPublicSettings);
   }
 
   const cleanUsers = remoteUsers.map(u => {
@@ -442,6 +453,45 @@ function getCachedOAuthConfig() {
   return cachedOAuthConfig;
 }
 
+function getPublicSettings() {
+  if (!cachedPublicSettings) {
+    const local = readLocalJson(PUBLIC_SETTINGS_FILE, null);
+    cachedPublicSettings = {
+      showArchivedTacn1: Boolean(local && local.showArchivedTacn1),
+      updatedAt: (local && local.updatedAt) || ""
+    };
+  }
+  return {
+    showArchivedTacn1: Boolean(cachedPublicSettings.showArchivedTacn1),
+    updatedAt: cachedPublicSettings.updatedAt || ""
+  };
+}
+
+async function savePublicSettings(partial) {
+  const current = getPublicSettings();
+  const next = {
+    showArchivedTacn1:
+      partial && partial.showArchivedTacn1 !== undefined
+        ? Boolean(partial.showArchivedTacn1)
+        : current.showArchivedTacn1,
+    updatedAt: new Date().toISOString()
+  };
+  cachedPublicSettings = next;
+  writeLocalJson(PUBLIC_SETTINGS_FILE, next);
+
+  if (isConnected()) {
+    ensureModels();
+    await trackSync(
+      AppSettingModel.updateOne(
+        { key: "public_ui_config" },
+        { $set: { key: "public_ui_config", value: next, updatedAt: next.updatedAt } },
+        { upsert: true }
+      ).exec()
+    );
+  }
+  return next;
+}
+
 module.exports = {
   DATA_DIR: DATA_DIR,
   IS_SERVERLESS: IS_SERVERLESS,
@@ -449,6 +499,8 @@ module.exports = {
   hasPendingSyncs: hasPendingSyncs,
   flushPendingSyncs: flushPendingSyncs,
   getCachedOAuthConfig: getCachedOAuthConfig,
+  getPublicSettings: getPublicSettings,
+  savePublicSettings: savePublicSettings,
   isConnected: isConnected,
   getStatus: getStatus,
   connectToMongoUri: connectToMongoUri,

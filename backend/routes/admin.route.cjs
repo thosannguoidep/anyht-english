@@ -9,7 +9,8 @@ const {
   mongoConnectSchema,
   generateKeysSchema,
   keyActionSchema,
-  studentActionSchema
+  studentActionSchema,
+  publicSettingsSchema
 } = require("../validators/admin.validator.cjs");
 
 const router = express.Router();
@@ -22,6 +23,8 @@ router.post("/logout", adminController.logout);
 router.use(requireAdminAuth);
 
 router.get("/me", adminController.getMe);
+router.get("/settings", adminController.getPublicSettings);
+router.post("/settings", validateBody(publicSettingsSchema), adminController.updatePublicSettings);
 router.get("/units", adminController.getUnits);
 
 // Quản trị kết nối MongoDB Atlas

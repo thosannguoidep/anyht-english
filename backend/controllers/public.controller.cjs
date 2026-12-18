@@ -3,6 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const mongoDbManager = require("../mongoDbManager.cjs");
 
 const FRONTEND_DIR = fs.existsSync(path.join(__dirname, "..", "..", "frontend"))
   ? path.join(__dirname, "..", "..", "frontend")
@@ -63,9 +64,18 @@ function getUnitById(req, res) {
   return res.status(200).json({ success: true, unit: units[id] });
 }
 
+function getPublicConfig(req, res) {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  return res.status(200).json({
+    success: true,
+    config: mongoDbManager.getPublicSettings()
+  });
+}
+
 module.exports = {
   FRONTEND_DIR,
   loadEspUnitsFromFiles,
   getHealth,
-  getUnitById
+  getUnitById,
+  getPublicConfig
 };

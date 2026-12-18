@@ -51,7 +51,37 @@ window.App = {
     translationResults: {},
     keyGateInput: "",
     keyGateError: "",
-    keyGateSubmitting: false
+    keyGateSubmitting: false,
+    publicConfig: {
+      showArchivedTacn1: false
+    }
+  },
+
+  isArchivedTacn1Visible() {
+    return Boolean(this.state.publicConfig && this.state.publicConfig.showArchivedTacn1);
+  },
+
+  async fetchPublicConfig() {
+    try {
+      if (typeof fetch !== "function") return;
+      const res = await fetch("/api/public-config", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.config) {
+        const nextVisible = Boolean(data.config.showArchivedTacn1);
+        const prevVisible = this.isArchivedTacn1Visible();
+        this.state.publicConfig.showArchivedTacn1 = nextVisible;
+        if (nextVisible !== prevVisible) {
+          if (!nextVisible && ["archive", "it_esp", "tacn1_final"].includes(this.state.activeTab)) {
+            this.state.activeTab = "dashboard";
+          }
+          this.updateSidebarStats();
+          this.render();
+        } else {
+          this.updateSidebarStats();
+        }
+      }
+    } catch (e) {}
   },
 
   init() {
@@ -102,13 +132,14 @@ window.App = {
       this.bindKeyboardShortcuts();
     }
     this.switchTab("dashboard");
+    this.fetchPublicConfig();
     this.maybeShowWelcomeAnnouncement();
   },
 
   maybeShowWelcomeAnnouncement() {
     try {
-      if (sessionStorage.getItem("anyht_welcome_update_seen_v2")) return;
-      sessionStorage.setItem("anyht_welcome_update_seen_v2", "1");
+      if (sessionStorage.getItem("anyht_welcome_update_seen_v3")) return;
+      sessionStorage.setItem("anyht_welcome_update_seen_v3", "1");
     } catch (e) {}
     setTimeout(() => this.openWelcomeAnnouncementModal(), 180);
   },
@@ -116,6 +147,7 @@ window.App = {
   openWelcomeAnnouncementModal() {
     const mount = document.getElementById("appModalContainer");
     if (!mount) return;
+    const showArchive = this.isArchivedTacn1Visible();
 
     mount.innerHTML = `
       <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) App.closeAppModal()">
@@ -152,7 +184,7 @@ window.App = {
                   <i class="fa-solid fa-box-archive"></i>
                 </span>
                 <p class="leading-relaxed">
-                  <strong>Kho Lưu Trữ — Tiếng Anh CNTT 1:</strong> Toàn bộ 8 Unit học thuật, Đề cương cuối khóa và Phòng Thi Thử 70 câu của <strong>Tiếng Anh CNTT 1 (TACN 1)</strong> đã được chuyển gọn vào mục <strong>Kho Lưu Trữ</strong> (giữ nguyên 100% tiến độ để bạn tra cứu bất cứ lúc nào).
+                  <strong>Đóng & Lưu Trữ Tiếng Anh CNTT 1:</strong> Học phần <strong>Tiếng Anh CNTT 1 (TACN 1)</strong> đã kết thúc kỳ học và được đóng gói vào kho lưu trữ hệ thống (dữ liệu học tập vẫn được bảo toàn và chỉ hiển thị lại khi có đợt mở từ Admin).
                 </p>
               </div>
               <div class="flex items-start gap-2.5">
@@ -173,27 +205,26 @@ window.App = {
               </div>
             </div>
 
-            <!-- Coming Soon Callout -->
-            <div class="p-3.5 rounded-2xl bg-cyan-50/80 border border-cyan-200 space-y-1">
-              <p class="text-xs font-extrabold text-cyan-950 flex items-center gap-2">
-                <i class="fa-solid fa-bell text-cyan-600"></i>
-                <span>Theo dõi thông báo từ Admin để nhận lịch mở Tiếng Anh CNTT 2 sớm nhất!</span>
-              </p>
-              <p class="text-[11.5px] text-cyan-900/85 leading-relaxed">
-                Nếu cần xem lại tài liệu hoặc làm đề kỳ trước, bạn chỉ cần vào mục <strong>Kho Lưu Trữ</strong> ở thanh menu bên trái.
-              </p>
-            </div>
-
             <!-- Action Buttons -->
             <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                onclick="App.closeAppModal(); App.switchTab('archive')"
-                class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
-              >
-                <i class="fa-solid fa-box-archive text-[11px]"></i>
-                <span>Mở Kho Lưu Trữ TACN 1</span>
-              </button>
+              ${showArchive ? `
+                <button
+                  type="button"
+                  onclick="App.closeAppModal(); App.switchTab('archive')"
+                  class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center justify-center gap-1.5"
+                >
+                  <i class="fa-solid fa-box-archive text-[11px]"></i>
+                  <span>Mở Kho Lưu Trữ TACN 1</span>
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  onclick="App.closeAppModal()"
+                  class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                >
+                  Đã hiểu
+                </button>
+              `}
               <button
                 type="button"
                 onclick="App.closeAppModal(); App.switchTab('it_esp_2')"
@@ -1109,6 +1140,11 @@ window.App = {
 
   updateSidebarStats() {
     this.updateMistakeBankBadge?.();
+    const showArchive = this.isArchivedTacn1Visible();
+    const archiveGroupEl = document.getElementById("sidebarArchiveGroup");
+    if (archiveGroupEl) {
+      archiveGroupEl.classList.toggle("hidden", !showArchive);
+    }
     const srsBadge = document.getElementById("srsBadge");
     if (srsBadge) srsBadge.textContent = this.state.srsCards.length;
 
@@ -1271,16 +1307,18 @@ window.App = {
             </div>
           </div>
 
-          <div class="space-y-1.5 cursor-pointer group pt-1 border-t border-slate-200/60" onclick="App.switchTab('archive')">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-medium text-slate-500 group-hover:text-slate-800 transition"><i class="fa-solid fa-box-archive text-[10px] mr-1"></i>Lưu trữ: CNTT 1</span>
-              ${
-                espUnlocked
-                  ? `<span class="font-mono font-bold text-slate-600">${espAvg}%</span>`
-                  : `<span class="text-[10px] font-bold text-slate-500">Lưu trữ</span>`
-              }
+          ${showArchive ? `
+            <div class="space-y-1.5 cursor-pointer group pt-1 border-t border-slate-200/60" onclick="App.switchTab('archive')">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-500 group-hover:text-slate-800 transition"><i class="fa-solid fa-box-archive text-[10px] mr-1"></i>Lưu trữ: CNTT 1</span>
+                ${
+                  espUnlocked
+                    ? `<span class="font-mono font-bold text-slate-600">${espAvg}%</span>`
+                    : `<span class="text-[10px] font-bold text-slate-500">Lưu trữ</span>`
+                }
+              </div>
             </div>
-          </div>
+          ` : ""}
         </div>
       `;
     }
@@ -1452,6 +1490,10 @@ window.App = {
 
   async switchTab(tab) {
     this.closeMobileSidebar();
+    if (["archive", "it_esp", "tacn1_final"].includes(tab) && !this.isArchivedTacn1Visible()) {
+      this.toast("Học phần Tiếng Anh CNTT 1 hiện đang được đóng trong kho lưu trữ hệ thống.", "info");
+      tab = "dashboard";
+    }
     const isTabChanged = this.state.activeTab !== tab;
 
     if (this.state.activeTab === "ai_speaking" && tab !== "ai_speaking" && window.AiSpeakingCoach) {
@@ -1629,14 +1671,16 @@ window.App = {
                 <i class="fa-solid fa-layer-group"></i>
                 <span>Rèn nền tảng 48 Ngày trong lúc chờ</span>
               </button>
-              <button
-                type="button"
-                onclick="App.switchTab('archive')"
-                class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
-              >
-                <i class="fa-solid fa-box-archive text-amber-300"></i>
-                <span>Xem lại Kho Lưu Trữ (TA CNTT 1)</span>
-              </button>
+              ${this.isArchivedTacn1Visible() ? `
+                <button
+                  type="button"
+                  onclick="App.switchTab('archive')"
+                  class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm transition inline-flex items-center gap-2"
+                >
+                  <i class="fa-solid fa-box-archive text-amber-300"></i>
+                  <span>Xem lại Kho Lưu Trữ (TA CNTT 1)</span>
+                </button>
+              ` : ""}
             </div>
           </div>
         </section>
@@ -1682,7 +1726,7 @@ window.App = {
             <div class="space-y-0.5">
               <h3 class="text-sm font-display font-extrabold text-slate-900">Thông báo mở khóa sẽ hiển thị ngay khi học phần sẵn sàng</h3>
               <p class="text-xs text-slate-600 leading-relaxed">
-                Bạn vẫn có thể ôn lại các thẻ từ trong <strong>Flashcard Nhớ Lâu</strong> hoặc xem lại toàn bộ dữ liệu <strong>Tiếng Anh CNTT 1</strong> trong Kho Lưu Trữ.
+                Trong thời gian chờ đợi, bạn có thể ôn lại các thẻ từ trong <strong>Flashcard Nhớ Lâu</strong>, rèn phản xạ với <strong>Luyện Nói AI 1-1</strong> hoặc củng cố ngữ pháp cùng <strong>48 Ngày Lấy Gốc</strong>.
               </p>
             </div>
           </div>
@@ -2089,20 +2133,37 @@ window.App = {
             </div>
           </div>
 
-          <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-slate-500">Kho lưu trữ CNTT 1</span>
-              <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm">
-                <i class="fa-solid fa-box-archive"></i>
-              </span>
+          ${this.isArchivedTacn1Visible() ? `
+            <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">Kho lưu trữ CNTT 1</span>
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm">
+                  <i class="fa-solid fa-box-archive"></i>
+                </span>
+              </div>
+              <div>
+                <p class="text-2xl font-display font-extrabold text-slate-900">
+                  ${totalMcq} <span class="text-sm font-sans font-medium text-slate-400">/ ${totalMcqCount} câu</span>
+                </p>
+                <p class="text-xs text-slate-600 font-medium mt-1">Đã lưu ${totalMastered}/${totalVocabCount} từ & Đề TACN 1</p>
+              </div>
             </div>
-            <div>
-              <p class="text-2xl font-display font-extrabold text-slate-900">
-                ${totalMcq} <span class="text-sm font-sans font-medium text-slate-400">/ ${totalMcqCount} câu</span>
-              </p>
-              <p class="text-xs text-slate-600 font-medium mt-1">Đã lưu ${totalMastered}/${totalVocabCount} từ & Đề TACN 1</p>
+          ` : `
+            <div onclick="App.switchTab('mistake_bank')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-500">Sổ tay câu sai</span>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-sm">
+                  <i class="fa-solid fa-rotate"></i>
+                </span>
+              </div>
+              <div>
+                <p class="text-2xl font-display font-extrabold text-slate-900">
+                  ${this.getPendingMistakesCount?.() || 0} <span class="text-sm font-sans font-medium text-slate-400">câu cần ôn</span>
+                </p>
+                <p class="text-xs text-rose-600 font-medium mt-1">Tự động gom lỗi để ôn lại</p>
+              </div>
             </div>
-          </div>
+          `}
 
           <div onclick="App.switchTab('srs')" class="academic-card academic-card-interactive p-5 cursor-pointer flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
@@ -2147,21 +2208,23 @@ window.App = {
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onclick="App.switchTab('archive')"
-              class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5"
-            >
-              <i class="fa-solid fa-box-archive text-[11px]"></i>
-              <span>Kho Lưu Trữ CNTT 1</span>
-            </button>
+            ${this.isArchivedTacn1Visible() ? `
+              <button
+                type="button"
+                onclick="App.switchTab('archive')"
+                class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-box-archive text-[11px]"></i>
+                <span>Kho Lưu Trữ CNTT 1</span>
+              </button>
+            ` : ""}
             <button
               type="button"
               onclick="App.switchTab('it_esp_2')"
               class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-2 transition"
             >
               <i class="fa-solid fa-rocket text-[11px]"></i>
-              <span>Tiếng Anh CNTT 2</span>
+              <span>Xem Tiếng Anh CNTT 2</span>
             </button>
           </div>
         </section>
@@ -2222,55 +2285,79 @@ window.App = {
               </div>
             </div>
 
-            <!-- Compact Archived TACN 1 Box -->
-            <div class="academic-card p-5 sm:p-6 border border-slate-200/90 bg-slate-50/70 space-y-4">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shrink-0">
-                    <i class="fa-solid fa-box-archive"></i>
-                  </span>
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Kho Lưu Trữ: Tiếng Anh CNTT 1 & Ôn Thi TACN 1</h3>
-                      <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-bold">Đã lưu trữ</span>
+            ${this.isArchivedTacn1Visible() ? `
+              <!-- Compact Archived TACN 1 Box (Only visible when Admin enables showArchivedTacn1) -->
+              <div class="academic-card p-5 sm:p-6 border border-amber-200/90 bg-amber-50/40 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shrink-0">
+                      <i class="fa-solid fa-box-archive"></i>
+                    </span>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Kho Lưu Trữ: Tiếng Anh CNTT 1 & Ôn Thi TACN 1</h3>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Admin đang mở</span>
+                      </div>
+                      <p class="text-xs text-slate-600 mt-0.5">
+                        Bao gồm đầy đủ ${espUnits.length - 1} Unit chính khóa, Đề cương cuối khóa và Phòng Thi Thử 70 câu của học kỳ vừa qua.
+                      </p>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                      Bao gồm đầy đủ ${espUnits.length - 1} Unit chính khóa, Đề cương cuối khóa và Phòng Thi Thử 70 câu của học kỳ vừa qua.
+                  </div>
+                  <button
+                    type="button"
+                    onclick="App.switchTab('archive')"
+                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold transition shrink-0 self-start sm:self-center"
+                  >
+                    Mở Kho Lưu Trữ <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i>
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div
+                    onclick="App.switchTab('it_esp')"
+                    class="p-3.5 rounded-xl bg-white hover:border-indigo-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
+                  >
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-800 truncate">📚 Tiếng Anh CNTT 1 (Unit 1–8)</p>
+                      <p class="text-[11px] text-slate-500">${totalMastered}/${totalVocabCount} từ • ${totalMcq}/${totalMcqCount} trắc nghiệm</p>
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
+                  </div>
+                  <div
+                    onclick="App.switchTab('tacn1_final')"
+                    class="p-3.5 rounded-xl bg-white hover:border-amber-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
+                  >
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-800 truncate">🎓 Ôn Thi & Đề Thi Thử 70 Câu TACN 1</p>
+                      <p class="text-[11px] text-slate-500">Listening, MCQ, Reading, Dịch thuật</p>
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <!-- Active 48-Day Foundation Spotlight when Archive is Hidden -->
+              <div onclick="App.continueCurrentRoadmapDay()" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-emerald-200/80 bg-gradient-to-br from-white to-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                  <span class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">
+                    <i class="fa-solid fa-layer-group"></i>
+                  </span>
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Lộ Trình 48 Ngày Lấy Gốc Tiếng Anh</h3>
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Đang mở • Ngày ${nextDay}/48</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                      Xây chắc từ vựng cốt lõi, ngữ pháp nền tảng và phản xạ nghe nói mỗi ngày để sẵn sàng bứt phá trong học phần <strong>Tiếng Anh CNTT 2</strong> sắp tới.
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onclick="App.switchTab('archive')"
-                  class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold transition shrink-0 self-start sm:self-center"
-                >
-                  Mở Kho Lưu Trữ <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i>
-                </button>
+                <span class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                  <span>Học Ngày ${nextDay}</span>
+                  <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </span>
               </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div
-                  onclick="App.switchTab('it_esp')"
-                  class="p-3.5 rounded-xl bg-white hover:border-indigo-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
-                >
-                  <div class="min-w-0">
-                    <p class="text-xs font-extrabold text-slate-800 truncate">📚 Tiếng Anh CNTT 1 (Unit 1–8)</p>
-                    <p class="text-[11px] text-slate-500">${totalMastered}/${totalVocabCount} từ • ${totalMcq}/${totalMcqCount} trắc nghiệm</p>
-                  </div>
-                  <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
-                </div>
-                <div
-                  onclick="App.switchTab('tacn1_final')"
-                  class="p-3.5 rounded-xl bg-white hover:border-amber-300 border border-slate-200 cursor-pointer transition flex items-center justify-between gap-2"
-                >
-                  <div class="min-w-0">
-                    <p class="text-xs font-extrabold text-slate-800 truncate">🎓 Ôn Thi & Đề Thi Thử 70 Câu TACN 1</p>
-                    <p class="text-[11px] text-slate-500">Listening, MCQ, Reading, Dịch thuật</p>
-                  </div>
-                  <i class="fa-solid fa-arrow-right text-xs text-slate-400 shrink-0"></i>
-                </div>
-              </div>
-            </div>
+            `}
           </div>
 
           <!-- Right: Practice & Skill Rooms -->
@@ -2348,25 +2435,27 @@ window.App = {
               </div>
             </div>
 
-            <!-- Archive Shortcut Card -->
-            <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-slate-200 bg-gradient-to-br from-white to-slate-50">
-              <div class="flex items-center justify-between">
-                <div class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shadow-sm">
-                  <i class="fa-solid fa-box-archive"></i>
+            ${this.isArchivedTacn1Visible() ? `
+              <!-- Archive Shortcut Card (Only visible when Admin enables showArchivedTacn1) -->
+              <div onclick="App.switchTab('archive')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-amber-200 bg-gradient-to-br from-white to-amber-50/40">
+                <div class="flex items-center justify-between">
+                  <div class="w-10 h-10 rounded-xl bg-slate-800 text-amber-300 flex items-center justify-center text-sm shadow-sm">
+                    <i class="fa-solid fa-box-archive"></i>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Admin đang mở</span>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Đã lưu trữ</span>
+                <div>
+                  <h3 class="text-sm font-display font-extrabold text-slate-900">Kho Lưu Trữ Học Phần (TACN 1)</h3>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Tra cứu lại trọn bộ 8 Unit Tiếng Anh CNTT 1, Đề cương cuối khóa và Phòng Thi Thử 70 câu.
+                  </p>
+                </div>
+                <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <span>Mở kho lưu trữ</span>
+                  <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </div>
               </div>
-              <div>
-                <h3 class="text-sm font-display font-extrabold text-slate-900">Kho Lưu Trữ Học Phần (TACN 1)</h3>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Tra cứu lại trọn bộ 8 Unit Tiếng Anh CNTT 1, Đề cương cuối khóa và Phòng Thi Thử 70 câu bất cứ khi nào bạn cần.
-                </p>
-              </div>
-              <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <span>Mở kho lưu trữ</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-              </div>
-            </div>
+            ` : ""}
           </div>
         </section>
       </div>

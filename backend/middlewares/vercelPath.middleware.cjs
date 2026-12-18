@@ -32,7 +32,11 @@ async function vercelPathMiddleware(req, res, next) {
   }
 
   const pathname = req.path || req.url.split("?")[0];
-  if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/admin/")) {
+  if (
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/admin/") ||
+    pathname === "/api/public-config"
+  ) {
     try {
       await mongoDbManager.ensureReady();
     } catch (e) {}

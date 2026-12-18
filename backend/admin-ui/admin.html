@@ -137,6 +137,8 @@
 
       // MongoDB Atlas & Students State
       mongo: { connected: false, hasConfiguredUri: false, maskedUri: "", host: "", dbName: "anyht_english", lastSyncAt: null, lastError: "" },
+      publicSettings: { showArchivedTacn1: false, updatedAt: "" },
+      togglingArchive: false,
       mongoConnecting: false,
       showAtlasGuide: false,
       students: [],
@@ -175,6 +177,7 @@
           document.getElementById("admin-protected-app").classList.remove("hidden");
           document.getElementById("admin-user-badge").textContent = "● Admin: " + me.username;
           if (me.mongo) this.mongo = me.mongo;
+          if (me.publicSettings) this.publicSettings = me.publicSettings;
 
           await this.loadProtectedData();
         } catch (err) {
@@ -185,11 +188,12 @@
       },
 
       loadProtectedData: async function () {
-        var [unitsRes, keysRes, studentsRes, mongoRes] = await Promise.all([
+        var [unitsRes, keysRes, studentsRes, mongoRes, settingsRes] = await Promise.all([
           fetch("/api/admin/units", { credentials: "same-origin" }),
           fetch("/api/admin/keys", { credentials: "same-origin" }),
           fetch("/api/admin/students", { credentials: "same-origin" }),
-          fetch("/api/admin/mongodb/status", { credentials: "same-origin" })
+          fetch("/api/admin/mongodb/status", { credentials: "same-origin" }),
+          fetch("/api/admin/settings", { credentials: "same-origin" })
         ]);
         if (unitsRes.status === 401 || unitsRes.status === 404) {
           window.location.href = "/";
@@ -211,6 +215,10 @@
         if (mongoRes.ok) {
           var mData = await mongoRes.json();
           if (mData && mData.mongo) this.mongo = mData.mongo;
+        }
+        if (settingsRes && settingsRes.ok) {
+          var sData = await settingsRes.json();
+          if (sData && sData.settings) this.publicSettings = sData.settings;
         }
 
         this.updateSidebarWidgets();
@@ -260,6 +268,30 @@
             (active ? "bg-indigo-600 text-white" : "text-slate-400 hover:bg-slate-800 hover:text-white");
         });
         this.render();
+      },
+
+      toggleArchivedTacn1Visibility: async function () {
+        if (this.togglingArchive) return;
+        var nextVal = !(this.publicSettings && this.publicSettings.showArchivedTacn1);
+        this.togglingArchive = true;
+        this.render();
+        try {
+          var res = await fetch("/api/admin/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ showArchivedTacn1: nextVal })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.message || "Không thể cập nhật cài đặt.");
+          if (data.settings) this.publicSettings = data.settings;
+          this.toast(data.message || "Đã cập nhật trạng thái Kho Lưu Trữ!", "success");
+        } catch (err) {
+          this.toast(err.message, "error");
+        } finally {
+          this.togglingArchive = false;
+          this.render();
+        }
       },
 
       // =====================================================================
@@ -732,8 +764,46 @@
           );
         }).join("") || '<tr><td colspan="5" class="p-8 text-center text-xs text-slate-500">Chưa có tài khoản học viên nào khớp với bộ lọc. Khi học viên đăng ký trên web, tài khoản sẽ xuất hiện ngay tại đây và trên MongoDB Atlas!</td></tr>';
 
+        var isArchiveShown = Boolean(this.publicSettings && this.publicSettings.showArchivedTacn1);
+        var archiveVisibilityCard =
+          '<div class="p-5 sm:p-6 rounded-2xl border ' +
+          (isArchiveShown ? "bg-amber-950/25 border-amber-500/50" : "bg-slate-900 border-slate-800") +
+          ' flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+            '<div class="space-y-1.5">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ' +
+                  (isArchiveShown
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    : "bg-slate-800 text-slate-300 border border-slate-700") + '">' +
+                  (isArchiveShown
+                    ? "👁️ ĐANG HIỂN THỊ NGOÀI TRANG CHỦ (INDEX)"
+                    : "🔒 ĐANG ẨN HOÀN TOÀN NGOÀI TRANG CHỦ (INDEX)") +
+                '</span>' +
+                (this.publicSettings && this.publicSettings.updatedAt
+                  ? '<span class="text-[11px] text-slate-400 font-mono">Cập nhật: ' + fmtDate(this.publicSettings.updatedAt) + '</span>'
+                  : '') +
+              '</div>' +
+              '<h3 class="text-base font-extrabold text-white"><i class="fa-solid fa-box-archive text-amber-400 mr-1.5"></i>Kho Lưu Trữ Học Phần: Tiếng Anh CNTT 1 & Ôn Thi TACN 1</h3>' +
+              '<p class="text-xs text-slate-400 leading-relaxed max-w-2xl">' +
+                (isArchiveShown
+                  ? 'Học viên hiện <strong class="text-amber-300">đang nhìn thấy</strong> mục Kho Lưu Trữ (Tiếng Anh CNTT 1 & Ôn Thi TACN 1) ngoài trang chủ. Bấm nút bên phải để ẩn hẳn khi không còn nhu cầu mở lại.'
+                  : 'Mặc định học phần Tiếng Anh CNTT 1 đã được <strong class="text-emerald-300">ẩn hoàn toàn khỏi trang index</strong> của học viên (chỉ hiển thị Tiếng Anh CNTT 2 — Coming Soon). Chỉ khi Admin bấm mở bên phải thì học phần này mới xuất hiện ngoài trang chủ.') +
+              '</p>' +
+            '</div>' +
+            '<div class="shrink-0">' +
+              '<button type="button" ' + (this.togglingArchive ? 'disabled ' : '') + 'onclick="AdminApp.toggleArchivedTacn1Visibility()" class="px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-lg transition inline-flex items-center gap-2 ' +
+                (isArchiveShown
+                  ? "bg-rose-600 hover:bg-rose-500 text-white"
+                  : "bg-amber-500 hover:bg-amber-400 text-slate-950") + '">' +
+                '<i class="fa-solid ' + (isArchiveShown ? "fa-eye-slash" : "fa-eye") + '"></i>' +
+                '<span>' + (this.togglingArchive ? "Đang lưu..." : (isArchiveShown ? "Ẩn Hoàn Toàn Khỏi Index" : "Hiển Thị Kho Lưu Trữ Ra Index")) + '</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+
         return (
           '<div class="space-y-6">' +
+            archiveVisibilityCard +
             mongoConnectionCard +
 
             // 4 Thẻ thống kê học viên

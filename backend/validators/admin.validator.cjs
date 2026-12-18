@@ -41,10 +41,17 @@ const studentActionSchema = Joi.object({
   payload: Joi.object().optional()
 }).unknown(true);
 
+const publicSettingsSchema = Joi.object({
+  showArchivedTacn1: Joi.boolean().required().messages({
+    "any.required": "Thiếu trạng thái ẩn/hiện Kho Lưu Trữ."
+  })
+}).unknown(true);
+
 module.exports = {
   adminLoginSchema,
   mongoConnectSchema,
   generateKeysSchema,
   keyActionSchema,
-  studentActionSchema
+  studentActionSchema,
+  publicSettingsSchema
 };

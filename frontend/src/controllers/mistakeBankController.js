@@ -755,14 +755,21 @@ Object.assign(window.App, {
           </p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-          <button type="button" onclick="App.switchTab('tacn1_final')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-graduation-cap"></i>
-            <span>Vào Ôn Thi TACN 1</span>
-          </button>
-          <button type="button" onclick="App.switchTab('it_esp')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-laptop-code"></i>
-            <span>Học Tiếng Anh CNTT</span>
-          </button>
+          ${this.isArchivedTacn1Visible?.() ? `
+            <button type="button" onclick="App.switchTab('tacn1_final')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Vào Ôn Thi TACN 1</span>
+            </button>
+            <button type="button" onclick="App.switchTab('it_esp')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-laptop-code"></i>
+              <span>Học Tiếng Anh CNTT 1</span>
+            </button>
+          ` : `
+            <button type="button" onclick="App.switchTab('it_esp_2')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-rocket"></i>
+              <span>Xem Tiếng Anh CNTT 2</span>
+            </button>
+          `}
           <button type="button" onclick="App.switchTab('roadmap48')" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition inline-flex items-center gap-1.5">
             <i class="fa-solid fa-layer-group"></i>
             <span>Lộ Trình 48 Ngày</span>

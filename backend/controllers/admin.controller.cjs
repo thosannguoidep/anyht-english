@@ -96,8 +96,40 @@ function getMe(req, res) {
   return res.status(200).json({
     authenticated: true,
     username: req.admin.username,
-    mongo: mongoDbManager.getStatus()
+    mongo: mongoDbManager.getStatus(),
+    publicSettings: mongoDbManager.getPublicSettings()
   });
+}
+
+async function getPublicSettings(req, res) {
+  if (mongoDbManager.isConnected()) {
+    await mongoDbManager.pullFromAtlasToLocal().catch(() => {});
+  }
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(200).json({
+    success: true,
+    settings: mongoDbManager.getPublicSettings()
+  });
+}
+
+async function updatePublicSettings(req, res) {
+  try {
+    const saved = await mongoDbManager.savePublicSettings({
+      showArchivedTacn1: Boolean(req.body.showArchivedTacn1)
+    });
+    return res.status(200).json({
+      success: true,
+      settings: saved,
+      message: saved.showArchivedTacn1
+        ? "Đã BẬT hiển thị Kho Lưu Trữ (Tiếng Anh CNTT 1 & Ôn Thi TACN 1) ngoài trang học viên!"
+        : "Đã ẨN HOÀN TOÀN Kho Lưu Trữ (Tiếng Anh CNTT 1 & Ôn Thi TACN 1) khỏi trang học viên!"
+    });
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      message: err.message || "Không thể lưu cài đặt hiển thị."
+    });
+  }
 }
 
 function getUnits(req, res) {
@@ -242,6 +274,8 @@ module.exports = {
   login,
   logout,
   getMe,
+  getPublicSettings,
+  updatePublicSettings,
   getUnits,
   getMongoStatus,
   connectMongo,
