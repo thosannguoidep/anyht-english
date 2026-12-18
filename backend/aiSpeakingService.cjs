@@ -356,7 +356,7 @@ async function callGeminiApi(apiKey, systemPrompt, history, userPrompt) {
     generationConfig: { temperature: 0.75, responseMimeType: "application/json" }
   });
 
-  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  const models = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
   let lastErr = null;
 
   for (let i = 0; i < models.length; i++) {
@@ -366,16 +366,19 @@ async function callGeminiApi(apiKey, systemPrompt, history, userPrompt) {
           hostname: "generativelanguage.googleapis.com",
           path: "/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(apiKey),
           method: "POST",
+          family: 4,
           headers: {
             "Content-Type": "application/json",
             "Content-Length": Buffer.byteLength(bodyStr)
           }
         },
         bodyStr,
-        18000
+        14000
       );
       const parsed = JSON.parse(raw);
-      const out = parseAiJson(parsed.candidates[0].content.parts[0].text);
+      const parts = (parsed && parsed.candidates && parsed.candidates[0] && parsed.candidates[0].content && parsed.candidates[0].content.parts) || [];
+      const textPart = parts.filter(function (p) { return !p.thought && typeof p.text === "string"; }).pop() || parts[0];
+      const out = parseAiJson(textPart && textPart.text);
       out.provider = "Google Gemini AI";
       return out;
     } catch (err) {
@@ -968,6 +971,25 @@ async function handleRequest(req, res, pathname) {
         aiData = await runSmartRealtimeCoach(userText, scenarioId, personaName, history, dayContext);
       }
 
+      // Bổ sung nhận diện từ khóa bài học 48 Ngày ngay cả khi Gemini / Groq trả về
+      const detectedDayWords = [];
+      if (dayContext && Array.isArray(dayContext.targetVocab)) {
+        const cleanSp = " " + userText.toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
+        dayContext.targetVocab.forEach(function (rawW) {
+          const base = String(rawW || "").replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+          if (!base || base.length < 2) return;
+          const noE = base.replace(/e$/, "");
+          const dbl = base + base.charAt(base.length - 1);
+          const forms = [base, base + "s", base + "es", base + "d", base + "ed", base + "ing", noE + "ing", noE + "ed", dbl + "ing", dbl + "ed"];
+          if (forms.some(function (f) { return cleanSp.indexOf(" " + f + " ") !== -1; })) {
+            detectedDayWords.push(base);
+          }
+        });
+      }
+      const mergedUsedWords = Array.isArray(aiData.usedTargetWords) && aiData.usedTargetWords.length
+        ? aiData.usedTargetWords
+        : detectedDayWords;
+
       return sendJson(res, 200, {
         success: true,
         data: {
@@ -976,7 +998,7 @@ async function handleRequest(req, res, pathname) {
           replyVi: String(aiData.replyVi || ""),
           isPerfect: Boolean(aiData.isPerfect),
           grammarScore: Number(aiData.grammarScore) || (aiData.isPerfect ? 96 : 82),
-          usedTargetWords: Array.isArray(aiData.usedTargetWords) ? aiData.usedTargetWords : [],
+          usedTargetWords: mergedUsedWords,
           praise: String(aiData.praise || "Cách bạn diễn đạt ý rất tự nhiên!"),
           corrected: String(aiData.corrected || userText),
           explanationVi: String(aiData.explanationVi || ""),

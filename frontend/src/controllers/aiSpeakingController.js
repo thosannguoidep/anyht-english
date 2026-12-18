@@ -1689,7 +1689,10 @@
                 '<button type="button" data-ai-action="close-key" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>' +
               '</div>' +
               '<div class="text-xs text-slate-600 space-y-2 leading-relaxed">' +
-                '<p>Hệ thống đã tích hợp sẵn <strong>48-Day Smart Tutor + LanguageTool API</strong> hoàn toàn miễn phí. Để hội thoại tự do sâu hơn với LLM, bạn có thể gắn khóa API cá nhân:</p>' +
+                (this.hasCustomKey
+                  ? '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>Đã kết nối thành công ' + esc(this.activeEngineLabel) + ' trên hệ thống! Bạn có thể đóng bảng này và luyện nói ngay.</span></div>'
+                  : "") +
+                '<p>Nếu muốn thay đổi sang khóa API cá nhân khác, bạn có thể dán mã dưới đây (hoặc để nguyên cấu hình mặc định đã kết nối):</p>' +
                 '<p>• <strong>Google Gemini Key</strong> (<code>AIza...</code>) tại <em>aistudio.google.com/apikey</em></p>' +
                 '<p>• <strong>Groq Llama-3.3 Key</strong> (<code>gsk_...</code>) tại <em>console.groq.com/keys</em></p>' +
               '</div>' +
