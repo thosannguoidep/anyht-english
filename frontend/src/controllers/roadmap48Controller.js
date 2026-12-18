@@ -1044,15 +1044,22 @@ Object.assign(window.App, {
     `;
   },
 
-  toggleRoadmapPdfPreview() {
-    this.state.showRoadmapPdfPreview = !this.state.showRoadmapPdfPreview;
+  selectRoadmapPdfDoc(docId) {
+    if (this.state.activeRoadmapPdfDocId === docId) {
+      this.state.activeRoadmapPdfDocId = null;
+    } else {
+      this.state.activeRoadmapPdfDocId = docId;
+    }
     this.render();
   },
 
   renderRoadmapDayVideoLecture(currentDayObj) {
     const vid = currentDayObj.videoLecture;
     if (!vid) return "";
-    const showPdf = Boolean(this.state.showRoadmapPdfPreview);
+    const docs = Array.isArray(vid.documents) && vid.documents.length
+      ? vid.documents
+      : (vid.pdfEmbedUrl ? [{ id: "default_pdf", badge: "Tài liệu PDF", title: vid.pdfTitle || "Tài liệu PDF đi kèm", embedUrl: vid.pdfEmbedUrl, viewUrl: vid.pdfViewUrl }] : []);
+    const activeDoc = docs.find(d => d.id === this.state.activeRoadmapPdfDocId) || null;
 
     return `
       <div class="academic-card overflow-hidden">
@@ -1060,26 +1067,12 @@ Object.assign(window.App, {
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 flex items-center gap-1.5">
               <i class="fa-solid fa-circle-play"></i>
-              <span>Video Bài Giảng & Tài Liệu Đi Kèm (Google Drive)</span>
+              <span>Video Bài Giảng & Trọn Bộ Tài Liệu Đi Kèm (Google Drive)</span>
             </span>
             <h4 class="text-base font-display font-extrabold text-slate-900 mt-0.5">${vid.title}</h4>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            ${vid.pdfEmbedUrl ? `
-              <button
-                type="button"
-                onclick="App.toggleRoadmapPdfPreview()"
-                class="px-3 py-1.5 rounded-xl border text-xs font-bold transition inline-flex items-center gap-1.5 ${
-                  showPdf
-                    ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
-                    : "bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700"
-                }"
-              >
-                <i class="fa-solid fa-file-pdf text-rose-500 ${showPdf ? "!text-white" : ""}"></i>
-                <span>${showPdf ? "Ẩn khung PDF" : "Xem PDF bài học"}</span>
-              </button>
-            ` : ""}
             <a
               href="${vid.viewUrl || vid.folderUrl || "#"}"
               target="_blank"
@@ -1088,8 +1081,19 @@ Object.assign(window.App, {
               title="Mở video trực tiếp trên Google Drive nếu trình duyệt của bạn chặn cookie bên thứ 3"
             >
               <i class="fa-brands fa-google-drive text-emerald-600"></i>
-              <span>Mở bằng Drive</span>
+              <span>Mở Video trên Drive</span>
             </a>
+            ${vid.examFolderUrl ? `
+              <a
+                href="${vid.examFolderUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition inline-flex items-center gap-1.5"
+              >
+                <i class="fa-solid fa-folder-open text-amber-600"></i>
+                <span>Folder Đề & Đáp án</span>
+              </a>
+            ` : ""}
           </div>
         </div>
 
@@ -1106,54 +1110,73 @@ Object.assign(window.App, {
             ></iframe>
           </div>
 
-          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
-            <p class="leading-relaxed">
-              <i class="fa-solid fa-circle-info text-amber-600 mr-1"></i>
-              <strong>Mẹo học hiệu quả:</strong> Xem kỹ video bài giảng để nắm chắc công thức <code>wasn't/weren't</code> và <code>didn't / Did + V(nguyên thể)</code>, sau đó làm 3 bước bên dưới và vượt bài sát hạch ≥ 80%!
-            </p>
-            ${vid.folderUrl ? `
-              <a
-                href="${vid.folderUrl}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-[11px] font-extrabold text-indigo-700 hover:underline whitespace-nowrap shrink-0"
-              >
-                Thư mục gốc Drive <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
-              </a>
-            ` : ""}
-          </div>
-
-          <!-- Optional Inline PDF Viewer -->
-          ${showPdf && vid.pdfEmbedUrl ? `
-            <div class="space-y-2 pt-2 border-t border-slate-100">
-              <div class="flex items-center justify-between gap-2">
+          <!-- 3 Official PDF Documents Switcher -->
+          ${docs.length ? `
+            <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
                   <i class="fa-solid fa-file-pdf text-rose-600"></i>
-                  <span>${vid.pdfTitle || "Tài liệu PDF đi kèm bài học"}</span>
+                  <span>Tài liệu PDF đính kèm trong Drive (Bấm để mở xem trực tiếp ngay bên dưới):</span>
                 </span>
-                <a
-                  href="${vid.pdfViewUrl || vid.pdfEmbedUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-xs font-bold text-indigo-600 hover:underline"
-                >
-                  Mở PDF tab mới <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
-                </a>
+                ${activeDoc ? `
+                  <button type="button" onclick="App.selectRoadmapPdfDoc('${activeDoc.id}')" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">
+                    Đóng khung PDF ✕
+                  </button>
+                ` : ""}
               </div>
-              <div class="w-full h-[540px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
-                <iframe
-                  src="${vid.pdfEmbedUrl}"
-                  title="${vid.pdfTitle || "PDF"}"
-                  class="w-full h-full border-0"
-                  loading="lazy"
-                ></iframe>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                ${docs.map(docItem => {
+                  const isOpen = activeDoc && activeDoc.id === docItem.id;
+                  return `
+                    <button
+                      type="button"
+                      onclick="App.selectRoadmapPdfDoc('${docItem.id}')"
+                      class="p-2.5 rounded-xl border text-left transition flex items-start gap-2.5 ${
+                        isOpen
+                          ? "bg-indigo-600 border-indigo-600 text-white shadow-sm"
+                          : "bg-white hover:border-indigo-300 border-slate-200 text-slate-800"
+                      }"
+                    >
+                      <i class="fa-solid fa-file-pdf mt-0.5 text-sm ${isOpen ? "text-amber-300" : "text-rose-500"}"></i>
+                      <div class="min-w-0">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider block ${isOpen ? "text-indigo-200" : "text-indigo-600"}">${docItem.badge}</span>
+                        <span class="text-xs font-bold line-clamp-1 block">${docItem.title}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
               </div>
+
+              ${activeDoc ? `
+                <div class="space-y-2 pt-2 border-t border-slate-200">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-indigo-900">${activeDoc.title}</span>
+                    <a
+                      href="${activeDoc.viewUrl || activeDoc.embedUrl}"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-xs font-bold text-indigo-600 hover:underline whitespace-nowrap"
+                    >
+                      Mở PDF tab mới <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-0.5"></i>
+                    </a>
+                  </div>
+                  <div class="w-full h-[560px] rounded-2xl overflow-hidden border border-slate-300 bg-white">
+                    <iframe
+                      src="${activeDoc.embedUrl}"
+                      title="${activeDoc.title}"
+                      class="w-full h-full border-0"
+                      loading="lazy"
+                    ></iframe>
+                  </div>
+                </div>
+              ` : ""}
             </div>
           ` : ""}
         </div>
 
         <div class="px-5 py-4 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs text-slate-500 font-medium">Bước 0 • Học qua Video bài giảng chi tiết</span>
+          <span class="text-xs text-slate-500 font-medium">Bước 0 • Xem Video giảng & Tài liệu PDF gốc</span>
           <button
             type="button"
             onclick="App.switchRoadmapSubTab('vocab_parts')"
@@ -1530,23 +1553,36 @@ Object.assign(window.App, {
               </div>
             </div>
 
-            ${passed80 && dayNum < 48 ? `
-              <button
-                type="button"
-                onclick="App.selectRoadmapDay(${dayNum + 1})"
-                class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md whitespace-nowrap transition flex items-center gap-2"
-              >
-                <i class="fa-solid fa-unlock"></i> Học Tiếp Ngày ${dayNum + 1} <i class="fa-solid fa-arrow-right"></i>
-              </button>
-            ` : `
-              <button
-                type="button"
-                onclick="App.resetRoadmapTest(${dayNum})"
-                class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md whitespace-nowrap transition"
-              >
-                Làm Lại Đề Thi
-              </button>
-            `}
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${currentDayObj.videoLecture && currentDayObj.videoLecture.answerPdfViewUrl ? `
+                <a
+                  href="${currentDayObj.videoLecture.answerPdfViewUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5"
+                >
+                  <i class="fa-solid fa-file-pdf text-rose-500"></i>
+                  <span>Xem ĐÁP ÁN.pdf gốc</span>
+                </a>
+              ` : ""}
+              ${passed80 && dayNum < 48 ? `
+                <button
+                  type="button"
+                  onclick="App.selectRoadmapDay(${dayNum + 1})"
+                  class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md whitespace-nowrap transition flex items-center gap-2"
+                >
+                  <i class="fa-solid fa-unlock"></i> Học Tiếp Ngày ${dayNum + 1} <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  onclick="App.resetRoadmapTest(${dayNum})"
+                  class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md whitespace-nowrap transition"
+                >
+                  Làm Lại Đề Thi
+                </button>
+              `}
+            </div>
           </div>
         ` : ""}
 
