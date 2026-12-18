@@ -1183,6 +1183,10 @@ window.App = {
     const roadmapBadge = document.getElementById("roadmap48Badge");
     if (roadmapBadge) roadmapBadge.textContent = `${done48Count}/48`;
 
+    const doneJpCount = typeof this.getJpCompletedCount === "function" ? this.getJpCompletedCount() : 0;
+    const jpBadge = document.getElementById("japaneseN5Badge");
+    if (jpBadge) jpBadge.textContent = `${doneJpCount}/25`;
+
     const xpFormatted = Math.max(0, Number(this.state.user.xp) || 0).toLocaleString("vi-VN");
     const streakVal = Math.max(0, Number(this.state.user.streak) || 0);
     const checkedToday = Boolean(this.state.user.checkedInToday);
@@ -1509,6 +1513,9 @@ window.App = {
       this.stopTacn1FinalTimer?.(true);
       this.stopTacn1Audio?.();
     }
+    if (tab !== "japanese_n5") {
+      this.stopJpExamTimer?.();
+    }
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.tab === tab);
@@ -1520,6 +1527,7 @@ window.App = {
     const titles = {
       dashboard: "Tổng Quan Học Tập",
       roadmap48: "Lộ Trình 48 Ngày Lấy Gốc",
+      japanese_n5: "Tiếng Nhật JLPT N5 — Lộ Trình Dũng Mori",
       it_esp_2: "Tiếng Anh Chuyên Ngành CNTT 2 (Coming Soon)",
       archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
       it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
@@ -1562,6 +1570,7 @@ window.App = {
 
     if (this.state.activeTab === "dashboard") main.innerHTML = this.renderDashboard();
     else if (this.state.activeTab === "roadmap48") main.innerHTML = this.renderRoadmap48();
+    else if (this.state.activeTab === "japanese_n5") main.innerHTML = this.renderJapaneseN5();
     else if (this.state.activeTab === "it_esp_2") main.innerHTML = this.renderItEsp2ComingSoon();
     else if (this.state.activeTab === "archive") main.innerHTML = this.renderArchiveHub();
     else if (this.state.activeTab === "it_esp") {
@@ -2362,6 +2371,28 @@ window.App = {
                 </span>
               </div>
             `}
+
+            <!-- Japanese JLPT N5 (Dũng Mori) Spotlight Card -->
+            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-indigo-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <span class="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
+                  あ
+                </span>
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 — Lộ Trình Chuẩn Dũng Mori</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">Mới • ${this.getJpCompletedCount ? this.getJpCompletedCount() : 0}/25 Bài</span>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Bảng chữ cái Hiragana & Katakana tương tác, trọn bộ <strong>25 Bài Minna × Dũng Mori</strong>, <strong>20 Bài Chữ Hán (Âm Hán Việt)</strong>, giọng đọc/chấm Mic Tiếng Nhật và <strong>3 Đề Thi Thử JLPT N5</strong>.
+                  </p>
+                </div>
+              </div>
+              <span class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                <span>Học Tiếng Nhật</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </span>
+            </div>
           </div>
 
           <!-- Right: Practice & Skill Rooms -->

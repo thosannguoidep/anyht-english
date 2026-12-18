@@ -2,8 +2,15 @@ window.AudioEngine = {
   recognitionInstance: null,
   isListening: false,
 
-  // Phát âm chuẩn US (Text-to-Speech)
+  hasJapaneseChars(text) {
+    return /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/.test(String(text || ""));
+  },
+
+  // Phát âm chuẩn US (hoặc tự động chuyển sang ja-JP nếu chuỗi chứa chữ Nhật!)
   speak(text, rate = 1.0) {
+    if (this.hasJapaneseChars(text)) {
+      return this.speakJapanese(text, rate);
+    }
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const cleanText = String(text)
@@ -24,6 +31,107 @@ window.AudioEngine = {
     if (preferred) utterance.voice = preferred;
 
     window.speechSynthesis.speak(utterance);
+  },
+
+  // Phát âm chuẩn Tiếng Nhật Bản Xứ (ja-JP Neural / Standard TTS)
+  speakJapanese(text, rate = 1.0) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const cleanJp = String(text || "")
+      .replace(/【|】|［|］/g, "")
+      .replace(/\([^)]*\)/g, "")
+      .replace(/（[^）]*）/g, "")
+      .replace(/＿+/g, " ")
+      .trim();
+    if (!cleanJp) return;
+
+    const utterance = new SpeechSynthesisUtterance(cleanJp);
+    utterance.lang = "ja-JP";
+    utterance.rate = rate;
+    utterance.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices() || [];
+    const preferred =
+      voices.find(v => /^ja/i.test(v.lang) && (v.name.includes("Natural") || v.name.includes("Nanami") || v.name.includes("Keita"))) ||
+      voices.find(v => /^ja/i.test(v.lang) && (v.name.includes("Google") || v.name.includes("Kyoko") || v.name.includes("Haruka"))) ||
+      voices.find(v => /^ja/i.test(v.lang));
+    if (preferred) utterance.voice = preferred;
+
+    window.speechSynthesis.speak(utterance);
+  },
+
+  // Nhận diện giọng nói Tiếng Nhật qua Microphone (ja-JP Speech-to-Text)
+  listenJapanese({ onStart, onResult, onError, onEnd }) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      if (onError) {
+        onError("Trình duyệt chưa hỗ trợ thu âm giọng nói Tiếng Nhật. Vui lòng mở trên Google Chrome hoặc Microsoft Edge.");
+      }
+      return;
+    }
+
+    if (this.recognitionInstance && this.isListening) {
+      try { this.recognitionInstance.stop(); } catch (e) {}
+    }
+
+    const recognition = new SpeechRecognition();
+    this.recognitionInstance = recognition;
+    recognition.lang = "ja-JP";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      this.isListening = true;
+      if (onStart) onStart();
+    };
+    recognition.onresult = (event) => {
+      const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+      if (onResult) onResult(transcript);
+    };
+    recognition.onerror = (event) => {
+      this.isListening = false;
+      let msg = "Không nhận diện được giọng đọc Tiếng Nhật. Hãy kiểm tra lại Microphone.";
+      if (event.error === "not-allowed") {
+        msg = "Bạn chưa cấp quyền Microphone cho trình duyệt.";
+      } else if (event.error === "no-speech") {
+        msg = "Chưa nghe thấy giọng đọc. Hãy đọc to câu tiếng Nhật hơn nhé!";
+      }
+      if (onError) onError(msg);
+    };
+    recognition.onend = () => {
+      this.isListening = false;
+      if (onEnd) onEnd();
+    };
+
+    try {
+      recognition.start();
+    } catch (e) {
+      this.isListening = false;
+      if (onError) onError("Không thể khởi động Microphone.");
+    }
+  },
+
+  // Chấm điểm phát âm Tiếng Nhật (so khớp thông minh cả chữ Kanji và chữ Hiragana)
+  gradeJapanese(targetJp, spokenJp, altReading = "") {
+    const normJp = (s) =>
+      String(s || "")
+        .replace(/[。、．，！？!?「」『』（）()\s・〜～ー\-]/g, "")
+        .trim();
+
+    const cleanSpoken = normJp(spokenJp);
+    if (!cleanSpoken) return { score: 0, passed: false };
+
+    const cand1 = normJp(targetJp);
+    const cand2 = normJp(altReading);
+
+    const score1 = cand1 ? this.stringSimilarity(cand1, cleanSpoken) : 0;
+    const score2 = cand2 ? this.stringSimilarity(cand2, cleanSpoken) : 0;
+    const best = Math.max(score1, score2);
+
+    return {
+      score: best,
+      passed: best >= 75
+    };
   },
 
   // Nhận diện giọng nói qua Microphone (Speech-to-Text)
