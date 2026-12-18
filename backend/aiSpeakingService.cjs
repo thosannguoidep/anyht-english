@@ -106,16 +106,221 @@ function parseAiJson(rawText) {
   }
 }
 
-function buildSystemPrompt(scenarioTitle, personaName, personaRole) {
-  return [
-    "You are " + personaName + " (" + personaRole + "), a warm, natural native English friend chatting 1-on-1 with a Vietnamese learner.",
-    "Context: " + scenarioTitle + ".",
-    "1. In 'reply': React directly and emotionally to what the user just shared in casual spoken English (1-3 sentences) and end with ONE natural follow-up question. Never mention grammar inside 'reply'.",
-    "2. Post-answer coaching: Input comes from microphone Speech-to-Text, so NEVER penalize missing punctuation or capitalization! Set 'isPerfect': false ONLY for real spoken grammar, tense, preposition, word choice, or Vietlish issues.",
-    "3. Explain gently in friendly Vietnamese (using 'mình' and 'bạn') in 'explanationVi'. Give a warm Vietnamese compliment in 'praise', the corrected sentence in 'corrected', and the most natural native expression in 'nativeWay'.",
+function buildSystemPrompt(scenarioTitle, personaName, personaRole, dayContext) {
+  const lines = [
+    "You are " + personaName + " (" + personaRole + "), an encouraging native English speaking coach in a mobile-style speaking app (like ELSA Speak / Speak.com) chatting 1-on-1 with a Vietnamese learner.",
+    "Scenario: " + scenarioTitle + "."
+  ];
+
+  if (dayContext && dayContext.day) {
+    const vocabStr = Array.isArray(dayContext.targetVocab) && dayContext.targetVocab.length
+      ? dayContext.targetVocab.slice(0, 12).join(", ")
+      : "";
+    lines.push(
+      "48-DAY COURSE LESSON FOCUS: Day " + dayContext.day + " — " + (dayContext.title || "") + ".",
+      "Target Grammar / Pattern: " + (dayContext.formula || dayContext.theory || "Natural spoken English") + ".",
+      vocabStr ? ("Target Vocabulary to encourage: " + vocabStr + ".") : "",
+      "Steer your follow-up question naturally so the learner has an easy opportunity to use Day " + dayContext.day + "'s grammar pattern and vocabulary! Keep English at A2-B1 clear spoken level."
+    );
+  }
+
+  lines.push(
+    "1. In 'reply': React warmly to what the user just said in natural spoken English (1-2 short sentences) and end with ONE clear follow-up question. Never lecture about grammar inside 'reply'.",
+    "2. Post-answer coaching: Input comes from microphone Speech-to-Text, so NEVER penalize missing punctuation or capitalization! Set 'isPerfect': false ONLY for real spoken grammar, verb tense, preposition, word order, or Vietlish issues.",
+    "3. Explain gently in friendly Vietnamese (using 'mình' and 'bạn') in 'explanationVi'. Give a warm Vietnamese compliment in 'praise', the corrected sentence in 'corrected', and a natural native spoken version in 'nativeWay'.",
+    "4. Provide 1-2 helpful word pronunciation tips in 'pronunciationTips' and 2 easy-to-speak 'nextHints' that answer your follow-up question (using Today's lesson grammar/vocab when applicable).",
     "Return STRICT JSON ONLY:",
-    "{\"reply\":\"...\",\"replyVi\":\"...\",\"isPerfect\":true,\"praise\":\"...\",\"corrected\":\"...\",\"explanationVi\":\"...\",\"nativeWay\":\"...\",\"pronunciationTips\":[{\"word\":\"...\",\"ipa\":\"/.../\",\"tip\":\"...\"}],\"nextHints\":[\"...\",\"...\"]}"
-  ].join("\n");
+    "{\"reply\":\"...\",\"replyVi\":\"...\",\"isPerfect\":true,\"praise\":\"...\",\"corrected\":\"...\",\"explanationVi\":\"...\",\"nativeWay\":\"...\",\"grammarScore\":92,\"pronunciationTips\":[{\"word\":\"...\",\"ipa\":\"/.../\",\"tip\":\"...\"}],\"nextHints\":[\"...\",\"...\"]}"
+  );
+
+  return lines.filter(Boolean).join("\n");
+}
+
+function buildDayTopicPool(dayContext) {
+  if (!dayContext || !dayContext.day) return null;
+  const d = Number(dayContext.day) || 1;
+  const v = Array.isArray(dayContext.targetVocab) ? dayContext.targetVocab : [];
+  const w1 = v[0] || "study";
+  const w2 = v[1] || "work";
+
+  if (d <= 4) {
+    return [
+      {
+        greeting: "Hi! Let's practice introducing people and things around you (Day " + d + "). Tell me about yourself and two things on your desk right now!",
+        greetingVi: "Chào bạn! Mình cùng luyện giới thiệu bản thân và đồ vật xung quanh theo Ngày " + d + " nhé. Hãy giới thiệu ngắn về bạn và 2 món đồ trên bàn của bạn lúc này!",
+        starters: ["I am a university student, and there are two books on my desk.", "My name is Minh. This is my laptop and those are my headphones."]
+      }
+    ];
+  }
+  if (d <= 9) {
+    return [
+      {
+        greeting: "Hey! For Day " + d + ", let's describe your room or daily schedule using prepositions and clear sentences. Where do you usually study, and when?",
+        greetingVi: "Chào bạn! Với bài Ngày " + d + ", mình cùng mô tả không gian học tập và thời gian biểu bằng giới từ nhé. Bạn thường ngồi học ở đâu và vào khung giờ nào?",
+        starters: ["I usually study at my desk in the evening.", "My laptop is on the table next to the window, and I study at 8 PM."]
+      }
+    ];
+  }
+  if (d === 10) {
+    return [
+      {
+        greeting: "Hey! Let's practice the Present Simple (Day 10). What do you usually do every morning before you start studying or working?",
+        greetingVi: "Chào bạn! Mình luyện Thì Hiện Tại Đơn (Ngày 10) nhé. Mỗi buổi sáng bạn thường làm gì trước khi bắt đầu học hoặc làm việc?",
+        starters: ["Every morning I wake up at seven and drink a cup of coffee.", "I usually have breakfast at home and ride my motorbike to school."]
+      }
+    ];
+  }
+  if (d === 11) {
+    return [
+      {
+        greeting: "Hi there! Let's use the Present Continuous (Day 11: am/is/are + V-ing). Look around—what are you doing right now, and what is happening around you?",
+        greetingVi: "Chào bạn! Cùng thực hành Thì Hiện Tại Tiếp Diễn (Ngày 11: am/is/are + V-ing) nhé. Ngay lúc này bạn đang làm gì và xung quanh bạn đang có gì diễn ra?",
+        starters: ["Right now I am practicing English on my laptop, and my brother is watching TV.", "I am sitting in my room and learning new vocabulary."]
+      }
+    ];
+  }
+  if (d === 12 || d === 13) {
+    return [
+      {
+        greeting: "Hey! Let's talk about yesterday using the Past Simple (Day " + d + "). What did you do last night, and was there anything you didn't do?",
+        greetingVi: "Chào bạn! Cùng kể chuyện hôm qua bằng Thì Quá Khứ Đơn (Ngày " + d + ") nhé. Tối qua bạn đã làm gì, và có việc gì bạn đã không làm không?",
+        starters: ["Last night I studied English for an hour, and I didn't stay up late.", "Yesterday I met my friends at a cafe and we had a great time."]
+      }
+    ];
+  }
+  if (d === 14) {
+    return [
+      {
+        greeting: "Hey! Let's practice the Past Continuous (Day 14: was/were + V-ing). What were you doing at 8:00 last night?",
+        greetingVi: "Chào bạn! Mình luyện Thì Quá Khứ Tiếp Diễn (Ngày 14: was/were + V-ing) nhé. Vào lúc 8 giờ tối qua bạn đang làm gì?",
+        starters: ["At 8:00 last night, I was watching a movie when my friend called.", "I was chatting with my friends and fixing my project last night."]
+      }
+    ];
+  }
+  if (d === 15) {
+    return [
+      {
+        greeting: "Hi! Let's practice the Present Perfect (Day 15: have/has + V3). How long have you studied English, and what interesting places have you visited?",
+        greetingVi: "Chào bạn! Cùng thực hành Thì Hiện Tại Hoàn Thành (Ngày 15: have/has + V3) nhé. Bạn đã học tiếng Anh được bao lâu rồi, và bạn từng ghé thăm nơi nào thú vị chưa?",
+        starters: ["I have studied English for three years, and I have visited Da Nang twice.", "Recently I have learned many new words and improved my pronunciation."]
+      }
+    ];
+  }
+  if (d === 16 || d === 17) {
+    return [
+      {
+        greeting: "Hey! Let's talk about your future plans (Day " + d + "). What will you do this weekend, and what goal will you have finished by next year?",
+        greetingVi: "Chào bạn! Mình nói về dự định tương lai (Ngày " + d + ") nhé. Cuối tuần này bạn sẽ làm gì, và trước năm sau bạn sẽ hoàn thành mục tiêu nào?",
+        starters: ["This weekend I will visit my family and relax at home.", "By next year, I will have finished this English course and spoken confidently."]
+      }
+    ];
+  }
+  if (d === 18 || d === 19) {
+    return [
+      {
+        greeting: "Welcome to Phonetics & Word Stress Practice (Day " + d + ")! Tell me clearly in 1-2 sentences why clear pronunciation is important to you.",
+        greetingVi: "Chào mừng bạn đến bài Ngữ âm & Trọng âm (Ngày " + d + ")! Hãy nói rõ ràng 1–2 câu về lý do vì sao phát âm chuẩn quan trọng với bạn nhé.",
+        starters: ["Clear pronunciation helps me communicate confidently with foreign friends.", "I practice word stress every day so people can understand me easily."]
+      }
+    ];
+  }
+  if (d === 20 || d === 21) {
+    return [
+      {
+        greeting: "Hi! Let's practice Wh-Questions, numbers, and spelling (Day " + d + "). How often do you practice English, and how long does it take you each day?",
+        greetingVi: "Chào bạn! Cùng luyện câu hỏi Wh-, con số và đánh vần (Ngày " + d + ") nhé. Bạn luyện tiếng Anh bao lâu một lần và mỗi ngày dành bao nhiêu phút?",
+        starters: ["I practice English every day for about thirty minutes.", "I usually study five days a week, and ask my friend a question too: How often do you travel?"]
+      }
+    ];
+  }
+  if (d === 22) {
+    return [
+      {
+        greeting: "Hey! Let's use Modal Verbs like can, should, and must (Day 22). What should a beginner do every day to improve their English?",
+        greetingVi: "Chào bạn! Mình luyện Động từ khuyết thiếu can, should, must (Ngày 22) nhé. Theo bạn, người mới bắt đầu nên làm gì mỗi ngày để giỏi tiếng Anh?",
+        starters: ["Beginners should listen to English every day and mustn't be afraid of mistakes.", "You can practice speaking out loud for fifteen minutes every evening."]
+      }
+    ];
+  }
+  if (d >= 23 && d <= 25) {
+    return [
+      {
+        greeting: "Hi! Let's connect ideas smoothly using conjunctions like because, although, and as soon as (Day " + d + "). Although you are busy, how do you still find time to study?",
+        greetingVi: "Chào bạn! Mình luyện nối câu mượt mà với liên từ because, although, as soon as (Ngày " + d + ") nhé. Mặc dù bận rộn, bạn vẫn sắp xếp thời gian học bằng cách nào?",
+        starters: ["Although I am busy during the day, I always study English before I go to bed.", "As soon as I finish my dinner, I open my laptop because I want to improve fast."]
+      }
+    ];
+  }
+  if (d >= 26 && d <= 28) {
+    const condPrompts = {
+      26: {
+        en: "Hey! Let's practice First Conditional (Day 26: If + Present, will + V). If the weather is nice this Sunday, what will you do?",
+        vi: "Chào bạn! Mình luyện Câu điều kiện loại 1 (Ngày 26) nhé. Nếu Chủ nhật này thời tiết đẹp, bạn sẽ làm gì?",
+        st: ["If the weather is nice this Sunday, I will go for a coffee with my friends.", "If I finish my homework early, I will watch my favorite movie."]
+      },
+      27: {
+        en: "Hi! Let's imagine with Second Conditional (Day 27: If + Past, would + V). If you had a million dollars right now, what would you do first?",
+        vi: "Chào bạn! Cùng tưởng tượng với Câu điều kiện loại 2 (Ngày 27) nhé. Nếu ngay bây giờ có 1 triệu đô la, bạn sẽ làm gì đầu tiên?",
+        st: ["If I had a million dollars, I would buy a big house for my parents.", "If I were rich, I would travel around the world with my family."]
+      },
+      28: {
+        en: "Hey! Let's practice Third Conditional (Day 28: If + had V3, would have V3). Think of a funny mistake in the past—what would have happened if you had prepared earlier?",
+        vi: "Chào bạn! Mình luyện Câu điều kiện loại 3 (Ngày 28) nhé. Nghĩ về một kỷ niệm trong quá khứ—điều gì đã xảy ra nếu lúc đó bạn chuẩn bị sớm hơn?",
+        st: ["If I had woken up earlier yesterday, I wouldn't have missed the bus.", "If I had studied English sooner, I would have spoken more fluently."]
+      }
+    };
+    const cp = condPrompts[d];
+    return [{ greeting: cp.en, greetingVi: cp.vi, starters: cp.st }];
+  }
+  if (d >= 29 && d <= 34) {
+    return [
+      {
+        greeting: "Hi! In Day " + d + " (" + (dayContext.title || "Real-life Listening & Speaking") + "), let's practice talking about times, dates, places, and prices! What time do you usually go out on weekends, and where is your favorite place?",
+        greetingVi: "Chào bạn! Ở Ngày " + d + ", mình cùng luyện nói thực tế về giờ giấc, ngày tháng, địa điểm và giá cả nhé! Cuối tuần bạn thường ra ngoài lúc mấy giờ và thích ghé địa điểm nào nhất?",
+        starters: ["On Sundays I usually go to a bookshop at half past nine.", "My favorite coffee shop is near the park, and a drink there costs only two dollars."]
+      }
+    ];
+  }
+  if (d === 35 || d === 36 || d === 38) {
+    return [
+      {
+        greeting: "Hey! Let's practice Day " + d + " structures (" + (dayContext.title || "") + ") in real speech! Do you prefer studying by yourself or with friends, and what will you do as soon as you finish today's lesson?",
+        greetingVi: "Chào bạn! Cùng áp dụng cấu trúc Ngày " + d + " vào giao tiếp nhé! Bạn thích tự học một mình (by yourself) hay học cùng bạn bè, và bạn sẽ làm gì ngay khi hoàn thành bài hôm nay?",
+        starters: ["I usually study English by myself because I can focus better.", "Not only do I practice listening, but I also speak out loud as soon as I finish a unit."]
+      }
+    ];
+  }
+  if (d === 37 || d === 45) {
+    return [
+      {
+        greeting: "Hi there! Welcome to Real-Life English Communication (Day " + d + ")! How is the weather where you live today, and how about grabbing a drink or going for a walk later?",
+        greetingVi: "Chào bạn! Chào mừng đến buổi Tiếng Anh Giao Tiếp Thực Chiến (Ngày " + d + ")! Thời tiết chỗ bạn hôm nay thế nào, và lát nữa đi dạo hay uống chút gì đó thì sao nhỉ?",
+        starters: ["It's quite sunny and pleasant today! That sounds like a great idea.", "It's a bit cloudy here, so I'd love to grab a warm cup of tea later."]
+      }
+    ];
+  }
+  if (d >= 39 && d <= 44) {
+    return [
+      {
+        greeting: "Hey! Let's chat about Day " + d + "'s topic (" + (dayContext.title || "") + "). Try using words like '" + w1 + "' or '" + w2 + "'—what are your personal favorites or daily habits related to this topic?",
+        greetingVi: "Chào bạn! Mình trò chuyện theo chủ đề Ngày " + d + " (" + (dayContext.title || "") + ") nhé. Hãy thử dùng từ như '" + w1 + "' hoặc '" + w2 + "' để kể về sở thích hay thói quen của bạn!",
+        starters: [
+          "In my free time, I'm really fond of exploring new things and using my laptop every day.",
+          "In the future, I would love to travel abroad and work as a software engineer."
+        ]
+      }
+    ];
+  }
+  return [
+    {
+      greeting: "Welcome to Day " + d + " — Final Presentation & Self-Introduction! Imagine we just met at an international event: please introduce yourself, your hometown, your hobby, and your future dream!",
+      greetingVi: "Chào mừng bạn đến Ngày " + d + " — Tự giới thiệu bản thân & Thuyết trình! Hãy tưởng tượng chúng ta vừa gặp nhau tại một sự kiện quốc tế: bạn hãy tự tin giới thiệu tên, quê quán, sở thích và mục tiêu của mình nhé!",
+      starters: [
+        "Hi! My name is Hung, I live in an apartment in Hanoi, and I'm really fond of coding and music.",
+        "Today I'd like to talk about my English journey. Firstly, practicing every day helped me become much more confident!"
+      ]
+    }
+  ];
 }
 
 // TẦNG 1A: GOOGLE GEMINI API (MIỄN PHÍ VỚI KEY AIza...)
@@ -274,12 +479,12 @@ async function checkGrammarWithLanguageTool(userText) {
   return JSON.parse(raw);
 }
 
-// BỘ SỬA LỖI VIETLISH + LANGUAGETOOL API + ĐỐI THOẠI THEO NGỮ CẢNH CON NGƯỜI
-async function runSmartRealtimeCoach(userText, scenarioId, personaName, history) {
+// BỘ SỬA LỖI VIETLISH + NGỮ PHÁP 48 NGÀY + LANGUAGETOOL API + ĐỐI THOẠI THEO NGỮ CẢNH CON NGƯỜI
+async function runSmartRealtimeCoach(userText, scenarioId, personaName, history, dayContext) {
   let workingText = String(userText || "").trim();
   const vietnameseNotes = [];
 
-  // 1. Quét các lỗi Vietlish phổ biến khi nói tiếng Anh của người Việt
+  // 1. Quét các lỗi Vietlish & lỗi ngữ pháp trọng tâm trong Lộ trình 48 Ngày
   const vietlishRules = [
     {
       reg: /\bi\s+very\s+like\b/gi,
@@ -287,9 +492,14 @@ async function runSmartRealtimeCoach(userText, scenarioId, personaName, history)
       note: "Trong văn nói tự nhiên, người bản xứ dùng 'I really like' thay vì 'I very like' để diễn đạt ý 'rất thích' nhé."
     },
     {
-      reg: /\bi\s+am\s+(work|study|live|learn|play|code|build)\b/gi,
+      reg: /\bi\s+am\s+(work|study|live|learn|play|code|build|go|like|love|want|need)\b/gi,
       rep: "I $1",
-      note: "Khi nói về công việc/việc học thường ngày, bạn dùng trực tiếp động từ ('I work / I study') không cần 'am' ở trước nha."
+      note: "Khi nói về thói quen/sự thật (Hiện tại đơn), bạn dùng trực tiếp động từ ('I work / I study') không thêm 'am' ở trước nha."
+    },
+    {
+      reg: /\b(can|must|should|will|would|could|may|might)\s+to\s+([a-z]+)\b/gi,
+      rep: "$1 $2",
+      note: "Sau động từ khuyết thiếu (can/should/must/will...), động từ đi liền ở dạng nguyên thể không có 'to' nhé."
     },
     {
       reg: /\bdiscuss\s+about\b/gi,
@@ -302,9 +512,9 @@ async function runSmartRealtimeCoach(userText, scenarioId, personaName, history)
       note: "'Agree' là động từ thường nên mình nói gọn là 'I agree' hoặc 'I totally agree' nhé."
     },
     {
-      reg: /\byesterday\s+i\s+go\b/gi,
-      rep: "Yesterday I went",
-      note: "Đang kể chuyện hôm qua ('yesterday') nên mình đổi 'go' sang quá khứ là 'went' nha."
+      reg: /\b(yesterday|last\s+night|last\s+week)\s+i\s+go\b/gi,
+      rep: "$1 I went",
+      note: "Có mốc quá khứ ('yesterday / last night') nên mình đổi 'go' sang quá khứ đơn là 'went' nha."
     },
     {
       reg: /\bmore\s+better\b/gi,
@@ -320,6 +530,16 @@ async function runSmartRealtimeCoach(userText, scenarioId, personaName, history)
       reg: /\bexplain\s+me\b/gi,
       rep: "explain to me",
       note: "Với động từ 'explain', người bản xứ luôn nói 'explain to me' hoặc 'explain it to me'."
+    },
+    {
+      reg: /\balthough\s+([^,]+),\s*but\s+/gi,
+      rep: "Although $1, ",
+      note: "Trong tiếng Anh khi đã dùng 'Although' (mặc dù) ở vế đầu thì không dùng thêm 'but' ở vế sau nhé (Ngày 25)."
+    },
+    {
+      reg: /\bbecause\s+([^,]+),\s*so\s+/gi,
+      rep: "Because $1, ",
+      note: "Khi đã dùng 'Because' (bởi vì) thì vế sau không thêm 'so' nữa nha (Ngày 23)."
     }
   ];
 
@@ -487,26 +707,75 @@ async function runSmartRealtimeCoach(userText, scenarioId, personaName, history)
     nextHints = picked.hints;
   }
 
+  // Kiểm tra từ vựng mục tiêu của Ngày đang học mà học viên đã vận dụng thành công
+  const usedTargetWords = [];
+  const unusedTargetWords = [];
+  if (dayContext && Array.isArray(dayContext.targetVocab)) {
+    const cleanLower = " " + userText.toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
+    dayContext.targetVocab.forEach(function (rawW) {
+      const base = String(rawW || "").replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+      if (!base || base.length < 2) return;
+      const noE = base.replace(/e$/, "");
+      const dbl = base + base.charAt(base.length - 1);
+      const forms = [
+        base,
+        base + "s",
+        base + "es",
+        base + "d",
+        base + "ed",
+        base + "ing",
+        noE + "ing",
+        noE + "ed",
+        dbl + "ing",
+        dbl + "ed"
+      ];
+      const hit = forms.some(function (f) { return cleanLower.indexOf(" " + f + " ") !== -1; });
+      if (hit) {
+        usedTargetWords.push(base);
+      } else {
+        unusedTargetWords.push(base);
+      }
+    });
+  }
+
+  let dayFeedbackBonus = "";
+  if (usedTargetWords.length > 0 && dayContext && dayContext.day) {
+    dayFeedbackBonus = " Điểm cộng lớn: Bạn đã vận dụng cực tốt từ vựng của Ngày " + dayContext.day + " (" + usedTargetWords.slice(0, 4).map(function (w) { return "'" + w + "'"; }).join(", ") + ") vào câu nói thực tế!";
+  } else if (unusedTargetWords.length > 0 && dayContext && dayContext.day && !isShortGreeting) {
+    dayFeedbackBonus = " Gợi ý theo Ngày " + dayContext.day + ": Ở lượt nói tiếp theo, bạn thử chèn thêm từ '" + unusedTargetWords[0] + "'" + (unusedTargetWords[1] ? " hoặc '" + unusedTargetWords[1] + "'" : "") + " để nhớ bài sâu hơn nhé!";
+  }
+
+  if (dayContext && dayContext.day && unusedTargetWords.length >= 2 && nextHints.length > 0) {
+    nextHints = [
+      nextHints[0],
+      "Also, talking about '" + unusedTargetWords[0] + "', I really enjoy practicing it every week."
+    ];
+  }
+
+  const grammarScore = isPerfect ? (isShortGreeting ? 90 : 98) : Math.max(68, 92 - vietnameseNotes.length * 8);
+
   return {
     provider: "LanguageTool Live API",
     reply: reply,
     replyVi: replyVi,
     isPerfect: isPerfect,
+    grammarScore: grammarScore,
+    usedTargetWords: usedTargetWords,
     praise: isPerfect
-      ? "Câu nói của bạn tự nhiên và truyền đạt đúng ý lắm!"
+      ? (usedTargetWords.length ? "Xuất sắc! Câu nói chuẩn tự nhiên và áp dụng đúng bài Ngày " + dayContext.day + "!" : "Câu nói của bạn tự nhiên và truyền đạt đúng ý lắm!")
       : "Ý bạn diễn đạt rất rõ ràng! Mình chỉnh nhẹ một xíu để câu nói mượt chuẩn bản xứ hơn nhé.",
     corrected: workingText,
-    explanationVi: isPerfect
+    explanationVi: (isPerfect
       ? (isShortGreeting
           ? "Câu chào của bạn hoàn toàn chuẩn xác! Ở bên dưới mình gợi ý thêm cách mở lời dài hơn một nhịp để cuộc trò chuyện thêm tự nhiên nhé."
-          : "Ngữ pháp câu vừa rồi hoàn toàn ổn trong giao tiếp thực tế! (Mẹo: Bấm nút 🔑 Gắn Key AI góc trên để kết nối Gemini/Groq miễn phí nếu muốn AI đối đáp sâu mọi ngách chủ đề nhé).")
-      : vietnameseNotes.join(" "),
+          : "Ngữ pháp câu vừa rồi hoàn toàn ổn trong giao tiếp thực tế!")
+      : vietnameseNotes.join(" ")) + dayFeedbackBonus,
     nativeWay: nativeWay,
     pronunciationTips: [
       {
-        word: "Sentence Flow",
-        ipa: "Nối âm & Ngữ điệu",
-        tip: "Lên giọng nhẹ ở các từ khóa chính và lướt nhẹ các từ nối để câu nghe mềm mại như người bản xứ."
+        word: usedTargetWords[0] || "Sentence Flow",
+        ipa: usedTargetWords[0] ? "Từ khóa Ngày " + (dayContext && dayContext.day ? dayContext.day : "") : "Nối âm & Ngữ điệu",
+        tip: "Nhấn rõ trọng âm ở các động từ/danh từ chính và nối nhẹ âm cuối sang từ tiếp theo để câu nói trôi chảy như người bản xứ."
       }
     ],
     nextHints: nextHints
@@ -589,9 +858,13 @@ async function handleRequest(req, res, pathname) {
     try {
       const b = await readBody(req);
       const scId = b.scenario || "daily";
+      const dayContext = b.dayContext && typeof b.dayContext === "object" ? b.dayContext : null;
       const activeKey = String(b.apiKey || "").trim() || getSavedApiKey();
       const keyType = detectKeyProvider(activeKey);
-      const sys = "You are " + (b.personaName || "Emma") + " (" + (b.personaRole || "Friend") + "). Create a spontaneous, friendly 1-2 sentence English conversation starter specifically for '" + (b.scenarioTitle || "Casual Chat") + "'. Return STRICT JSON: {\"greeting\":\"...\",\"greetingVi\":\"...\",\"starters\":[\"...\",\"...\"]}";
+      const dayNote = dayContext && dayContext.day
+        ? " Focus specifically on Day " + dayContext.day + " (" + (dayContext.title || "") + ") with grammar '" + (dayContext.formula || "") + "' and vocabulary [" + ((dayContext.targetVocab || []).slice(0, 8).join(", ")) + "]."
+        : "";
+      const sys = "You are " + (b.personaName || "Emma") + " (" + (b.personaRole || "Friend") + "). Create a spontaneous, friendly 1-2 sentence English conversation starter specifically for '" + (b.scenarioTitle || "Casual Chat") + "'." + dayNote + " Return STRICT JSON: {\"greeting\":\"...\",\"greetingVi\":\"...\",\"starters\":[\"...\",\"...\"]}";
 
       if (keyType === "GEMINI") {
         const gTopic = await callGeminiApi(activeKey, sys, [], "New random topic " + Date.now());
@@ -600,6 +873,13 @@ async function handleRequest(req, res, pathname) {
       if (keyType === "GROQ") {
         const grTopic = await callGroqApi(activeKey, sys, [], "New random topic " + Date.now());
         return sendJson(res, 200, { success: true, data: grTopic });
+      }
+
+      if (scId === "roadmap_day" && dayContext && dayContext.day) {
+        const dayPool = buildDayTopicPool(dayContext);
+        if (dayPool && dayPool.length) {
+          return sendJson(res, 200, { success: true, data: dayPool[Math.floor(Math.random() * dayPool.length)] });
+        }
       }
 
       const pool = TOPIC_POOL[scId] || TOPIC_POOL.daily;
@@ -616,6 +896,7 @@ async function handleRequest(req, res, pathname) {
     let scenarioId = "daily";
     let personaName = "Emma";
     let history = [];
+    let dayContext = null;
 
     try {
       const body = await readBody(req);
@@ -625,10 +906,11 @@ async function handleRequest(req, res, pathname) {
       const personaRole = body.personaRole || "Native Friend";
       const scenarioTitle = body.scenarioTitle || "Casual Chat";
       history = Array.isArray(body.history) ? body.history : [];
+      dayContext = body.dayContext && typeof body.dayContext === "object" ? body.dayContext : null;
 
       const activeKey = String(body.apiKey || "").trim() || getSavedApiKey();
       const keyType = detectKeyProvider(activeKey);
-      const sysPrompt = buildSystemPrompt(scenarioTitle, personaName, personaRole);
+      const sysPrompt = buildSystemPrompt(scenarioTitle, personaName, personaRole, dayContext);
       const userPrompt = "User spoke via microphone: \"" + userText + "\"";
 
       let aiData = null;
@@ -651,9 +933,9 @@ async function handleRequest(req, res, pathname) {
         } catch (e) {}
       }
 
-      // 3. Tự động chạy LanguageTool Public Grammar API + Đối thoại ngữ cảnh (Đảm bảo 0% lỗi 402!)
+      // 3. Tự động chạy LanguageTool Public Grammar API + Đối thoại ngữ cảnh 48 Ngày (Đảm bảo 0% lỗi 402!)
       if (!aiData) {
-        aiData = await runSmartRealtimeCoach(userText, scenarioId, personaName, history);
+        aiData = await runSmartRealtimeCoach(userText, scenarioId, personaName, history, dayContext);
       }
 
       return sendJson(res, 200, {
@@ -663,6 +945,8 @@ async function handleRequest(req, res, pathname) {
           reply: String(aiData.reply || "That's interesting! Tell me a little more about it?"),
           replyVi: String(aiData.replyVi || ""),
           isPerfect: Boolean(aiData.isPerfect),
+          grammarScore: Number(aiData.grammarScore) || (aiData.isPerfect ? 96 : 82),
+          usedTargetWords: Array.isArray(aiData.usedTargetWords) ? aiData.usedTargetWords : [],
           praise: String(aiData.praise || "Cách bạn diễn đạt ý rất tự nhiên!"),
           corrected: String(aiData.corrected || userText),
           explanationVi: String(aiData.explanationVi || ""),
@@ -672,7 +956,7 @@ async function handleRequest(req, res, pathname) {
         }
       });
     } catch (err) {
-      const safeCoach = await runSmartRealtimeCoach(userText, scenarioId, personaName, history);
+      const safeCoach = await runSmartRealtimeCoach(userText, scenarioId, personaName, history, dayContext);
       return sendJson(res, 200, { success: true, data: safeCoach });
     }
   }

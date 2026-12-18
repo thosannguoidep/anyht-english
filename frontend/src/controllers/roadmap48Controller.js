@@ -313,6 +313,15 @@ Object.assign(window.App, {
     }
   },
 
+  openAiSpeakingForDay(dayNumber, mode = "DRILL") {
+    const d = dayNumber || this.state.activeRoadmapDay || 1;
+    if (window.AiSpeakingCoach && typeof window.AiSpeakingCoach.openForRoadmapDay === "function") {
+      window.AiSpeakingCoach.openForRoadmapDay(d, mode);
+    } else {
+      this.switchTab("ai_speaking");
+    }
+  },
+
   switchExamMode(mode) {
     this.state.activeExamType = mode;
     this.render();
@@ -2388,6 +2397,9 @@ Object.assign(window.App, {
     const audioBest = Number((this.state.audioBestScores || {})[currentDayObj.day]) || 0;
     const dayBestScore = Math.max(writtenBest, audioBest);
     const isCurrentDayDone = Boolean(this.state.completedRoadmapDays[currentDayObj.day]);
+    const aiSpkSummary = (window.AiSpeakingCoach && typeof window.AiSpeakingCoach.getDaySummaryForRoadmap === "function")
+      ? window.AiSpeakingCoach.getDaySummaryForRoadmap(currentDayObj.day)
+      : { practicedCount: 0, bestScore: 0, roleplayDone: false };
 
     // Vòng tròn SVG tiến độ 48 ngày
     const ringRadius = 22;
@@ -2652,11 +2664,21 @@ Object.assign(window.App, {
 
                   <button
                     type="button"
+                    onclick="App.openAiSpeakingForDay(${currentDayObj.day}, 'DRILL')"
+                    class="flex-1 min-w-fit px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 text-rose-700 hover:bg-white/80"
+                    title="Mở phòng Luyện Nói AI (Phát âm ELSA & Nhập vai) theo đúng Ngày ${currentDayObj.day}"
+                  >
+                    <i class="fa-solid fa-microphone-lines text-[11px]"></i>
+                    <span>4. Luyện nói AI</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onclick="App.openGatekeeperExam('WRITTEN')"
                     class="flex-1 min-w-fit px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition flex items-center justify-center gap-1.5 bg-amber-400/90 hover:bg-amber-400 text-slate-950 shadow-sm"
                   >
                     <i class="fa-solid fa-trophy text-[11px]"></i>
-                    <span>4. Thi sát hạch</span>
+                    <span>5. Thi sát hạch</span>
                   </button>
                 </div>
               </div>
@@ -2737,6 +2759,16 @@ Object.assign(window.App, {
                     <span>Từ vựng gõ thuộc lòng</span>
                   </span>
                   <span class="font-mono font-bold text-slate-700">${dayTypingMetrics.vocabMastered}/${dayVocab.length}</span>
+                </div>
+
+                <div onclick="App.openAiSpeakingForDay(${currentDayObj.day}, 'DRILL')" class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/50 hover:bg-rose-50 border border-rose-100 cursor-pointer transition">
+                  <span class="font-semibold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid ${aiSpkSummary.roleplayDone ? "fa-circle-check text-emerald-500" : "fa-microphone-lines text-rose-600"}"></i>
+                    <span>Luyện nói AI & Nhập vai</span>
+                  </span>
+                  <span class="text-[11px] font-bold ${aiSpkSummary.roleplayDone ? "text-emerald-700" : "text-rose-700"}">
+                    ${aiSpkSummary.roleplayDone ? "✓ Đã xong" : (aiSpkSummary.practicedCount ? `${aiSpkSummary.practicedCount} mục • ${aiSpkSummary.bestScore}%` : "Mở App →")}
+                  </span>
                 </div>
               </div>
             </div>
