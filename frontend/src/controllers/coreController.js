@@ -53,7 +53,8 @@ window.App = {
     keyGateError: "",
     keyGateSubmitting: false,
     publicConfig: {
-      showArchivedTacn1: false
+      showArchivedTacn1: false,
+      isAdminViewer: false
     }
   },
 
@@ -69,9 +70,12 @@ window.App = {
       const data = await res.json();
       if (data && data.config) {
         const nextVisible = Boolean(data.config.showArchivedTacn1);
+        const nextAdmin = Boolean(data.config.isAdminViewer);
         const prevVisible = this.isArchivedTacn1Visible();
+        const prevAdmin = Boolean(this.state.publicConfig && this.state.publicConfig.isAdminViewer);
         this.state.publicConfig.showArchivedTacn1 = nextVisible;
-        if (nextVisible !== prevVisible) {
+        this.state.publicConfig.isAdminViewer = nextAdmin;
+        if (nextVisible !== prevVisible || nextAdmin !== prevAdmin) {
           if (!nextVisible && ["archive", "it_esp", "tacn1_final"].includes(this.state.activeTab)) {
             this.state.activeTab = "dashboard";
           }

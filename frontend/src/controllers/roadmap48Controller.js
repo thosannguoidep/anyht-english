@@ -12,6 +12,7 @@
 
 Object.assign(window.App, {
   isRoadmapDayUnlocked(dayNumber) {
+    if (this.state.publicConfig && this.state.publicConfig.isAdminViewer) return true;
     if (dayNumber <= 1 || dayNumber === 13) return true;
     return Boolean(this.state.completedRoadmapDays[dayNumber - 1]);
   },

@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const mongoDbManager = require("../mongoDbManager.cjs");
+const { getAuthenticatedAdmin } = require("../middlewares/auth.middleware.cjs");
 
 const FRONTEND_DIR = fs.existsSync(path.join(__dirname, "..", "..", "frontend"))
   ? path.join(__dirname, "..", "..", "frontend")
@@ -66,9 +67,12 @@ function getUnitById(req, res) {
 
 function getPublicConfig(req, res) {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  const admin = getAuthenticatedAdmin(req);
   return res.status(200).json({
     success: true,
-    config: mongoDbManager.getPublicSettings()
+    config: Object.assign({}, mongoDbManager.getPublicSettings(), {
+      isAdminViewer: Boolean(admin)
+    })
   });
 }
 
