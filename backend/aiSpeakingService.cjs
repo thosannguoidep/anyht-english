@@ -4,15 +4,32 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const querystring = require("querystring");
+const mongoDbManager = require("./mongoDbManager.cjs");
 
 const KEY_FILE = path.join(__dirname, ".gemini-api-key");
 let pollinationsBlockedUntil = 0;
 
+function isValidProviderKeyFormat(k) {
+  const s = String(k || "").trim();
+  return s.indexOf("AIza") === 0 || s.indexOf("gsk_") === 0;
+}
+
 function getSavedApiKey() {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY.trim();
-  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY.trim();
+  if (process.env.GEMINI_API_KEY && isValidProviderKeyFormat(process.env.GEMINI_API_KEY)) {
+    return process.env.GEMINI_API_KEY.trim();
+  }
+  if (process.env.GROQ_API_KEY && isValidProviderKeyFormat(process.env.GROQ_API_KEY)) {
+    return process.env.GROQ_API_KEY.trim();
+  }
+  const atlasKey = mongoDbManager.getAiApiKey ? mongoDbManager.getAiApiKey() : "";
+  if (atlasKey && isValidProviderKeyFormat(atlasKey)) {
+    return atlasKey;
+  }
   if (fs.existsSync(KEY_FILE)) {
-    return fs.readFileSync(KEY_FILE, "utf8").trim();
+    try {
+      const localKey = fs.readFileSync(KEY_FILE, "utf8").trim();
+      if (isValidProviderKeyFormat(localKey)) return localKey;
+    } catch (e) {}
   }
   return "";
 }
@@ -22,7 +39,7 @@ function detectKeyProvider(key) {
   if (!k) return "NONE";
   if (k.indexOf("gsk_") === 0) return "GROQ";
   if (k.indexOf("AIza") === 0) return "GEMINI";
-  return "GEMINI";
+  return "NONE";
 }
 
 function sendJson(res, status, payload) {
@@ -832,6 +849,7 @@ async function handleRequest(req, res, pathname) {
   if (req.method === "OPTIONS") return sendJson(res, 200, { ok: true });
 
   if (pathname === "/api/ai/status" && req.method === "GET") {
+    try { await mongoDbManager.ensureReady(); } catch (e) {}
     const key = getSavedApiKey();
     return sendJson(res, 200, {
       hasCustomKey: Boolean(key),
@@ -841,9 +859,19 @@ async function handleRequest(req, res, pathname) {
 
   if (pathname === "/api/ai/save-key" && req.method === "POST") {
     try {
+      await mongoDbManager.ensureReady();
       const body = await readBody(req);
       const cleanKey = String(body.apiKey || "").trim();
-      fs.writeFileSync(KEY_FILE, cleanKey, "utf8");
+      if (cleanKey && !isValidProviderKeyFormat(cleanKey)) {
+        return sendJson(res, 400, {
+          success: false,
+          message: "Mã Key chưa đúng định dạng (cần bắt đầu bằng AIza... của Google Gemini hoặc gsk_... của Groq)."
+        });
+      }
+      await mongoDbManager.saveAiApiKey(cleanKey);
+      if (!mongoDbManager.IS_SERVERLESS) {
+        try { fs.writeFileSync(KEY_FILE, cleanKey, "utf8"); } catch (e) {}
+      }
       return sendJson(res, 200, {
         success: true,
         hasCustomKey: Boolean(cleanKey),
@@ -856,6 +884,7 @@ async function handleRequest(req, res, pathname) {
 
   if (pathname === "/api/ai/new-topic" && req.method === "POST") {
     try {
+      try { await mongoDbManager.ensureReady(); } catch (e) {}
       const b = await readBody(req);
       const scId = b.scenario || "daily";
       const dayContext = b.dayContext && typeof b.dayContext === "object" ? b.dayContext : null;
@@ -899,6 +928,7 @@ async function handleRequest(req, res, pathname) {
     let dayContext = null;
 
     try {
+      try { await mongoDbManager.ensureReady(); } catch (e) {}
       const body = await readBody(req);
       userText = String(body.userText || "").trim();
       scenarioId = body.scenario || "daily";

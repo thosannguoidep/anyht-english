@@ -34,6 +34,7 @@ let SessionModel = null;
 let AppSettingModel = null;
 let cachedOAuthConfig = null;
 let cachedPublicSettings = null;
+let cachedAiApiKey = "";
 
 let connectionState = {
   connected: false,
@@ -194,13 +195,18 @@ async function pullFromAtlasToLocal() {
   if (!isConnected()) return false;
   ensureModels();
 
-  const [remoteUsers, remoteKeys, remoteSessions, oauthDoc, publicUiDoc] = await Promise.all([
+  const [remoteUsers, remoteKeys, remoteSessions, oauthDoc, publicUiDoc, aiKeyDoc] = await Promise.all([
     UserModel.find({}).sort({ createdAt: -1 }).lean(),
     ApiKeyModel.find({}).sort({ createdAt: -1 }).lean(),
     SessionModel.find({ expiresAt: { $gt: Date.now() } }).lean(),
     AppSettingModel.findOne({ key: "oauth_config" }).lean(),
-    AppSettingModel.findOne({ key: "public_ui_config" }).lean()
+    AppSettingModel.findOne({ key: "public_ui_config" }).lean(),
+    AppSettingModel.findOne({ key: "ai_llm_api_key" }).lean()
   ]);
+
+  if (aiKeyDoc && aiKeyDoc.value && typeof aiKeyDoc.value.apiKey === "string") {
+    cachedAiApiKey = aiKeyDoc.value.apiKey.trim();
+  }
 
   if (oauthDoc && oauthDoc.value) {
     cachedOAuthConfig = oauthDoc.value;
@@ -492,6 +498,27 @@ async function savePublicSettings(partial) {
   return next;
 }
 
+function getAiApiKey() {
+  return cachedAiApiKey || "";
+}
+
+async function saveAiApiKey(apiKey) {
+  const clean = String(apiKey || "").trim();
+  cachedAiApiKey = clean;
+  const nowIso = new Date().toISOString();
+  if (isConnected()) {
+    ensureModels();
+    await trackSync(
+      AppSettingModel.updateOne(
+        { key: "ai_llm_api_key" },
+        { $set: { key: "ai_llm_api_key", value: { apiKey: clean }, updatedAt: nowIso } },
+        { upsert: true }
+      ).exec()
+    );
+  }
+  return clean;
+}
+
 module.exports = {
   DATA_DIR: DATA_DIR,
   IS_SERVERLESS: IS_SERVERLESS,
@@ -501,6 +528,8 @@ module.exports = {
   getCachedOAuthConfig: getCachedOAuthConfig,
   getPublicSettings: getPublicSettings,
   savePublicSettings: savePublicSettings,
+  getAiApiKey: getAiApiKey,
+  saveAiApiKey: saveAiApiKey,
   isConnected: isConnected,
   getStatus: getStatus,
   connectToMongoUri: connectToMongoUri,
