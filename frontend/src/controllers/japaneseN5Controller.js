@@ -60,7 +60,10 @@
       // 25 Lessons state
       this.state.activeJpPhase = "jp_p1";
       this.state.activeJpLesson = 1;
-      this.state.activeJpStep = "vocab"; // "vocab" | "grammar" | "dialogue" | "drills" | "test"
+      this.state.activeJpStep = "video"; // "video" | "vocab" | "grammar" | "dialogue" | "drills" | "test"
+      this.state.jpActiveVideoIsDrive = false;
+      this.state.jpActiveMediaKind = "video";
+      this.state.jpActiveMediaId = "";
       this.state.jpVocabGroupIdx = 0;
       this.state.jpVocabSearch = "";
       this.state.jpDrillInputs = {};
@@ -219,8 +222,53 @@
       return null;
     },
 
+    // ---- GOOGLE DRIVE MEDIA (video bài giảng, PDF tài liệu, audio nghe) ----
+    getJpDriveLesson(lessonNum) {
+      var dm = window.JapaneseN5DriveMedia;
+      return (dm && dm.lessons && dm.lessons[String(lessonNum)]) || null;
+    },
+
+    getJpDriveLessonVideos(lessonNum) {
+      var l = this.getJpDriveLesson(lessonNum);
+      return (l && Array.isArray(l.videos)) ? l.videos : [];
+    },
+
+    findJpDriveVideo(lessonNum, fileName) {
+      var dm = window.JapaneseN5DriveMedia;
+      if (!dm) return null;
+      var pool = lessonNum
+        ? this.getJpDriveLessonVideos(lessonNum)
+        : [].concat(dm.kanaVideos || [], dm.katakanaVideos || [], dm.funVideos || []);
+      var target = normFileNameKey(fileName);
+      for (var i = 0; i < pool.length; i++) {
+        if (pool[i].name === fileName || normFileNameKey(pool[i].name) === target) return pool[i];
+      }
+      return null;
+    },
+
+    openJpDriveMedia(id, title, kind) {
+      this.ensureJpState();
+      if (!id) return;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      this.state.jpActiveVideoUrl = "https://drive.google.com/file/d/" + id + "/preview";
+      this.state.jpActiveVideoTitle = title || "";
+      this.state.jpActiveVideoIsDrive = true;
+      this.state.jpActiveMediaKind = kind || "video";
+      this.state.jpActiveMediaId = id;
+      this.renderJpKeepScroll();
+      setTimeout(function () {
+        var box = document.getElementById("jpCinemaBox");
+        if (box && typeof box.scrollIntoView === "function") box.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    },
+
     playJpVideo(lessonNum, fileName) {
       this.ensureJpState();
+      var driveHit = this.findJpDriveVideo(lessonNum, fileName);
+      if (driveHit) {
+        this.openJpDriveMedia(driveHit.id, driveHit.title, "video");
+        return;
+      }
       var found = this.resolveJpLocalVideo(lessonNum, fileName);
       if (!found) {
         this.toast("Hãy chọn thư mục <strong>N5 Dũng Mori 2024</strong> (đã giải nén trên máy) để phát trực tiếp Video bài giảng 1080p không tốn dung lượng mạng!", "info");
@@ -228,6 +276,9 @@
         return;
       }
       this.state.jpActiveVideoUrl = found.url;
+      this.state.jpActiveVideoIsDrive = false;
+      this.state.jpActiveMediaKind = "video";
+      this.state.jpActiveMediaId = "";
       this.state.jpActiveVideoTitle = String(fileName || "").replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "");
       this.renderJpKeepScroll();
     },
@@ -235,7 +286,98 @@
     closeJpVideoPlayer() {
       this.state.jpActiveVideoUrl = "";
       this.state.jpActiveVideoTitle = "";
+      this.state.jpActiveVideoIsDrive = false;
+      this.state.jpActiveMediaId = "";
       this.renderJpKeepScroll();
+    },
+
+    renderJpMediaButton(it, kind, idxLabel) {
+      var isOpen = this.state.jpActiveMediaId === it.id;
+      var icon = kind === "pdf" ? "fa-file-pdf" : (kind === "audio" ? "fa-headphones" : "fa-circle-play");
+      var baseCls = kind === "pdf"
+        ? (isOpen ? "bg-indigo-600 border-indigo-600 text-white" : "bg-white border-slate-200 hover:border-indigo-300 text-slate-800")
+        : (isOpen ? "bg-rose-600 border-rose-600 text-white shadow-sm" : "bg-white border-slate-200 hover:border-rose-300 hover:bg-rose-50/40 text-slate-800");
+      return (
+        '<button type="button" onclick=\'App.openJpDriveMedia(' + JSON.stringify(it.id) + ', ' + JSON.stringify(it.title) + ', ' + JSON.stringify(kind) + ')\' class="p-3 rounded-xl border text-left flex items-center gap-2.5 transition ' + baseCls + '">' +
+          '<span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 ' + (isOpen ? "bg-white/20 text-white" : (kind === "pdf" ? "bg-indigo-50 text-indigo-600" : "bg-rose-50 text-rose-600")) + '">' +
+            '<i class="fa-solid ' + (isOpen && kind !== "pdf" ? "fa-volume-high" : icon) + '"></i>' +
+          '</span>' +
+          '<span class="min-w-0">' +
+            (idxLabel ? '<span class="block text-[10px] font-mono font-bold ' + (isOpen ? "text-rose-100" : "text-slate-400") + '">' + escJp(idxLabel) + '</span>' : "") +
+            '<span class="block text-xs font-bold truncate">' + escJp(it.title) + '</span>' +
+          '</span>' +
+        '</button>'
+      );
+    },
+
+    renderJpLectureStudio(curLesson) {
+      var self = this;
+      var driveL = this.getJpDriveLesson(curLesson.lesson);
+      var dVideos = (driveL && driveL.videos) || [];
+      var dDocs = (driveL && driveL.docs) || [];
+      var localNames = curLesson.videos || [];
+      var rootUrl = (window.JapaneseN5DriveMedia && window.JapaneseN5DriveMedia.rootFolderUrl) || "";
+
+      var listHtml = "";
+      if (dVideos.length) {
+        listHtml =
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+            dVideos.map(function (v, i) { return self.renderJpMediaButton(v, "video", "VIDEO " + (i + 1) + "/" + dVideos.length); }).join("") +
+          '</div>';
+      } else if (localNames.length) {
+        listHtml =
+          '<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">' +
+            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Video Bài ' + curLesson.lesson + ' đang được tải lên Google Drive. Trong lúc chờ, bạn có thể bấm <strong>Chọn thư mục trên máy</strong> để xem bản offline.' +
+          '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+            localNames.map(function (vf) {
+              var cleanT = vf.replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "");
+              var linked = Boolean(self.resolveJpLocalVideo(curLesson.lesson, vf));
+              return (
+                '<button type="button" onclick=\'App.playJpVideo(' + curLesson.lesson + ', ' + JSON.stringify(vf) + ')\' class="p-3 rounded-xl border text-left flex items-center gap-2.5 transition ' + (linked ? "bg-rose-50/50 border-rose-200" : "bg-slate-50 border-slate-200 hover:border-rose-300") + '">' +
+                  '<i class="fa-solid fa-circle-play ' + (linked ? "text-rose-600" : "text-slate-400") + '"></i>' +
+                  '<span class="text-xs font-bold text-slate-800 truncate">' + escJp(cleanT) + '</span>' +
+                '</button>'
+              );
+            }).join("") +
+          '</div>';
+      }
+
+      var firstVideo = dVideos[0];
+      return (
+        '<div class="academic-card overflow-hidden">' +
+          '<div class="p-4 sm:p-5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">' +
+            '<div class="flex items-start gap-3 min-w-0">' +
+              '<span class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center text-sm shadow-md shrink-0"><i class="fa-solid fa-play"></i></span>' +
+              '<div class="min-w-0">' +
+                '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300 block">BƯỚC 0 • VIDEO BÀI GIẢNG GỐC DŨNG MORI</span>' +
+                '<h4 class="text-sm sm:text-base font-display font-extrabold truncate">Bài ' + curLesson.lesson + ': ' + (dVideos.length || localNames.length) + ' video' + (dDocs.length ? (' • ' + dDocs.length + ' tài liệu PDF') : "") + '</h4>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              (!this.state.jpActiveVideoUrl && firstVideo ? '<button type="button" onclick=\'App.openJpDriveMedia(' + JSON.stringify(firstVideo.id) + ', ' + JSON.stringify(firstVideo.title) + ', "video")\' class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"><i class="fa-solid fa-play mr-1"></i>Xem video đầu tiên</button>' : "") +
+              (rootUrl ? '<a href="' + escJp(rootUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold"><i class="fa-brands fa-google-drive text-emerald-400 mr-1"></i>Thư mục Drive</a>' : "") +
+              '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold"><i class="fa-solid fa-folder-open mr-1"></i>' + (this.state.jpLocalVideoCount ? ("Offline: " + this.state.jpLocalVideoCount + " file") : "Chọn thư mục trên máy") + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="p-4 sm:p-5 space-y-4">' +
+            this.renderJpActiveCinemaBox() +
+            (listHtml ? '<div class="space-y-2"><span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-list-ol mr-1"></i>Danh sách video (học theo thứ tự)</span>' + listHtml + '</div>' : "") +
+            (dDocs.length ? (
+              '<div class="space-y-2">' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-paperclip mr-1"></i>Tài liệu PDF đi kèm bài</span>' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                  dDocs.map(function (d) { return self.renderJpMediaButton(d, "pdf", ""); }).join("") +
+                '</div>' +
+              '</div>'
+            ) : "") +
+            '<p class="text-[11px] text-slate-500"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Nếu khung phát báo cần quyền truy cập, hãy đăng nhập Google hoặc bấm <strong>Mở trên Drive</strong> trên thanh phát.</p>' +
+          '</div>' +
+          '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
+            '<button type="button" onclick="App.setJpLessonStep(\'vocab\')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Xem xong? Sang Bước 1: Từ vựng (' + (curLesson.vocab || []).length + ') <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+          '</div>' +
+        '</div>'
+      );
     },
 
     // ========================================================================
@@ -452,6 +594,27 @@
               );
             }).join("") +
           '</div>';
+      } else if (tab === "VIDEOS" && window.JapaneseN5DriveMedia) {
+        var dmK = window.JapaneseN5DriveMedia;
+        var kSection = function (label, arr, kind) {
+          if (!arr || !arr.length) return "";
+          return (
+            '<div class="space-y-2">' +
+              '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">' + escJp(label) + ' (' + arr.length + ')</span>' +
+              '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">' +
+                arr.map(function (v, i) { return self.renderJpMediaButton(v, kind, kind === "pdf" ? "" : ("VIDEO " + (i + 1))); }).join("") +
+              '</div>' +
+            '</div>'
+          );
+        };
+        bodyHtml =
+          '<div class="space-y-4">' +
+            this.renderJpActiveCinemaBox() +
+            kSection("1. Bảng chữ cái Hiragana", dmK.kanaVideos, "video") +
+            kSection("2. Bảng chữ cái Katakana", dmK.katakanaVideos, "video") +
+            kSection("3. Các bài học thú vị", dmK.funVideos, "video") +
+            kSection("4. Sách & Tài liệu học tập gốc", [].concat(dmK.rootDocs || [], dmK.books || []), "pdf") +
+          '</div>';
       } else if (tab === "VIDEOS") {
         bodyHtml =
           '<div class="space-y-3">' +
@@ -603,6 +766,9 @@
       this.state.jpVocabGroupIdx = 0;
       this.state.jpVocabSearch = "";
       this.state.jpActiveVideoUrl = "";
+      this.state.jpActiveVideoIsDrive = false;
+      this.state.jpActiveMediaId = "";
+      this.state.activeJpStep = (this.getJpDriveLessonVideos(lessonNum).length || (lObj.videos || []).length) ? "video" : "vocab";
       this.saveJpProgress();
       this.renderJpKeepScroll();
     },
@@ -717,13 +883,24 @@
 
     renderJpActiveCinemaBox() {
       if (!this.state.jpActiveVideoUrl) return "";
+      var isDrive = Boolean(this.state.jpActiveVideoIsDrive);
+      var kind = this.state.jpActiveMediaKind || "video";
+      var label = kind === "pdf" ? "Đang mở tài liệu" : (kind === "audio" ? "Đang phát audio" : "Đang phát");
+      var viewUrl = isDrive && this.state.jpActiveMediaId ? ("https://drive.google.com/file/d/" + this.state.jpActiveMediaId + "/view") : "";
+      var frameCls = kind === "pdf" ? "w-full h-[70vh] min-h-[420px] bg-white" : (kind === "audio" ? "w-full h-24 bg-slate-950" : "w-full aspect-video bg-black");
+      var body = isDrive
+        ? '<iframe src="' + escJp(this.state.jpActiveVideoUrl) + '" class="' + frameCls + ' border-0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>'
+        : '<video src="' + escJp(this.state.jpActiveVideoUrl) + '" controls autoplay class="w-full aspect-video bg-black"></video>';
       return (
-        '<div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg space-y-0">' +
+        '<div id="jpCinemaBox" class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg">' +
           '<div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2 text-xs">' +
-            '<span class="font-extrabold truncate"><i class="fa-solid fa-film text-rose-400 mr-1.5"></i>Đang phát: ' + escJp(this.state.jpActiveVideoTitle) + '</span>' +
-            '<button type="button" onclick="App.closeJpVideoPlayer()" class="text-slate-400 hover:text-rose-400 font-bold">Đóng Video ✕</button>' +
+            '<span class="font-extrabold truncate"><i class="fa-solid ' + (kind === "pdf" ? "fa-file-pdf" : "fa-film") + ' text-rose-400 mr-1.5"></i>' + label + ': ' + escJp(this.state.jpActiveVideoTitle) + '</span>' +
+            '<span class="flex items-center gap-3 shrink-0">' +
+              (viewUrl ? '<a href="' + escJp(viewUrl) + '" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:underline font-bold">Mở trên Drive ↗</a>' : "") +
+              '<button type="button" onclick="App.closeJpVideoPlayer()" class="text-slate-400 hover:text-rose-400 font-bold">Đóng ✕</button>' +
+            '</span>' +
           '</div>' +
-          '<video src="' + escJp(this.state.jpActiveVideoUrl) + '" controls autoplay class="w-full aspect-video bg-black"></video>' +
+          body +
         '</div>'
       );
     },
@@ -744,7 +921,9 @@
 
       // Build active step content
       var stepHtml = "";
-      if (step === "vocab") {
+      if (step === "video") {
+        stepHtml = this.renderJpLectureStudio(curLesson);
+      } else if (step === "vocab") {
         var vocabArr = curLesson.vocab || [];
         var groups = [...new Set(vocabArr.map(function (v) { return v.group || ("Từ vựng Bài " + curLesson.lesson); }))];
         var gIdx = Math.min(this.state.jpVocabGroupIdx, Math.max(0, groups.length - 1));
@@ -974,13 +1153,13 @@
               }).join("") +
             '</div>' +
             '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'test\')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-trophy mr-1"></i>Sang Bước 5: Video & Thi Qua Bài <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'test\')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-trophy mr-1"></i>Sang Bước 5: Thi Qua Bài <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else {
         var qList = curLesson.quiz || [];
         var isSub = Boolean(this.state.jpLessonQuizSubmitted[curLesson.lesson]);
-        var videos = curLesson.videos || [];
+        var videos = [];
         stepHtml =
           '<div class="space-y-4">' +
             '<!-- Local Video Lecture Studio -->' +
@@ -1121,11 +1300,12 @@
                 '<!-- 5-Step Pipeline -->' +
                 '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-slate-100 p-1.5 rounded-2xl">' +
                   [
+                    { id: "video", lbl: "🎬 Bài giảng (" + (self.getJpDriveLessonVideos(curLesson.lesson).length || (curLesson.videos || []).length) + ")" },
                     { id: "vocab", lbl: "1. Từ vựng (" + (curLesson.vocab || []).length + ")" },
                     { id: "grammar", lbl: "2. Ngữ pháp (" + (curLesson.grammar || []).length + ")" },
                     { id: "dialogue", lbl: "3. Hội thoại Kaiwa" },
                     { id: "drills", lbl: "4. Đặt câu (" + (curLesson.drills || []).length + ")" },
-                    { id: "test", lbl: "🏆 5. Video & Thi" }
+                    { id: "test", lbl: "🏆 5. Thi qua bài" }
                   ].map(function (st) {
                     var act = step === st.id;
                     return '<button type="button" onclick="App.setJpLessonStep(\'' + st.id + '\')" class="flex-1 min-w-fit px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ' + (act ? "bg-white text-rose-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">' + st.lbl + '</button>';
@@ -1522,6 +1702,21 @@
         : qs;
       var sections = [...new Set(visibleQs.map(function (q) { return q.section; }))];
 
+      var dmE = window.JapaneseN5DriveMedia && window.JapaneseN5DriveMedia.exams && window.JapaneseN5DriveMedia.exams[exam.id];
+      var examMediaHtml = "";
+      if (dmE && ((dmE.docs || []).length || (dmE.audio || []).length)) {
+        examMediaHtml =
+          '<div class="academic-card p-4 sm:p-5 space-y-3">' +
+            '<div>' +
+              '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">ĐỀ GỐC & BÀI NGHE (聴解) TỪ GOOGLE DRIVE</span>' +
+              '<h4 class="text-sm font-display font-extrabold text-slate-900">' + (dmE.docs || []).length + ' file PDF đề/đáp án • ' + (dmE.audio || []).length + ' bài nghe</h4>' +
+            '</div>' +
+            this.renderJpActiveCinemaBox() +
+            ((dmE.docs || []).length ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + dmE.docs.map(function (d) { return self.renderJpMediaButton(d, "pdf", ""); }).join("") + '</div>' : "") +
+            ((dmE.audio || []).length ? '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' + dmE.audio.map(function (a, i) { return self.renderJpMediaButton(a, "audio", "BÀI NGHE " + (i + 1)); }).join("") + '</div>' : "") +
+          '</div>';
+      }
+
       return (
         '<div class="space-y-5">' +
           '<!-- Exam Selector Cards -->' +
@@ -1540,6 +1735,8 @@
               );
             }).join("") +
           '</div>' +
+
+          examMediaHtml +
 
           (isSub ? (
             '<div class="academic-card p-5 border-2 ' + (passed ? "border-emerald-500 bg-emerald-50/40" : "border-rose-400 bg-rose-50/40") + ' flex flex-wrap items-center justify-between gap-4">' +
