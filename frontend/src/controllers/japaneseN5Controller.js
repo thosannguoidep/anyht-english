@@ -727,7 +727,7 @@
               return '<div class="space-y-4">' +
                 self.renderJpActiveCinemaBox() +
                 sec("1. Livestream Đọc hiểu & Chữa đề JLPT N4", d4.livestreamVideos, "video") +
-                sec("2. Sách giáo trình & Tài liệu gốc N4", [].concat(d4.books || [], d4.rootDocs || []), "pdf") +
+                '<button type="button" onclick="App.switchJpSection(\'library\')" class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-book-open"></i>Sách giáo trình & tài liệu PDF đã chuyển sang tab “📖 Thư viện tài liệu” →</button>' +
                 '<a href="' + escJp(d4.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex text-xs font-bold text-indigo-600 hover:underline"><i class="fa-brands fa-google-drive mr-1"></i>Mở toàn bộ thư mục N4 trên Google Drive ↗</a>' +
               '</div>';
             })() : mode === "LIVESTREAM" ? (
@@ -2341,6 +2341,127 @@
     // ========================================================================
     // MASTER VIEW: TIẾNG NHẬT JLPT SONG CẤP N5 & N4 (DŨNG MORI)
     // ========================================================================
+    // ========================================================================
+    // MODULE 5: THƯ VIỆN TÀI LIỆU PDF (SÁCH GIÁO TRÌNH • PDF BÀI HỌC • LUYỆN THI)
+    // ========================================================================
+    getJpLibraryGroups() {
+      var lvl = this.getActiveJpLevel();
+      var dm = this.getActiveJpDriveMedia();
+      var jp = this.getActiveJpData();
+      if (!dm) return [];
+      var groups = [];
+      var push = function (id, title, icon, items, desc) {
+        if (items && items.length) groups.push({ id: id, title: title, icon: icon, items: items, desc: desc || "" });
+      };
+      push("books", "Sách giáo trình gốc Dũng Mori " + lvl, "fa-book", [].concat(dm.books || [], dm.rootDocs || []), "Sách giáo khoa, Từ vựng & ngữ pháp, Đọc hiểu, Nghe hiểu, Kanji");
+      var pr = dm.practice || {};
+      push("p_kanji", "Luyện thi JLPT " + lvl + " — Chữ Hán", "fa-language", pr.kanji, "Đề luyện đọc – viết chữ Hán");
+      push("p_vocab", "Luyện thi JLPT " + lvl + " — Từ vựng", "fa-spell-check", pr.vocab, "Đề luyện từ vựng theo dạng thi");
+      push("p_gram", "Luyện thi JLPT " + lvl + " — Ngữ pháp", "fa-diagram-project", pr.grammar, "Đề luyện ngữ pháp & sắp xếp câu");
+      var examDocs = [];
+      (jp && jp.mockExams || []).forEach(function (ex, i) {
+        var e = dm.exams && dm.exams[ex.id];
+        (e && e.docs || []).forEach(function (d) {
+          examDocs.push({ id: d.id, name: d.name, title: "Đề " + (i + 1) + " · " + d.title.replace(/^Dungmori - Khóa học N\d\s*_\s*/i, "") });
+        });
+      });
+      push("exams", "Đề thi thử JLPT " + lvl + " (bản PDF gốc)", "fa-file-circle-check", examDocs, "Làm online tại tab Thi Thử, bản PDF để in");
+      var lessonDocs = [];
+      Object.keys(dm.lessons || {}).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (n) {
+        (dm.lessons[n].docs || []).forEach(function (d) {
+          var t = /bài\s*\d+/i.test(d.title) ? d.title : (d.title + " – Bài " + n);
+          lessonDocs.push({ id: d.id, name: d.name, title: t, lesson: Number(n) });
+        });
+      });
+      push("lessons", "PDF theo từng bài (" + (lvl === "N4" ? "Bài 26–50" : "Bài 1–25") + ")", "fa-folder-open", lessonDocs, "Từ vựng, ngữ pháp, chữ Hán, đọc hiểu của mỗi bài");
+      return groups;
+    },
+
+    filterJpLibrary(raw) {
+      var norm = function (s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
+      };
+      var q = norm(raw);
+      var box = document.getElementById("jpLibrary");
+      if (!box) return;
+      var total = 0;
+      box.querySelectorAll("[data-lib-group]").forEach(function (grp) {
+        var shown = 0;
+        grp.querySelectorAll("[data-lib-item]").forEach(function (el) {
+          var ok = !q || (el.getAttribute("data-search") || "").indexOf(q) !== -1;
+          el.style.display = ok ? "" : "none";
+          if (ok) shown++;
+        });
+        grp.style.display = shown ? "" : "none";
+        if (q && shown && grp.tagName === "DETAILS") grp.open = true;
+        total += shown;
+      });
+      var empty = document.getElementById("jpLibraryEmpty");
+      if (empty) empty.style.display = total ? "none" : "";
+    },
+
+    renderJpLibrary() {
+      var self = this;
+      var lvl = this.getActiveJpLevel();
+      var accent = lvl === "N4" ? "indigo" : "rose";
+      var groups = this.getJpLibraryGroups();
+      var dm = this.getActiveJpDriveMedia();
+      if (!groups.length) {
+        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Chưa có tài liệu PDF trên Google Drive cho cấp ' + lvl + '.</div>';
+      }
+      var norm = function (s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+      };
+      var total = groups.reduce(function (s, g) { return s + g.items.length; }, 0);
+      return (
+        '<div id="jpLibrary" class="space-y-4">' +
+          '<div class="academic-card p-4 sm:p-5 space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-' + accent + '-600 block">Thư viện tài liệu JLPT ' + lvl + '</span>' +
+                '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' file PDF · ' + groups.length + ' nhóm</h3>' +
+              '</div>' +
+              (dm && dm.rootFolderUrl ? '<a href="' + escJp(dm.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><i class="fa-brands fa-google-drive text-emerald-500 mr-1"></i>Mở trên Drive</a>' : "") +
+            '</div>' +
+            '<div class="relative">' +
+              '<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
+              '<input type="text" autocomplete="off" placeholder="Tìm tài liệu (vd: sách giáo khoa, kanji, bài 37, đọc hiểu, đề 3)..." oninput="App.filterJpLibrary(this.value)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-' + accent + '-500 focus:outline-none text-sm" />' +
+            '</div>' +
+          '</div>' +
+          this.renderJpActiveCinemaBox() +
+          groups.map(function (g, gi) {
+            var openAttr = (self.state.jpLibOpenGroup ? self.state.jpLibOpenGroup === g.id : gi === 0) ? " open" : "";
+            return (
+              '<details data-lib-group class="academic-card overflow-hidden group"' + openAttr + '>' +
+                '<summary class="list-none cursor-pointer p-4 flex items-center gap-3 hover:bg-slate-50 transition">' +
+                  '<span class="w-9 h-9 rounded-xl bg-' + accent + '-50 text-' + accent + '-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
+                  '<span class="flex-1 min-w-0">' +
+                    '<span class="block text-sm font-display font-extrabold text-slate-900 truncate">' + escJp(g.title) + '</span>' +
+                    '<span class="block text-[11px] text-slate-500 truncate">' + escJp(g.desc) + '</span>' +
+                  '</span>' +
+                  '<span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">' + g.items.length + '</span>' +
+                  '<i class="fa-solid fa-chevron-down text-xs text-slate-400 transition group-open:rotate-180"></i>' +
+                '</summary>' +
+                '<div class="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">' +
+                  g.items.map(function (it) {
+                    var isOpen = self.state.jpActiveMediaId === it.id;
+                    return (
+                      '<button type="button" data-lib-item data-search="' + escJp(norm(g.title + " " + it.title + " " + (it.lesson ? "bai " + it.lesson : ""))) + '" onclick=\'App.state.jpLibOpenGroup="' + g.id + '";App.openJpDriveMedia(' + JSON.stringify(it.id) + ', ' + JSON.stringify(it.title) + ', "pdf")\' class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition ' +
+                        (isOpen ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
+                        '<i class="fa-solid fa-file-pdf ' + (isOpen ? "text-white" : "text-rose-500") + ' shrink-0"></i>' +
+                        '<span class="text-xs font-semibold truncate">' + escJp(it.title) + '</span>' +
+                      '</button>'
+                    );
+                  }).join("") +
+                '</div>' +
+              '</details>'
+            );
+          }).join("") +
+          '<p id="jpLibraryEmpty" style="display:none" class="text-center text-xs text-slate-500 py-6">Không tìm thấy tài liệu phù hợp.</p>' +
+        '</div>'
+      );
+    },
+
     renderJapaneseN5() {
       this.ensureJpState();
       var lvl = this.getActiveJpLevel();
@@ -2376,6 +2497,8 @@
             { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Bài Chữ Hán N5", desc: "Âm Hán Việt, Kun/On & Từ ghép" },
             { id: "jlpt", badge: "Sát Hạch N5", title: "🏆 Thi Thử JLPT N5 (" + examCount + " Đề)", desc: "Đề chuẩn Dũng Mori có bấm giờ" }
           ];
+      var libCount = this.getJpLibraryGroups().reduce(function (s, g) { return s + g.items.length; }, 0);
+      pillarTabs.push({ id: "library", badge: "Tài liệu PDF (" + libCount + ")", title: "📖 Thư viện tài liệu " + lvl, desc: "Sách giáo trình, PDF bài học & luyện thi" });
 
       return (
         '<div class="space-y-5 view-animate">' +
@@ -2438,7 +2561,7 @@
             '</div>' +
 
             '<!-- 4 Logical Pillar Navigation Tabs -->' +
-            '<div class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
               pillarTabs.map(function (t) {
                 var act = sec === t.id;
                 return (
@@ -2457,6 +2580,7 @@
           (sec === "lessons" ? this.renderJpLessonsWorkspace() : "") +
           (sec === "kanji" ? this.renderJpKanjiWorkspace() : "") +
           (sec === "jlpt" ? this.renderJpMockExamWorkspace() : "") +
+          (sec === "library" ? this.renderJpLibrary() : "") +
         '</div>'
       );
     }
