@@ -2552,6 +2552,7 @@
     // ========================================================================
     getJpLibraryGroups() {
       var lvl = this.getActiveJpLevel();
+      var self = this;
       var dm = this.getActiveJpDriveMedia();
       var jp = this.getActiveJpData();
       if (!dm) return [];
@@ -2561,26 +2562,68 @@
       };
       push("books", "Sách giáo trình gốc Dũng Mori " + lvl, "fa-book", [].concat(dm.books || [], dm.rootDocs || []), "Sách giáo khoa, Từ vựng & ngữ pháp, Đọc hiểu, Nghe hiểu, Kanji");
       var pr = dm.practice || {};
-      push("p_kanji", "Luyện thi JLPT " + lvl + " — Chữ Hán", "fa-language", pr.kanji, "Đề luyện đọc – viết chữ Hán");
-      push("p_vocab", "Luyện thi JLPT " + lvl + " — Từ vựng", "fa-spell-check", pr.vocab, "Đề luyện từ vựng theo dạng thi");
-      push("p_gram", "Luyện thi JLPT " + lvl + " — Ngữ pháp", "fa-diagram-project", pr.grammar, "Đề luyện ngữ pháp & sắp xếp câu");
+      var withPractice = function (arr, gid) {
+        return (arr || []).map(function (d) {
+          var m = String(d.title).match(/Đề\s*(\d+)/);
+          var tid = m ? ("n4p_" + gid + "_" + m[1]) : "";
+          var ok = tid && self.findJpPracticeTest(tid);
+          return Object.assign({}, d, ok ? { action: { type: "practice", arg: tid, label: "Làm bài", qn: ok.test.questions.length } } : {});
+        });
+      };
+      push("p_kanji", "Luyện thi JLPT " + lvl + " — Chữ Hán", "fa-language", withPractice(pr.kanji, "kanji"), "Làm trực tiếp trên web · chấm ngay từng câu");
+      push("p_vocab", "Luyện thi JLPT " + lvl + " — Từ vựng", "fa-spell-check", withPractice(pr.vocab, "vocab"), "Làm trực tiếp trên web · chấm ngay từng câu");
+      push("p_gram", "Luyện thi JLPT " + lvl + " — Ngữ pháp", "fa-diagram-project", withPractice(pr.grammar, "grammar"), "Làm trực tiếp trên web · chấm ngay từng câu");
       var examDocs = [];
       (jp && jp.mockExams || []).forEach(function (ex, i) {
         var e = dm.exams && dm.exams[ex.id];
         (e && e.docs || []).forEach(function (d) {
-          examDocs.push({ id: d.id, name: d.name, title: "Đề " + (i + 1) + " · " + d.title.replace(/^Dungmori - Khóa học N\d\s*_\s*/i, "") });
+          examDocs.push({ id: d.id, name: d.name, title: "Đề " + (i + 1) + " · " + d.title.replace(/^Dungmori - Khóa học N\d\s*_\s*/i, ""), action: { type: "exam", arg: ex.id, label: "Thi online", qn: (ex.questions || []).length } });
         });
       });
-      push("exams", "Đề thi thử JLPT " + lvl + " (bản PDF gốc)", "fa-file-circle-check", examDocs, "Làm online tại tab Thi Thử, bản PDF để in");
+      push("exams", "Đề thi thử JLPT " + lvl, "fa-file-circle-check", examDocs, "Thi online có bấm giờ & chấm điểm · kèm PDF đề gốc");
       var lessonDocs = [];
       Object.keys(dm.lessons || {}).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (n) {
         (dm.lessons[n].docs || []).forEach(function (d) {
           var t = /bài\s*\d+/i.test(d.title) ? d.title : (d.title + " – Bài " + n);
-          lessonDocs.push({ id: d.id, name: d.name, title: t, lesson: Number(n) });
+          var low = t.toLowerCase();
+          var step = /ngữ pháp/.test(low) ? "grammar" : (/đọc hiểu|hội thoại|nghe/.test(low) ? "dialogue" : (/minna|từ vựng/.test(low) ? "vocab" : (/chữ hán|kanji|bộ thủ/.test(low) ? "kanji" : "test")));
+          var lbl = { grammar: "Học ngữ pháp", dialogue: "Đọc hiểu", vocab: "Học từ vựng", kanji: "Học chữ Hán", test: "Làm bài" }[step];
+          lessonDocs.push({ id: d.id, name: d.name, title: t, lesson: Number(n), action: { type: "lesson", arg: Number(n), step: step, label: lbl } });
         });
       });
-      push("lessons", "PDF theo từng bài (" + (lvl === "N4" ? "Bài 26–50" : "Bài 1–25") + ")", "fa-folder-open", lessonDocs, "Từ vựng, ngữ pháp, chữ Hán, đọc hiểu của mỗi bài");
+      push("lessons", "Tài liệu theo từng bài (" + (lvl === "N4" ? "Bài 26–50" : "Bài 1–25") + ")", "fa-folder-open", lessonDocs, "Bấm để học & làm bài tương tác ngay · kèm PDF gốc");
       return groups;
+    },
+
+    openJpLibraryAction(type, arg, step) {
+      this.ensureJpState();
+      this.state.jpActiveVideoUrl = "";
+      this.state.jpActiveMediaId = "";
+      if (type === "practice") {
+        this.state.jpExamMode = "PRACTICE";
+        this.state.jpPracticeTestId = arg;
+        this.state.activeJpSection = "jlpt";
+      } else if (type === "exam") {
+        this.state.jpExamMode = "MOCK";
+        this.state.activeJpSection = "jlpt";
+        this.selectJpMockExam(arg);
+      } else if (type === "lesson") {
+        var n = Number(arg);
+        if (step === "kanji" && n >= 26) {
+          this.state.activeJpSection = "kanji";
+          this.state.jpKanjiChapter = n;
+          this.state.jpKanjiSearch = "";
+          this.state.jpKanjiQuizActive = false;
+          var ch = (this.getActiveJpData().kanjiChapters || []).find(function (c) { return c.chapter === n; });
+          if (ch && ch.items && ch.items[0]) this.state.jpSelectedKanjiId = ch.items[0].id;
+        } else {
+          this.state.activeJpSection = "lessons";
+          this.selectJpLesson(n);
+          this.state.activeJpStep = step === "kanji" ? "vocab" : step;
+        }
+      }
+      this.render();
+      if (typeof window !== "undefined" && typeof window.scrollTo === "function") window.scrollTo({ top: 0, behavior: "instant" });
     },
 
     filterJpLibrary(raw) {
@@ -2625,7 +2668,7 @@
             '<div class="flex flex-wrap items-center justify-between gap-2">' +
               '<div>' +
                 '<span class="text-[11px] font-extrabold uppercase tracking-wider text-' + accent + '-600 block">Thư viện tài liệu JLPT ' + lvl + '</span>' +
-                '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' file PDF · ' + groups.length + ' nhóm</h3>' +
+                '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' tài liệu · ' + groups.length + ' nhóm · bấm để học & làm bài ngay</h3>' +
               '</div>' +
               '<div class="flex flex-wrap gap-2">' +
                 (lvl === "N4" && window.JapaneseN4Practice ? '<button type="button" onclick="App.state.jpExamMode=\'PRACTICE\';App.state.jpPracticeTestId=\'\';App.switchJpSection(\'jlpt\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-pen-to-square mr-1"></i>Làm đề luyện thi trực tiếp trên web</button>' : "") +
@@ -2654,12 +2697,33 @@
                 '<div class="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">' +
                   g.items.map(function (it) {
                     var isOpen = self.state.jpActiveMediaId === it.id;
+                    var a = it.action;
+                    var search = escJp(norm(g.title + " " + it.title + " " + (it.lesson ? "bai " + it.lesson : "")));
+                    var pdfClick = 'App.state.jpLibOpenGroup="' + g.id + '";App.openJpDriveMedia(' + JSON.stringify(it.id) + ', ' + JSON.stringify(it.title) + ', "pdf")';
+                    if (!a) {
+                      return (
+                        '<button type="button" data-lib-item data-search="' + search + '" onclick=\'' + pdfClick + '\' class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition ' +
+                          (isOpen ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
+                          '<i class="fa-solid fa-book-open ' + (isOpen ? "text-white" : "text-" + accent + "-500") + ' shrink-0"></i>' +
+                          '<span class="text-xs font-semibold truncate flex-1">' + escJp(it.title) + '</span>' +
+                          '<span class="text-[10px] font-bold ' + (isOpen ? "text-white/80" : "text-slate-400") + '">Đọc</span>' +
+                        '</button>'
+                      );
+                    }
+                    var best = a.type === "practice" ? self.state.jpMockBestScores[a.arg] : (a.type === "exam" ? self.state.jpMockBestScores[a.arg] : (a.type === "lesson" && self.state.jpCompletedLessons[a.arg] ? 100 : 0));
+                    var meta = a.type === "lesson" ? ("Bài " + a.arg) : (a.qn ? a.qn + " câu" : "");
                     return (
-                      '<button type="button" data-lib-item data-search="' + escJp(norm(g.title + " " + it.title + " " + (it.lesson ? "bai " + it.lesson : ""))) + '" onclick=\'App.state.jpLibOpenGroup="' + g.id + '";App.openJpDriveMedia(' + JSON.stringify(it.id) + ', ' + JSON.stringify(it.title) + ', "pdf")\' class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition ' +
-                        (isOpen ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
-                        '<i class="fa-solid fa-file-pdf ' + (isOpen ? "text-white" : "text-rose-500") + ' shrink-0"></i>' +
-                        '<span class="text-xs font-semibold truncate">' + escJp(it.title) + '</span>' +
-                      '</button>'
+                      '<div data-lib-item data-search="' + search + '" class="flex items-stretch rounded-xl border overflow-hidden transition ' + (best >= 80 ? "border-emerald-300 bg-emerald-50/40" : "border-slate-200 bg-white hover:border-" + accent + "-300") + '">' +
+                        '<button type="button" onclick="App.openJpLibraryAction(\'' + a.type + '\',\'' + a.arg + '\',\'' + (a.step || "") + '\')" class="flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2.5 text-left">' +
+                          '<span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ' + (best >= 80 ? "bg-emerald-500 text-white" : "bg-" + accent + "-50 text-" + accent + "-600") + '"><i class="fa-solid ' + (best >= 80 ? "fa-check" : "fa-pen-to-square") + ' text-xs"></i></span>' +
+                          '<span class="min-w-0 flex-1">' +
+                            '<span class="block text-xs font-bold text-slate-900 truncate">' + escJp(it.title) + '</span>' +
+                            '<span class="block text-[10.5px] text-slate-500">' + escJp(meta) + (best && a.type !== "lesson" ? ' · cao nhất ' + best + '%' : "") + '</span>' +
+                          '</span>' +
+                          '<span class="shrink-0 px-2 py-1 rounded-lg bg-' + accent + '-600 text-white text-[10.5px] font-extrabold">' + escJp(a.label) + '</span>' +
+                        '</button>' +
+                        '<button type="button" onclick=\'' + pdfClick + '\' title="Xem PDF gốc" class="w-10 shrink-0 border-l ' + (isOpen ? "bg-rose-500 text-white border-rose-500" : "border-slate-200 text-rose-500 hover:bg-rose-50") + ' flex items-center justify-center"><i class="fa-solid fa-file-pdf text-sm"></i></button>' +
+                      '</div>'
                     );
                   }).join("") +
                 '</div>' +
