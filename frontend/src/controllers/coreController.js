@@ -1184,8 +1184,9 @@ window.App = {
     if (roadmapBadge) roadmapBadge.textContent = `${done48Count}/48`;
 
     const doneJpCount = typeof this.getJpCompletedCount === "function" ? this.getJpCompletedCount() : 0;
+    const totalJpCount = typeof this.getJpTotalLessonsCount === "function" ? this.getJpTotalLessonsCount() : 50;
     const jpBadge = document.getElementById("japaneseN5Badge");
-    if (jpBadge) jpBadge.textContent = `${doneJpCount}/25`;
+    if (jpBadge) jpBadge.textContent = `${doneJpCount}/${totalJpCount}`;
 
     const xpFormatted = Math.max(0, Number(this.state.user.xp) || 0).toLocaleString("vi-VN");
     const streakVal = Math.max(0, Number(this.state.user.streak) || 0);
@@ -1527,7 +1528,7 @@ window.App = {
     const titles = {
       dashboard: "Tổng Quan Học Tập",
       roadmap48: "Lộ Trình 48 Ngày Lấy Gốc",
-      japanese_n5: "Tiếng Nhật JLPT N5 — Lộ Trình Dũng Mori",
+      japanese_n5: "Tiếng Nhật JLPT N5 & N4 — Lộ Trình Dũng Mori",
       it_esp_2: "Tiếng Anh Chuyên Ngành CNTT 2 (Coming Soon)",
       archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
       it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
@@ -2372,26 +2373,32 @@ window.App = {
               </div>
             `}
 
-            <!-- Japanese JLPT N5 (Dũng Mori) Spotlight Card -->
-            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-indigo-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Japanese JLPT N5 & N4 (Dũng Mori) Spotlight Card -->
+            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="flex items-start gap-3.5">
-                <span class="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
+                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 to-indigo-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
                   あ
                 </span>
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 — Lộ Trình Chuẩn Dũng Mori</h3>
-                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">Mới • ${this.getJpCompletedCount ? this.getJpCompletedCount() : 0}/25 Bài</span>
+                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 & N4 — Lộ Trình Chuẩn Dũng Mori</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">N5: ${this.getJpCompletedCount ? this.getJpCompletedCount("N5") : 0}/25</span>
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">Mới • N4: ${this.getJpCompletedCount ? this.getJpCompletedCount("N4") : 0}/25</span>
                   </div>
                   <p class="text-xs text-slate-600 leading-relaxed">
-                    Bảng chữ cái Hiragana & Katakana tương tác, trọn bộ <strong>25 Bài Minna × Dũng Mori</strong>, <strong>20 Bài Chữ Hán (Âm Hán Việt)</strong>, giọng đọc/chấm Mic Tiếng Nhật và <strong>3 Đề Thi Thử JLPT N5</strong>.
+                    Trọn bộ <strong>50 Bài Minna I & II × Dũng Mori (N5 & N4)</strong>, Bảng Kana & Cẩm nang 7 Thể Động từ/Kính ngữ N4, <strong>45 Bài Chữ Hán (~340 Kanji Âm Hán Việt)</strong>, chấm Mic Tiếng Nhật và <strong>6 Đề Thi Thử JLPT N5 – N4</strong>.
                   </p>
                 </div>
               </div>
-              <span class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center">
-                <span>Học Tiếng Nhật</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-              </span>
+              <div class="flex items-center gap-2 shrink-0 self-start sm:self-center" onclick="event.stopPropagation()">
+                <button type="button" onclick="App.switchTab('japanese_n5');App.switchJpLevel('N5')" class="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-extrabold shadow-sm transition">
+                  Học N5
+                </button>
+                <button type="button" onclick="App.switchTab('japanese_n5');App.switchJpLevel('N4')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1 transition">
+                  <span>Học N4</span>
+                  <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </button>
+              </div>
             </div>
           </div>
 

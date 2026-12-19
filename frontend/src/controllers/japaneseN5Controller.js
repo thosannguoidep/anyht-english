@@ -1,17 +1,109 @@
 // ============================================================================
-// TIẾNG NHẬT JLPT N5 TOÀN DIỆN (CHUẨN LỘ TRÌNH DŨNG MORI) — SENIOR EDTECH STUDIO
-// Kiến trúc 4 Trụ cột Logic:
-//   1. あア Bảng Chữ Cái (Hiragana & Katakana Gojuon + Quy tắc âm + Phản xạ Kana)
-//   2. 📚 Lộ Trình 25 Bài N5 (5 Chặng × 5 Bước: Từ vựng, Ngữ pháp, Kaiwa, Đặt câu, Thi)
-//   3. 🉐 Sổ Tay Chữ Hán N5 (20 Bài Kanji × Âm Hán Việt × Từ ghép × Đấu trường Kanji)
-//   4. 🏆 Phòng Thi Thử JLPT N5 (3 Đề chuẩn Dũng Mori có bấm giờ & giải thích chi tiết)
-//   + Kết nối Thư mục Video Gốc Offline 0GB upload & Giọng đọc/Mic Tiếng Nhật (ja-JP)
+// TIẾNG NHẬT JLPT SONG CẤP N5 & N4 TOÀN DIỆN (CHUẨN LỘ TRÌNH DŨNG MORI)
+// Kiến trúc EdTech Studio 2 Cấp độ × 4 Trụ cột Logic:
+//   [JLPT N5 • Bài 01–25]:
+//     1. あア Bảng Chữ Cái Kana (Hiragana & Katakana Gojuon + Quy tắc + Phản xạ)
+//     2. 📚 Lộ Trình 25 Bài N5 (5 Chặng × 6 Bước: Video, Từ vựng, Ngữ pháp, Kaiwa, Đặt câu, Thi)
+//     3. 🉐 Sổ Tay Chữ Hán N5 (20 Bài Kanji × Âm Hán Việt × Từ ghép × Phản xạ)
+//     4. 🏆 Phòng Thi Thử JLPT N5 (3 Đề chuẩn Dũng Mori + Audio Google Drive)
+//   [JLPT N4 • Bài 26–50]:
+//     1. ⚡ Cẩm Nang Chia Thể & Kính Ngữ N4 (+ Livestream Đọc hiểu & Ôn nhanh Kana)
+//     2. 📚 Lộ Trình 25 Bài N4 (Bài 26–50 • 5 Chặng × 6 Bước: Video, Từ vựng, Ngữ pháp, Đọc hiểu/Kaiwa, Đặt câu, Thi)
+//     3. 🉐 Sổ Tay Chữ Hán N4 (25 Bài Kanji 26–50 • ~210 Chữ Hán × Âm Hán Việt × Phản xạ)
+//     4. 🏆 Phòng Thi Thử JLPT N4 (3 Đề chuẩn Dũng Mori 60 phút có bấm giờ & giải thích)
 // ============================================================================
 
 (function () {
   "use strict";
 
   var JP_STORAGE_KEY = "anyht_japanese_n5_progress_v1";
+
+  var N4_CONJUGATION_GUIDE = [
+    {
+      badge: "Bài 27",
+      name: "1. Thể Khả Năng (可能形 — Có thể làm V)",
+      ruleI: "Nhóm I: Cột う → Cột え + ます (書く → 書けます, 話す → 話せます)",
+      ruleII: "Nhóm II: Bỏ ます + られます (食べる → 食べられます, 見る → 見られます)",
+      ruleIII: "Nhóm III: します → できます • 来ます(きます) → 来られます(こられます)",
+      note: "Động từ khả năng không đi với tân ngữ を mà đổi「を」thành trợ từ「が」!",
+      examples: [
+        { jp: "わたしは 漢字が 200字ぐらい 読めます。", reading: "わたしは かんじが にひゃくじぐらい よめます。", romaji: "Watashi wa kanji ga nihyaku-ji gurai yomemasu.", vi: "Tôi có thể đọc được khoảng 200 chữ Hán." },
+        { jp: "このホテルから 富士山が 見られますか。", reading: "このホテルから ふじさんが みられますか。", romaji: "Kono hoteru kara Fujisan ga miraremasu ka.", vi: "Từ khách sạn này có thể ngắm núi Phú Sĩ được không?" }
+      ]
+    },
+    {
+      badge: "Bài 31",
+      name: "2. Thể Ý Chí (意向形 — Rủ rê thân mật & Dự định ～ようと思っています)",
+      ruleI: "Nhóm I: Cột う → Cột お + う (行く → 行こう, 待つ → 待とう, 話す → 話そう)",
+      ruleII: "Nhóm II: Bỏ ます + よう (食べる → 食べよう, 寝る → 寝よう)",
+      ruleIII: "Nhóm III: します → しよう • 来ます(きます) → 来よう(こよう)",
+      note: "Vよう = Vましょう (thân mật). Ghép「Vようと思っています」diễn tả dự định đã nung nấu từ trước.",
+      examples: [
+        { jp: "少し 疲れたから、あそこで 休もう。", reading: "すこし つかれたから、あそこで やすもう。", romaji: "Sukoshi tsukareta kara, asoko de yasumou.", vi: "Hơi mệt rồi nên chúng mình nghỉ ở đằng kia đi." },
+        { jp: "来年 日本で 働こうと 思っています。", reading: "らいねん にほんで はたらこうと おもっています。", romaji: "Rainen Nihon de hatarakou to omotte imasu.", vi: "Tôi đang dự định sang năm sẽ làm việc tại Nhật Bản." }
+      ]
+    },
+    {
+      badge: "Bài 33",
+      name: "3. Thể Mệnh Lệnh & Cấm Chỉ (命令形・禁止形)",
+      ruleI: "Mệnh lệnh I: Cột う → Cột え (急ぐ → 急げ) • Cấm chỉ: V辞書 + な (入るな)",
+      ruleII: "Mệnh lệnh II: Bỏ ます + ろ (見る → 見ろ, 起きる → 起きろ) • Cấm chỉ: Vる + な",
+      ruleIII: "Mệnh lệnh III: します → しろ • 来ます → 来い(こい) • Cấm chỉ: するな / 来るな(くるな)",
+      note: "Thường gặp trên biển báo giao thông, khẩu hiệu cổ vũ thể thao, dẫn lại lời nói『～と書いてあります』.",
+      examples: [
+        { jp: "もっと 速く 走れ！ 頑張れ！", reading: "もっと はやく はしれ！ がんばれ！", romaji: "Motto hayaku hashire! Ganbare!", vi: "Chạy nhanh hơn nữa lên! Cố lên!" },
+        { jp: "あそこに「立入禁止・入るな」と 書いてあります。", reading: "あそこに「たちいりきんし・はいるな」と かいてあります。", romaji: "Asoko ni 'Tachiiri kinshi - Hairu na' to kaite arimasu.", vi: "Ở đằng kia có ghi là 'Cấm vào - Không được bước vào'." }
+      ]
+    },
+    {
+      badge: "Bài 35",
+      name: "4. Thể Điều Kiện (仮定形 ～ば — Nếu... thì...)",
+      ruleI: "Nhóm I: Cột う → Cột え + ば (行く → 行けば, 買う → 買えば)",
+      ruleII: "Nhóm II: Bỏ る + れば (食べる → 食べれば) • Tính từ い: Bỏ い + ければ (安ければ)",
+      ruleIII: "Nhóm III: する → すれば • 来る(くる) → 来れば(くれば) • Phủ định: ～なければ",
+      note: "Dùng cho điều kiện tất yếu, tục ngữ, hoặc mẫu「Càng... càng...: Vば Vるほど」.",
+      examples: [
+        { jp: "春に なれば、桜が 咲きます。", reading: "はるに なれば、さくらが さきます。", romaji: "Haru ni nareba, sakura ga sakimasu.", vi: "Hễ mùa xuân đến thì hoa anh đào nở." },
+        { jp: "日本語は 勉強すれば するほど 面白いです。", reading: "にほんごは べんきょうすれば するほど おもしろいです。", romaji: "Nihongo wa benkyou sureba suru hodo omoshiroi desu.", vi: "Tiếng Nhật càng học càng thấy thú vị." }
+      ]
+    },
+    {
+      badge: "Bài 37",
+      name: "5. Thể Bị Động (受身形 — Được / Bị ai đó làm gì)",
+      ruleI: "Nhóm I: Cột う → Cột あ + れます (叱る → 叱られます, 買う → 買われます [う→わ])",
+      ruleII: "Nhóm II: Bỏ ます + られます (褒める → 褒められます, 見る → 見られます)",
+      ruleIII: "Nhóm III: します → されます • 来ます(きます) → 来られます(こられます)",
+      note: "Người gây ra hành động đi với trợ từ「に」; phát minh/sáng tác lớn trong lịch sử dùng「によって」.",
+      examples: [
+        { jp: "わたしは 課長に 褒められました。", reading: "わたしは かちょうに ほめられました。", romaji: "Watashi wa kachou ni homeraremashita.", vi: "Tôi đã được trưởng phòng khen." },
+        { jp: "電車の中で 誰かに 足を 踏まれました。", reading: "でんしゃのなかで だれかに あしを ふまれました。", romaji: "Densha no naka de dareka ni ashi o fumaremashita.", vi: "Tôi bị ai đó giẫm vào chân ở trên tàu điện." }
+      ]
+    },
+    {
+      badge: "Bài 48",
+      name: "6. Thể Sai Khiến (使役形 — Bắt / Cho phép ai làm gì)",
+      ruleI: "Nhóm I: Cột う → Cột あ + せます (行く → 行かせます, 使う → 使わせます [う→わ])",
+      ruleII: "Nhóm II: Bỏ ます + させます (食べる → 食べさせます, 調べる → 調べさせます)",
+      ruleIII: "Nhóm III: します → させます • 来ます(きます) → 来させます(こさせます)",
+      note: "Tự động từ: Người thực hiện đi với「を」. Tha động từ (đã có を): Người thực hiện đi với「に」! Xin phép lịch sự:「Vさせていただけませんか」.",
+      examples: [
+        { jp: "母は 妹に 野菜を 食べさせました。", reading: "ははは いもうとに やさいを たべさせました。", romaji: "Haha wa imouto ni yasai o tabesasemashita.", vi: "Mẹ bắt em gái ăn rau." },
+        { jp: "きょうは 少し 早く 帰らせて いただけませんか。", reading: "きょうは すこし はやく かえらせて いただけませんか。", romaji: "Kyou wa sukoshi hayaku kaerasete itadakemasen ka.", vi: "Hôm nay anh/chị cho phép em về sớm một chút có được không ạ?" }
+      ]
+    },
+    {
+      badge: "Bài 49–50",
+      name: "7. Tôn Kính Ngữ (尊敬語) & Khiêm Nhường Ngữ (謙譲語)",
+      ruleI: "Tôn kính ngữ (nâng người nghe/cấp trên): お + Vます + になります • いらっしゃいます / 召し上がります / おっしゃいます / ご覧になります",
+      ruleII: "Khiêm nhường ngữ (hạ mình khi làm cho cấp trên): お + Vます + します (ご + Danh động từ Hán + します)",
+      ruleIII: "Đặc biệt Khiêm nhường: 参ります(đi/đến) • 伺います(hỏi/thăm) • 申します(tên là/nói) • 拝見します(xem) • いたします(làm)",
+      note: "Điểm phân biệt vàng trong đề thi JLPT N4: Xem chủ ngữ của hành động là『社長・先生・お客様』(Tôn kính) hay『わたし』(Khiêm nhường)!",
+      examples: [
+        { jp: "社長は もう 会議室へ いらっしゃいました。", reading: "しゃちょうは もう かいぎしつへ いらっしゃいました。", romaji: "Shachou wa mou kaigishitsu e irasshaimashita.", vi: "Giám đốc đã sang phòng họp rồi ạ. (Tôn kính ngữ)" },
+        { jp: "お荷物は わたしが お持ちします。", reading: "おにもつは わたしが おもちします。", romaji: "Onimotsu wa watashi ga omochi shimasu.", vi: "Hành lý để em xin phép xách giúp ạ. (Khiêm nhường ngữ)" }
+      ]
+    }
+  ];
 
   function escJp(str) {
     return String(str == null ? "" : str)
@@ -38,10 +130,30 @@
   }
 
   Object.assign(window.App, {
+    getActiveJpLevel() {
+      this.ensureJpState();
+      return this.state.activeJpLevel === "N4" ? "N4" : "N5";
+    },
+
+    getActiveJpData() {
+      var lvl = this.getActiveJpLevel();
+      if (lvl === "N4" && window.JapaneseN4Data) return window.JapaneseN4Data;
+      return window.JapaneseN5Data;
+    },
+
+    getActiveJpDriveMedia() {
+      var lvl = this.getActiveJpLevel();
+      if (lvl === "N4") return window.JapaneseN4DriveMedia || null;
+      return window.JapaneseN5DriveMedia || null;
+    },
+
     ensureJpState() {
       if (this.state.jpInitialized) return;
       this.state.jpInitialized = true;
+      this.state.activeJpLevel = "N5"; // "N5" | "N4"
+      this.state.jpLastLessonByLevel = { N5: 1, N4: 26 };
       this.state.activeJpSection = "lessons"; // "kana" | "lessons" | "kanji" | "jlpt"
+      this.state.jpN4RefMode = "CONJUGATION"; // "CONJUGATION" | "LIVESTREAM" | "KANA"
       this.state.jpShowRomaji = true;
       this.state.jpMaskVocabMeaning = false;
       this.state.jpPeekedVocab = {};
@@ -57,7 +169,7 @@
       this.state.jpKanaInput = "";
       this.state.jpKanaFeedback = null;
 
-      // 25 Lessons state
+      // Lessons state (1..25 for N5, 26..50 for N4)
       this.state.activeJpPhase = "jp_p1";
       this.state.activeJpLesson = 1;
       this.state.activeJpStep = "video"; // "video" | "vocab" | "grammar" | "dialogue" | "drills" | "test"
@@ -81,7 +193,7 @@
       this.state.jpMockBestScores = {};
 
       // Kanji Dojo state
-      this.state.jpKanjiChapter = 1; // 0 = All, 1..20
+      this.state.jpKanjiChapter = 1; // 0 = All, 1..20 (N5) or 26..50 (N4)
       this.state.jpKanjiSearch = "";
       this.state.jpSelectedKanjiId = "k-1-1";
       this.state.jpKanjiQuizActive = false;
@@ -94,11 +206,11 @@
       this.state.jpExamChoices = {};
       this.state.jpExamSubmitted = {};
       this.state.jpExamFilter = "ALL";
-      this.state.jpExamTimeLeft = 45 * 60;
+      this.state.jpExamTimeLeft = 50 * 60;
       this.state.jpExamTimerRunning = false;
 
-      // Local Offline Video Map (0GB upload)
-      this.state.jpLocalVideos = {}; // key -> { name, url, fullPath }
+      // Local Offline Video Map (0GB upload — merges N5 & N4 folders seamlessly)
+      this.state.jpLocalVideos = {}; // key -> { name, url, relPath }
       this.state.jpLocalVideoCount = 0;
       this.state.jpActiveVideoUrl = "";
       this.state.jpActiveVideoTitle = "";
@@ -116,19 +228,79 @@
         this.state.jpMasteredKanji = parsed.masteredKanji || {};
         this.state.jpMockBestScores = parsed.mockBestScores || {};
         if (typeof parsed.showRomaji === "boolean") this.state.jpShowRomaji = parsed.showRomaji;
-        if (parsed.lastLesson) {
-          this.state.activeJpLesson = parsed.lastLesson;
-          var lObj = (window.JapaneseN5Data?.lessons || []).find(function (x) { return x.lesson === parsed.lastLesson; });
-          if (lObj) this.state.activeJpPhase = lObj.phaseId;
+        if (parsed.lastLessonByLevel && typeof parsed.lastLessonByLevel === "object") {
+          this.state.jpLastLessonByLevel = Object.assign({ N5: 1, N4: 26 }, parsed.lastLessonByLevel);
         }
+        if (parsed.activeLevel === "N4" && window.JapaneseN4Data) {
+          this.state.activeJpLevel = "N4";
+        }
+        var targetLesson = parsed.lastLesson || this.state.jpLastLessonByLevel[this.state.activeJpLevel] || (this.state.activeJpLevel === "N4" ? 26 : 1);
+        if (this.state.activeJpLevel === "N4" && targetLesson < 26) targetLesson = this.state.jpLastLessonByLevel.N4 || 26;
+        if (this.state.activeJpLevel === "N5" && targetLesson > 25) targetLesson = this.state.jpLastLessonByLevel.N5 || 1;
+        this.syncJpLevelDefaults(this.state.activeJpLevel, targetLesson);
       } catch (e) {}
+    },
+
+    syncJpLevelDefaults(lvl, preferredLesson) {
+      var data = lvl === "N4" && window.JapaneseN4Data ? window.JapaneseN4Data : window.JapaneseN5Data;
+      if (!data) return;
+      var lessons = data.lessons || [];
+      var defLesson = preferredLesson || this.state.jpLastLessonByLevel[lvl] || (lvl === "N4" ? 26 : 1);
+      var lObj = lessons.find(function (x) { return x.lesson === defLesson; }) || lessons[0];
+      if (lObj) {
+        this.state.activeJpLesson = lObj.lesson;
+        this.state.activeJpPhase = lObj.phaseId;
+        this.state.jpLastLessonByLevel[lvl] = lObj.lesson;
+        this.state.activeJpStep = (this.getJpDriveLessonVideos(lObj.lesson).length || (lObj.videos || []).length) ? "video" : "vocab";
+      } else {
+        this.state.activeJpLesson = lvl === "N4" ? 26 : 1;
+        this.state.activeJpPhase = (data.phases && data.phases[0] && data.phases[0].id) || (lvl === "N4" ? "jp4_p1" : "jp_p1");
+      }
+
+      var kChaps = data.kanjiChapters || [];
+      this.state.jpKanjiChapter = kChaps.length ? kChaps[0].chapter : (lvl === "N4" ? 26 : 1);
+      this.state.jpSelectedKanjiId = (kChaps[0] && kChaps[0].items && kChaps[0].items[0] && kChaps[0].items[0].id) || (lvl === "N4" ? "k4-26-1" : "k-1-1");
+      this.state.jpKanjiQuizActive = false;
+      this.state.jpKanjiQuizQ = null;
+
+      var exams = data.mockExams || [];
+      var firstEx = exams[0];
+      this.state.activeJpExamId = (firstEx && firstEx.id) || (lvl === "N4" ? "jlpt_n4_1" : "jlpt_n5_1");
+      this.state.jpExamTimeLeft = ((firstEx && firstEx.durationMinutes) || (lvl === "N4" ? 60 : 50)) * 60;
+      this.state.jpExamFilter = "ALL";
+    },
+
+    switchJpLevel(lvl) {
+      this.ensureJpState();
+      var target = lvl === "N4" ? "N4" : "N5";
+      if (target === "N4" && !window.JapaneseN4Data) {
+        this.toast("Đang tải dữ liệu học phần JLPT N4...", "info");
+        return;
+      }
+      this.stopJpExamTimer();
+      this.state.jpLastLessonByLevel[this.state.activeJpLevel] = this.state.activeJpLesson;
+      this.state.activeJpLevel = target;
+      this.state.jpActiveVideoUrl = "";
+      this.state.jpActiveVideoIsDrive = false;
+      this.state.jpActiveMediaId = "";
+      this.state.jpVocabGroupIdx = 0;
+      this.state.jpVocabSearch = "";
+      this.state.jpKanjiSearch = "";
+      this.syncJpLevelDefaults(target, this.state.jpLastLessonByLevel[target]);
+      this.saveJpProgress();
+      this.render();
     },
 
     saveJpProgress() {
       try {
+        if (this.state.activeJpLevel) {
+          this.state.jpLastLessonByLevel[this.state.activeJpLevel] = this.state.activeJpLesson;
+        }
         localStorage.setItem(
           JP_STORAGE_KEY,
           JSON.stringify({
+            activeLevel: this.state.activeJpLevel,
+            lastLessonByLevel: this.state.jpLastLessonByLevel,
             completedLessons: this.state.jpCompletedLessons,
             lessonBestScores: this.state.jpLessonBestScores,
             masteredKanji: this.state.jpMasteredKanji,
@@ -143,9 +315,25 @@
       }
     },
 
-    getJpCompletedCount() {
+    getJpCompletedCount(levelFilter) {
       this.ensureJpState();
-      return Object.values(this.state.jpCompletedLessons || {}).filter(Boolean).length;
+      var map = this.state.jpCompletedLessons || {};
+      var keys = Object.keys(map);
+      var count = 0;
+      for (var i = 0; i < keys.length; i++) {
+        var k = Number(keys[i]);
+        if (!map[keys[i]]) continue;
+        if (levelFilter === "N5" && (k < 1 || k > 25)) continue;
+        if (levelFilter === "N4" && (k < 26 || k > 50)) continue;
+        count++;
+      }
+      return count;
+    },
+
+    getJpTotalLessonsCount() {
+      var n5 = (window.JapaneseN5Data && Array.isArray(window.JapaneseN5Data.lessons)) ? window.JapaneseN5Data.lessons.length : 25;
+      var n4 = (window.JapaneseN4Data && Array.isArray(window.JapaneseN4Data.lessons)) ? window.JapaneseN4Data.lessons.length : 0;
+      return (n5 || 25) + n4;
     },
 
     renderJpKeepScroll() {
@@ -184,8 +372,8 @@
     handleJpLocalFolderFiles(fileList) {
       this.ensureJpState();
       if (!fileList || !fileList.length) return;
-      var map = {};
-      var count = 0;
+      var map = Object.assign({}, this.state.jpLocalVideos || {});
+      var added = 0;
       for (var i = 0; i < fileList.length; i++) {
         var f = fileList[i];
         var nm = String(f.name || "");
@@ -193,29 +381,47 @@
         var relPath = f.webkitRelativePath || nm;
         var url = URL.createObjectURL(f);
         map[relPath] = { name: nm, url: url, relPath: relPath };
-        map[nm] = { name: nm, url: url, relPath: relPath };
-        count++;
+        if (!map[nm]) map[nm] = { name: nm, url: url, relPath: relPath };
+        added++;
       }
+      // Count distinct relPaths
+      var uniquePaths = {};
+      Object.keys(map).forEach(function (k) {
+        if (map[k] && map[k].relPath) uniquePaths[map[k].relPath] = true;
+      });
       this.state.jpLocalVideos = map;
-      this.state.jpLocalVideoCount = count;
-      this.toast("🎬 Đã kết nối thành công <strong>" + count + " file Video/Audio</strong> từ thư mục trên máy (0GB upload)!", "success");
+      this.state.jpLocalVideoCount = Object.keys(uniquePaths).length;
+      this.toast("🎬 Đã kết nối <strong>" + added + " file Video/Audio</strong> (Tổng: " + this.state.jpLocalVideoCount + " file sẵn sàng phát 1080p 0GB upload)!", "success");
       this.renderJpKeepScroll();
     },
 
     resolveJpLocalVideo(lessonNum, fileName) {
       var map = this.state.jpLocalVideos || {};
-      if (map[fileName]) return map[fileName];
-      var targetNorm = normFileNameKey(fileName);
-      var lessonTag = lessonNum ? ("bài " + String(lessonNum).padStart(2, "0")) : "";
       var keys = Object.keys(map);
-      for (var i = 0; i < keys.length; i++) {
-        var item = map[keys[i]];
-        var relLower = String(item.relPath || "").toLowerCase();
-        if (lessonTag && relLower.indexOf(lessonTag) === -1 && relLower.indexOf("bài " + lessonNum + ".") === -1) {
-          continue;
+      if (!keys.length) return null;
+      var targetNorm = normFileNameKey(fileName);
+
+      if (lessonNum) {
+        var pad2 = String(lessonNum).padStart(2, "0");
+        var tagA = "bài " + pad2;
+        var tagB = "bài " + lessonNum;
+        for (var i = 0; i < keys.length; i++) {
+          var item = map[keys[i]];
+          var relLower = String(item.relPath || "").toLowerCase();
+          var inLessonFolder =
+            relLower.indexOf(tagA + "/") !== -1 ||
+            relLower.indexOf(tagA + "\\") !== -1 ||
+            relLower.indexOf(tagA + ".") !== -1 ||
+            relLower.indexOf(tagA + " ") !== -1 ||
+            relLower.indexOf(tagB + "/") !== -1 ||
+            relLower.indexOf(tagB + "\\") !== -1 ||
+            relLower.indexOf(tagB + ".") !== -1;
+          if (!inLessonFolder) continue;
+          if (item.name === fileName || normFileNameKey(item.name) === targetNorm) return item;
         }
-        if (normFileNameKey(item.name) === targetNorm) return item;
       }
+
+      if (map[fileName]) return map[fileName];
       for (var j = 0; j < keys.length; j++) {
         if (normFileNameKey(map[keys[j]].name) === targetNorm) return map[keys[j]];
       }
@@ -224,7 +430,7 @@
 
     // ---- GOOGLE DRIVE MEDIA (video bài giảng, PDF tài liệu, audio nghe) ----
     getJpDriveLesson(lessonNum) {
-      var dm = window.JapaneseN5DriveMedia;
+      var dm = (lessonNum >= 26 ? window.JapaneseN4DriveMedia : window.JapaneseN5DriveMedia) || this.getActiveJpDriveMedia();
       return (dm && dm.lessons && dm.lessons[String(lessonNum)]) || null;
     },
 
@@ -234,11 +440,11 @@
     },
 
     findJpDriveVideo(lessonNum, fileName) {
-      var dm = window.JapaneseN5DriveMedia;
+      var dm = (lessonNum >= 26 ? window.JapaneseN4DriveMedia : window.JapaneseN5DriveMedia) || this.getActiveJpDriveMedia();
       if (!dm) return null;
       var pool = lessonNum
         ? this.getJpDriveLessonVideos(lessonNum)
-        : [].concat(dm.kanaVideos || [], dm.katakanaVideos || [], dm.funVideos || []);
+        : [].concat(dm.kanaVideos || [], dm.katakanaVideos || [], dm.funVideos || [], dm.livestreamVideos || []);
       var target = normFileNameKey(fileName);
       for (var i = 0; i < pool.length; i++) {
         if (pool[i].name === fileName || normFileNameKey(pool[i].name) === target) return pool[i];
@@ -270,8 +476,9 @@
         return;
       }
       var found = this.resolveJpLocalVideo(lessonNum, fileName);
+      var folderHint = (lessonNum >= 26 || this.getActiveJpLevel() === "N4") ? "N4 Dũng Mori 2024" : "N5 Dũng Mori 2024";
       if (!found) {
-        this.toast("Hãy chọn thư mục <strong>N5 Dũng Mori 2024</strong> (đã giải nén trên máy) để phát trực tiếp Video bài giảng 1080p không tốn dung lượng mạng!", "info");
+        this.toast("Hãy chọn thư mục <strong>" + folderHint + "</strong> trên máy tính để phát trực tiếp Video bài giảng 1080p không tốn dung lượng mạng!", "info");
         this.triggerJpLocalVideoPicker();
         return;
       }
@@ -312,11 +519,14 @@
 
     renderJpLectureStudio(curLesson) {
       var self = this;
+      var isN4 = curLesson.lesson >= 26 || this.getActiveJpLevel() === "N4";
       var driveL = this.getJpDriveLesson(curLesson.lesson);
       var dVideos = (driveL && driveL.videos) || [];
       var dDocs = (driveL && driveL.docs) || [];
       var localNames = curLesson.videos || [];
-      var rootUrl = (window.JapaneseN5DriveMedia && window.JapaneseN5DriveMedia.rootFolderUrl) || "";
+      var dm = this.getActiveJpDriveMedia();
+      var rootUrl = (dm && dm.rootFolderUrl) || "";
+      var folderName = isN4 ? "N4 Dũng Mori 2024" : "N5 Dũng Mori 2024";
 
       var listHtml = "";
       if (dVideos.length) {
@@ -325,18 +535,29 @@
             dVideos.map(function (v, i) { return self.renderJpMediaButton(v, "video", "VIDEO " + (i + 1) + "/" + dVideos.length); }).join("") +
           '</div>';
       } else if (localNames.length) {
+        var linkedCount = localNames.filter(function (vf) { return Boolean(self.resolveJpLocalVideo(curLesson.lesson, vf)); }).length;
         listHtml =
-          '<div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">' +
-            '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>Video Bài ' + curLesson.lesson + ' đang được tải lên Google Drive. Trong lúc chờ, bạn có thể bấm <strong>Chọn thư mục trên máy</strong> để xem bản offline.' +
-          '</div>' +
+          (linkedCount === localNames.length ? (
+            '<div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">' +
+              '<span><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>Đã nhận diện trọn bộ <strong>' + linkedCount + '/' + localNames.length + ' Video Bài ' + curLesson.lesson + '</strong> trên máy — Bấm vào bài giảng bên dưới để phát ngay!</span>' +
+            '</div>'
+          ) : (
+            '<div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2 leading-relaxed">' +
+              '<span><i class="fa-solid fa-bolt text-indigo-600 mr-1.5"></i>Kết nối thư mục <strong>' + folderName + '</strong> trên máy tính (0GB upload) để mở khóa tức thì <strong>' + localNames.length + ' video 1080p</strong> của Bài ' + curLesson.lesson + '.</span>' +
+              '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shrink-0 transition"><i class="fa-solid fa-folder-open mr-1"></i>Chọn thư mục ' + (isN4 ? "N4" : "N5") + '</button>' +
+            '</div>'
+          )) +
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-            localNames.map(function (vf) {
-              var cleanT = vf.replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "");
+            localNames.map(function (vf, idx) {
+              var cleanT = vf.replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "").replace(/\s*-\s*Google Drive$/i, "");
               var linked = Boolean(self.resolveJpLocalVideo(curLesson.lesson, vf));
               return (
-                '<button type="button" onclick=\'App.playJpVideo(' + curLesson.lesson + ', ' + JSON.stringify(vf) + ')\' class="p-3 rounded-xl border text-left flex items-center gap-2.5 transition ' + (linked ? "bg-rose-50/50 border-rose-200" : "bg-slate-50 border-slate-200 hover:border-rose-300") + '">' +
-                  '<i class="fa-solid fa-circle-play ' + (linked ? "text-rose-600" : "text-slate-400") + '"></i>' +
-                  '<span class="text-xs font-bold text-slate-800 truncate">' + escJp(cleanT) + '</span>' +
+                '<button type="button" onclick=\'App.playJpVideo(' + curLesson.lesson + ', ' + JSON.stringify(vf) + ')\' class="p-3 rounded-xl border text-left flex items-center gap-2.5 transition ' + (linked ? "bg-rose-50/60 border-rose-300 hover:bg-rose-100/60" : "bg-slate-50 border-slate-200 hover:border-rose-300") + '">' +
+                  '<span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0 ' + (linked ? "bg-rose-600 text-white" : "bg-white border border-slate-200 text-slate-500") + '"><i class="fa-solid fa-play"></i></span>' +
+                  '<span class="min-w-0">' +
+                    '<span class="block text-[10px] font-mono font-bold ' + (linked ? "text-rose-600" : "text-slate-400") + '">VIDEO ' + (idx + 1) + '/' + localNames.length + (linked ? " • SẴN SÀNG" : "") + '</span>' +
+                    '<span class="block text-xs font-bold text-slate-800 truncate">' + escJp(cleanT) + '</span>' +
+                  '</span>' +
                 '</button>'
               );
             }).join("") +
@@ -348,10 +569,10 @@
         '<div class="academic-card overflow-hidden">' +
           '<div class="p-4 sm:p-5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">' +
             '<div class="flex items-start gap-3 min-w-0">' +
-              '<span class="w-10 h-10 rounded-xl bg-rose-600 flex items-center justify-center text-sm shadow-md shrink-0"><i class="fa-solid fa-play"></i></span>' +
+              '<span class="w-10 h-10 rounded-xl ' + (isN4 ? "bg-indigo-600" : "bg-rose-600") + ' flex items-center justify-center text-sm shadow-md shrink-0"><i class="fa-solid fa-play"></i></span>' +
               '<div class="min-w-0">' +
-                '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300 block">BƯỚC 0 • VIDEO BÀI GIẢNG GỐC DŨNG MORI</span>' +
-                '<h4 class="text-sm sm:text-base font-display font-extrabold truncate">Bài ' + curLesson.lesson + ': ' + (dVideos.length || localNames.length) + ' video' + (dDocs.length ? (' • ' + dDocs.length + ' tài liệu PDF') : "") + '</h4>' +
+                '<span class="text-[10px] font-mono font-bold uppercase tracking-wider ' + (isN4 ? "text-indigo-300" : "text-rose-300") + ' block">BƯỚC 0 • VIDEO BÀI GIẢNG GỐC DŨNG MORI (' + (isN4 ? "JLPT N4" : "JLPT N5") + ')</span>' +
+                '<h4 class="text-sm sm:text-base font-display font-extrabold truncate">Bài ' + curLesson.lesson + ': ' + (dVideos.length || localNames.length) + ' video bài giảng' + (dDocs.length ? (' • ' + dDocs.length + ' tài liệu PDF') : "") + '</h4>' +
               '</div>' +
             '</div>' +
             '<div class="flex flex-wrap items-center gap-2">' +
@@ -362,7 +583,7 @@
           '</div>' +
           '<div class="p-4 sm:p-5 space-y-4">' +
             this.renderJpActiveCinemaBox() +
-            (listHtml ? '<div class="space-y-2"><span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-list-ol mr-1"></i>Danh sách video (học theo thứ tự)</span>' + listHtml + '</div>' : "") +
+            (listHtml ? '<div class="space-y-2"><span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-list-ol mr-1"></i>Danh sách video bài giảng (học theo thứ tự)</span>' + listHtml + '</div>' : "") +
             (dDocs.length ? (
               '<div class="space-y-2">' +
                 '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-paperclip mr-1"></i>Tài liệu PDF đi kèm bài</span>' +
@@ -371,7 +592,6 @@
                 '</div>' +
               '</div>'
             ) : "") +
-            '<p class="text-[11px] text-slate-500"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Nếu khung phát báo cần quyền truy cập, hãy đăng nhập Google hoặc bấm <strong>Mở trên Drive</strong> trên thanh phát.</p>' +
           '</div>' +
           '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
             '<button type="button" onclick="App.setJpLessonStep(\'vocab\')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Xem xong? Sang Bước 1: Từ vựng (' + (curLesson.vocab || []).length + ') <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
@@ -419,6 +639,119 @@
           }
         }
       });
+    },
+
+    // ========================================================================
+    // MODULE 1B (JLPT N4): BẢNG CHIA 7 THỂ ĐỘNG TỪ & KÍNH NGỮ N4 + LIVESTREAM
+    // ========================================================================
+    renderJpN4FoundationHub() {
+      var self = this;
+      var mode = this.state.jpN4RefMode || "CONJUGATION";
+      var liveVids = (window.JapaneseN4Data && window.JapaneseN4Data.livestreamVideos) || [];
+
+      if (mode === "KANA") {
+        return (
+          '<div class="space-y-3">' +
+            '<div class="flex items-center justify-between bg-indigo-50 border border-indigo-200 px-4 py-2.5 rounded-2xl text-xs">' +
+              '<span class="font-bold text-indigo-950"><i class="fa-solid fa-rotate-left mr-1.5"></i>Đang mở Bảng chữ cái Kana để tra cứu nhanh trong lúc học N4</span>' +
+              '<button type="button" onclick="App.state.jpN4RefMode=\'CONJUGATION\';App.renderJpKeepScroll()" class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-extrabold">← Về Bảng Chia Thể & Kính Ngữ N4</button>' +
+            '</div>' +
+            this.renderJpKanaDojo() +
+          '</div>'
+        );
+      }
+
+      return (
+        '<div class="space-y-4">' +
+          '<div class="academic-card p-4 sm:p-5 space-y-4">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">' +
+              '<div>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 block">NỀN TẢNG XƯƠNG SỐNG JLPT N4 • BÀI 26 – 50</span>' +
+                '<h3 class="text-base sm:text-lg font-display font-extrabold text-slate-900">Sơ Đồ Chia 7 Thể Động Từ, Kính Ngữ & Livestream Đọc Hiểu N4</h3>' +
+              '</div>' +
+              '<div class="inline-flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-2xl self-start">' +
+                '<button type="button" onclick="App.state.jpN4RefMode=\'CONJUGATION\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ' + (mode === "CONJUGATION" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600") + '">⚡ 7 Thể & Kính ngữ N4</button>' +
+                '<button type="button" onclick="App.state.jpN4RefMode=\'LIVESTREAM\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ' + (mode === "LIVESTREAM" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600") + '">🎬 Livestream Đọc hiểu (' + liveVids.length + ')</button>' +
+                '<button type="button" onclick="App.state.jpN4RefMode=\'KANA\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">あア Ôn Kana</button>' +
+              '</div>' +
+            '</div>' +
+
+            (mode === "LIVESTREAM" ? (
+              '<div class="space-y-4">' +
+                this.renderJpActiveCinemaBox() +
+                '<div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2">' +
+                  '<span><i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1.5"></i><strong>4 Buổi Livestream Chuyên Đề Đọc Hiểu & Tổng Ôn Chữa Đề JLPT N4</strong> (trong thư mục <code>02. Đề thi/02. Tài Liệu Livestream</code>).</span>' +
+                  '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold">Chọn thư mục N4</button>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                  liveVids.map(function (vf, idx) {
+                    var cleanT = vf.replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "");
+                    var linked = Boolean(self.resolveJpLocalVideo(0, vf));
+                    return (
+                      '<button type="button" onclick=\'App.playJpVideo(0, ' + JSON.stringify(vf) + ')\' class="p-4 rounded-2xl border text-left flex items-center gap-3 transition ' + (linked ? "bg-indigo-50/60 border-indigo-300" : "bg-white border-slate-200 hover:border-indigo-300") + '">' +
+                        '<span class="w-10 h-10 rounded-xl flex items-center justify-center text-sm shrink-0 ' + (linked ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600") + '"><i class="fa-solid fa-play"></i></span>' +
+                        '<div class="min-w-0">' +
+                          '<span class="text-[10px] font-mono font-extrabold text-indigo-600 block">CHUYÊN ĐỀ LIVESTREAM ' + (idx + 1) + '</span>' +
+                          '<p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">' + escJp(cleanT) + '</p>' +
+                          '<p class="text-[11px] text-slate-500">' + (linked ? "✓ Đã nhận diện trên máy — Bấm để xem" : "Bấm để kết nối thư mục N4 Dũng Mori") + '</p>' +
+                        '</div>' +
+                      '</button>'
+                    );
+                  }).join("") +
+                '</div>' +
+              '</div>'
+            ) : (
+              '<div class="grid grid-cols-1 gap-4">' +
+                N4_CONJUGATION_GUIDE.map(function (item, idx) {
+                  return (
+                    '<div class="rounded-2xl border border-slate-200/90 overflow-hidden bg-white">' +
+                      '<div class="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">' +
+                        '<h4 class="text-xs sm:text-sm font-display font-extrabold text-white">' + escJp(item.name) + '</h4>' +
+                        '<span class="px-2.5 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-[10px] font-mono font-extrabold">' + escJp(item.badge) + '</span>' +
+                      '</div>' +
+                      '<div class="p-4 space-y-3 text-xs">' +
+                        '<div class="grid grid-cols-1 md:grid-cols-3 gap-2">' +
+                          '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium text-slate-800">' + escJp(item.ruleI) + '</div>' +
+                          '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium text-slate-800">' + escJp(item.ruleII) + '</div>' +
+                          '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 font-medium text-slate-800">' + escJp(item.ruleIII) + '</div>' +
+                        '</div>' +
+                        '<div class="px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-950"><i class="fa-solid fa-lightbulb text-amber-500 mr-1.5"></i><strong>Điểm nhớ cốt lõi:</strong> ' + escJp(item.note) + '</div>' +
+                        '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">' +
+                          item.examples.map(function (ex, eIdx) {
+                            var shKey = "n4conj-" + idx + "-" + eIdx;
+                            var sh = self.state.jpShadowResults[shKey];
+                            return (
+                              '<div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-1">' +
+                                '<div class="flex items-start justify-between gap-2">' +
+                                  '<div>' +
+                                    '<p class="text-xs sm:text-sm font-extrabold text-slate-900">' + escJp(ex.jp) + '</p>' +
+                                    '<p class="text-[11px] text-indigo-700">' + escJp(ex.reading) + '</p>' +
+                                    (self.state.jpShowRomaji ? '<p class="text-[11px] font-mono text-rose-600">' + escJp(ex.romaji) + '</p>' : "") +
+                                    '<p class="text-xs text-slate-600 mt-0.5">' + escJp(ex.vi) + '</p>' +
+                                  '</div>' +
+                                  '<div class="flex items-center gap-1 shrink-0">' +
+                                    '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ex.reading || ex.jp) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-600 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-volume-high"></i></button>' +
+                                    '<button type="button" onclick=\'App.practiceJpShadow(' + JSON.stringify(shKey) + ', ' + JSON.stringify(ex.jp) + ', ' + JSON.stringify(ex.reading || ex.jp) + ')\' class="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-microphone"></i></button>' +
+                                  '</div>' +
+                                '</div>' +
+                                (sh ? (
+                                  sh.listening
+                                    ? '<span class="text-[11px] font-bold text-rose-600 animate-pulse block">🎙️ Đang nghe bạn phát âm...</span>'
+                                    : '<span class="text-[11px] font-bold ' + (sh.passed ? "text-emerald-700" : "text-amber-800") + ' block">Độ khớp ' + sh.score + '%: "' + escJp(sh.spoken) + '"</span>'
+                                ) : "") +
+                              '</div>'
+                            );
+                          }).join("") +
+                        '</div>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join("") +
+              '</div>'
+            )) +
+          '</div>' +
+        '</div>'
+      );
     },
 
     // ========================================================================
@@ -686,7 +1019,6 @@
 
       return (
         '<div class="space-y-4">' +
-          '<!-- Inspector & Toolbar Card -->' +
           '<div class="academic-card p-4 sm:p-5 space-y-4">' +
             '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">' +
               '<div class="flex items-center gap-4">' +
@@ -721,7 +1053,6 @@
               '</div>' +
             '</div>' +
 
-            '<!-- Sub-category Pills -->' +
             '<div class="flex flex-wrap gap-1.5">' +
               [
                 { id: "SEION", lbl: "1. 46 Âm cơ bản (Seion)" },
@@ -729,7 +1060,7 @@
                 { id: "YOON", lbl: "3. 33 Âm ghép (ゃゅょ)" },
                 { id: "RULES", lbl: "4. Trường âm & Âm ngắt (っ)" },
                 { id: "REFLEX", lbl: "⚡ 5. Phản xạ mặt chữ Kana" },
-                { id: "VIDEOS", lbl: "🎬 6. Video Bảng chữ cái (12)" }
+                { id: "VIDEOS", lbl: "🎬 6. Video Bảng chữ cái" }
               ].map(function (t) {
                 var isAct = tab === t.id;
                 return '<button type="button" onclick="App.setJpKanaTab(\'' + t.id + '\')" class="px-3.5 py-1.5 rounded-xl border text-xs font-bold transition ' + (isAct ? "bg-slate-900 border-slate-900 text-white shadow-sm" : "bg-white border-slate-200 text-slate-700 hover:border-rose-300") + '">' + t.lbl + '</button>';
@@ -743,12 +1074,21 @@
     },
 
     // ========================================================================
-    // MODULE 2: LỘ TRÌNH 25 BÀI MINNA × DŨNG MORI
+    // MODULE 2: LỘ TRÌNH 25 BÀI MINNA × DŨNG MORI (N5: 01–25 • N4: 26–50)
     // ========================================================================
+    findJpLessonByNum(lessonNum) {
+      var data = (lessonNum >= 26 && window.JapaneseN4Data) ? window.JapaneseN4Data : this.getActiveJpData();
+      var found = (data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      if (found) return found;
+      var alt = (window.JapaneseN5Data?.lessons || []).concat(window.JapaneseN4Data?.lessons || []);
+      return alt.find(function (l) { return l.lesson === lessonNum; }) || null;
+    },
+
     selectJpPhase(phaseId) {
       this.ensureJpState();
       this.state.activeJpPhase = phaseId;
-      var lessons = (window.JapaneseN5Data?.lessons || []).filter(function (l) { return l.phaseId === phaseId; });
+      var jp = this.getActiveJpData();
+      var lessons = (jp?.lessons || []).filter(function (l) { return l.phaseId === phaseId; });
       if (lessons.length) {
         var nextInPhase = lessons.find(function (l) { return !window.App.state.jpCompletedLessons[l.lesson]; }) || lessons[0];
         this.selectJpLesson(nextInPhase.lesson);
@@ -759,7 +1099,12 @@
 
     selectJpLesson(lessonNum) {
       this.ensureJpState();
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      if (lessonNum >= 26 && this.state.activeJpLevel !== "N4" && window.JapaneseN4Data) {
+        this.state.activeJpLevel = "N4";
+      } else if (lessonNum >= 1 && lessonNum <= 25 && this.state.activeJpLevel !== "N5") {
+        this.state.activeJpLevel = "N5";
+      }
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj) return;
       this.state.activeJpLesson = lessonNum;
       this.state.activeJpPhase = lObj.phaseId;
@@ -780,30 +1125,31 @@
     },
 
     addJpLessonVocabToSrs(lessonNum) {
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj || !Array.isArray(lObj.vocab)) return;
+      var lvlTag = lessonNum >= 26 ? "Tiếng Nhật N4 • Bài " + lessonNum : "Tiếng Nhật N5 • Bài " + lessonNum;
       var added = 0;
       var self = this;
       lObj.vocab.forEach(function (v) {
         var head = v.kanji && v.kanji !== v.kana ? (v.kanji + " (" + v.kana + ")") : v.kana;
         if (!self.isWordInSrs(head)) {
-          self.toggleWordInSrs(head, v.romaji ? ("/" + v.romaji + "/") : "", (v.hanViet ? ("[" + v.hanViet + "] ") : "") + v.meaning, "Tiếng Nhật Bài " + lessonNum);
+          self.toggleWordInSrs(head, v.romaji ? ("/" + v.romaji + "/") : "", (v.hanViet ? ("[" + v.hanViet + "] ") : "") + v.meaning, lvlTag);
           added++;
         }
       });
-      this.toast(added ? ("⚡ Đã nạp <strong>" + added + " từ vựng Tiếng Nhật Bài " + lessonNum + "</strong> vào Flashcard Nhớ Lâu!") : "Toàn bộ từ vựng bài này đã có trong Flashcard!", "success");
+      this.toast(added ? ("⚡ Đã nạp <strong>" + added + " từ vựng " + lvlTag + "</strong> vào Flashcard Nhớ Lâu!") : "Toàn bộ từ vựng bài này đã có trong Flashcard!", "success");
       this.renderJpKeepScroll();
     },
 
     speakJpDialogueAll(lessonNum) {
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj || !lObj.dialogue || !Array.isArray(lObj.dialogue.lines)) return;
       var joined = lObj.dialogue.lines.map(function (ln) { return ln.reading || ln.jp; }).join("。 ");
       window.AudioEngine?.speakJapanese?.(joined, 0.92);
     },
 
     checkJpDrillItem(drillId, lessonNum) {
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj) return;
       var d = (lObj.drills || []).find(function (x) { return x.id === drillId; });
       if (!d) return;
@@ -827,8 +1173,9 @@
     },
 
     submitJpLessonQuiz(lessonNum) {
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj || !Array.isArray(lObj.quiz) || !lObj.quiz.length) return;
+      var isN4 = lessonNum >= 26;
       var self = this;
       var correct = 0;
       lObj.quiz.forEach(function (q) {
@@ -838,8 +1185,8 @@
         } else {
           self.recordMistake?.({
             id: "jp_l" + lessonNum + ":" + q.id,
-            source: "japanese_n5",
-            sourceLabel: "Tiếng Nhật N5",
+            source: isN4 ? "japanese_n4" : "japanese_n5",
+            sourceLabel: isN4 ? "Tiếng Nhật N4" : "Tiếng Nhật N5",
             category: "mcq",
             categoryLabel: "Từ vựng & Ngữ pháp Nhật",
             unitBadge: "Bài " + String(lessonNum).padStart(2, "0"),
@@ -859,7 +1206,7 @@
       }
       if (pct >= 80) {
         this.state.jpCompletedLessons[lessonNum] = true;
-        this.awardXpOnce?.("jp_n5_lesson_pass:" + lessonNum, 40);
+        this.awardXpOnce?.("jp_lesson_pass:" + lessonNum, 40);
         window.AudioEngine?.playTone?.("success");
         this.toast("🎉 Tuyệt vời! Bạn đạt <strong>" + pct + "% (" + correct + "/" + lObj.quiz.length + ")</strong> — Hoàn thành <strong>Bài " + lessonNum + " (+40 XP)</strong>!", "success");
       } else {
@@ -871,7 +1218,7 @@
     },
 
     resetJpLessonQuiz(lessonNum) {
-      var lObj = (window.JapaneseN5Data?.lessons || []).find(function (l) { return l.lesson === lessonNum; });
+      var lObj = this.findJpLessonByNum(lessonNum);
       if (!lObj) return;
       var self = this;
       (lObj.quiz || []).forEach(function (q) {
@@ -906,20 +1253,23 @@
     },
 
     renderJpLessonsWorkspace() {
-      var jp = window.JapaneseN5Data;
-      var lessons = jp.lessons || [];
+      var lvl = this.getActiveJpLevel();
+      var isN4 = lvl === "N4";
+      var jp = this.getActiveJpData();
+      var lessons = (jp && jp.lessons) || [];
       if (!lessons.length) {
-        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp học liệu 25 Bài Tiếng Nhật N5...</div>';
+        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp học liệu 25 Bài Tiếng Nhật ' + lvl + '...</div>';
       }
       var curPhase = jp.phases.find(function (p) { return p.id === window.App.state.activeJpPhase; }) || jp.phases[0];
       var phaseLessons = lessons.filter(function (l) { return l.phaseId === curPhase.id; });
-      var curLesson = lessons.find(function (l) { return l.lesson === window.App.state.activeJpLesson; }) || lessons[0];
+      var curLesson = lessons.find(function (l) { return l.lesson === window.App.state.activeJpLesson; }) || phaseLessons[0] || lessons[0];
       var self = this;
       var step = this.state.activeJpStep;
       var bestScore = this.state.jpLessonBestScores[curLesson.lesson] || 0;
       var isLessonDone = Boolean(this.state.jpCompletedLessons[curLesson.lesson]);
+      var maxLessonInLevel = isN4 ? 50 : 25;
+      var srsSourceTag = "Tiếng Nhật " + lvl + " • Bài " + curLesson.lesson;
 
-      // Build active step content
       var stepHtml = "";
       if (step === "video") {
         stepHtml = this.renderJpLectureStudio(curLesson);
@@ -971,7 +1321,7 @@
             '</div>' +
 
             '<div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">' +
-              filtered.map(function (v, idx) {
+              filtered.map(function (v) {
                 var headForSrs = v.kanji && v.kanji !== v.kana ? (v.kanji + " (" + v.kana + ")") : v.kana;
                 var inSrs = self.isWordInSrs ? self.isWordInSrs(headForSrs) : false;
                 var isPeeking = Boolean(self.state.jpPeekedVocab[v.id]);
@@ -994,7 +1344,7 @@
                     '<div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">' +
                       '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 1.0)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-700 hover:text-white text-xs flex items-center justify-center transition" title="Nghe chuẩn 1.0x"><i class="fa-solid fa-volume-high"></i></button>' +
                       '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 0.7)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-500 hover:text-white text-[10px] font-mono font-extrabold flex items-center justify-center transition" title="Nghe chậm 0.7x">.7x</button>' +
-                      '<button type="button" onclick="App.toggleWordInSrs(\'' + safeHead + '\', \'' + safeRom + '\', \'' + safeMean + '\', \'Tiếng Nhật Bài ' + curLesson.lesson + '\')" class="w-8 h-8 rounded-xl border ' + (inSrs ? "bg-violet-50 border-violet-300 text-violet-600" : "bg-white border-slate-200 text-slate-400 hover:text-violet-600") + ' text-xs flex items-center justify-center transition"><i class="' + (inSrs ? "fa-solid" : "fa-regular") + ' fa-bookmark"></i></button>' +
+                      '<button type="button" onclick="App.toggleWordInSrs(\'' + safeHead + '\', \'' + safeRom + '\', \'' + safeMean + '\', \'' + srsSourceTag + '\')" class="w-8 h-8 rounded-xl border ' + (inSrs ? "bg-violet-50 border-violet-300 text-violet-600" : "bg-white border-slate-200 text-slate-400 hover:text-violet-600") + ' text-xs flex items-center justify-center transition"><i class="' + (inSrs ? "fa-solid" : "fa-regular") + ' fa-bookmark"></i></button>' +
                     '</div>' +
                   '</div>'
                 );
@@ -1060,18 +1410,19 @@
               );
             }).join("") +
             '<div class="flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'dialogue\')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Sang Bước 3: Hội thoại Kaiwa <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'dialogue\')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Sang Bước 3: ' + (isN4 ? "Đọc hiểu & Hội thoại" : "Hội thoại Kaiwa") + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else if (step === "dialogue") {
-        var dlg = curLesson.dialogue || { title: "Hội thoại Bài " + curLesson.lesson, lines: [] };
+        var dlg = curLesson.dialogue || { title: "Hội thoại & Đọc hiểu Bài " + curLesson.lesson, lines: [] };
+        var ctxText = dlg.contextVi || dlg.context || "";
         stepHtml =
           '<div class="academic-card overflow-hidden">' +
             '<div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">' +
               '<div>' +
-                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 block">Bước 3 • Hội thoại Kaiwa & Văn hóa Nhật Bản</span>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 block">Bước 3 • ' + (isN4 ? "Đọc hiểu & Hội thoại Thực tế N4" : "Hội thoại Kaiwa & Văn hóa Nhật Bản") + '</span>' +
                 '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(dlg.title) + '</h4>' +
-                (dlg.contextVi ? '<p class="text-xs text-slate-500 mt-0.5">' + escJp(dlg.contextVi) + '</p>' : "") +
+                (ctxText ? '<p class="text-xs text-slate-500 mt-0.5">' + escJp(ctxText) + '</p>' : "") +
               '</div>' +
               '<div class="flex items-center gap-2">' +
                 '<button type="button" onclick="App.speakJpDialogueAll(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-circle-play mr-1"></i>Nghe toàn bộ</button>' +
@@ -1159,43 +1510,13 @@
       } else {
         var qList = curLesson.quiz || [];
         var isSub = Boolean(this.state.jpLessonQuizSubmitted[curLesson.lesson]);
-        var videos = [];
         stepHtml =
           '<div class="space-y-4">' +
-            '<!-- Local Video Lecture Studio -->' +
-            (videos.length ? (
-              '<div class="academic-card p-4 sm:p-5 space-y-3">' +
-                '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<div>' +
-                    '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">VIDEO BÀI GIẢNG GỐC DŨNG MORI • BÀI ' + curLesson.lesson + '</span>' +
-                    '<h4 class="text-sm font-display font-extrabold text-slate-900">' + videos.length + ' Video Bài Giảng (Từ vựng • Ngữ pháp • Hội thoại • Nghe/Đọc)</h4>' +
-                  '</div>' +
-                  '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">' +
-                    '<i class="fa-solid fa-folder-open mr-1"></i>' + (this.state.jpLocalVideoCount ? ("Đã nối " + this.state.jpLocalVideoCount + " file") : "Chọn thư mục Video trên máy") +
-                  '</button>' +
-                '</div>' +
-                this.renderJpActiveCinemaBox() +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-                  videos.map(function (vf) {
-                    var cleanT = vf.replace(/^Bản sao của\s*/i, "").replace(/\.mp4.*$/i, "");
-                    var linked = Boolean(self.resolveJpLocalVideo(curLesson.lesson, vf));
-                    return (
-                      '<button type="button" onclick=\'App.playJpVideo(' + curLesson.lesson + ', ' + JSON.stringify(vf) + ')\' class="p-3 rounded-xl border text-left flex items-center gap-2.5 transition ' + (linked ? "bg-rose-50/50 border-rose-200 hover:bg-rose-50" : "bg-slate-50 border-slate-200 hover:border-rose-300") + '">' +
-                        '<i class="fa-solid fa-circle-play ' + (linked ? "text-rose-600" : "text-slate-400") + ' text-base"></i>' +
-                        '<span class="text-xs font-bold text-slate-800 truncate">' + escJp(cleanT) + '</span>' +
-                      '</button>'
-                    );
-                  }).join("") +
-                '</div>' +
-              '</div>'
-            ) : "") +
-
-            '<!-- 10-Question Lesson Mastery Gatekeeper Quiz -->' +
             '<div class="academic-card p-4 sm:p-6 space-y-4">' +
               '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">' +
                 '<div>' +
                   '<span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 block">BÀI KIỂM TRA QUA BÀI ' + curLesson.lesson + ' (ĐẠT ≥ 80% • +40 XP)</span>' +
-                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Sát Hạch Từ Vựng, Trợ Từ & Ngữ Pháp (' + qList.length + ' câu)</h4>' +
+                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Sát Hạch Từ Vựng, Chữ Hán & Ngữ Pháp ' + lvl + ' (' + qList.length + ' câu)</h4>' +
                 '</div>' +
                 (isSub ? (
                   '<button type="button" onclick="App.resetJpLessonQuiz(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-rotate-left mr-1"></i>Làm lại</button>'
@@ -1228,12 +1549,51 @@
 
               (!isSub ? (
                 '<button type="button" onclick="App.submitJpLessonQuiz(' + curLesson.lesson + ')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition"><i class="fa-solid fa-check-double mr-1.5"></i>Nộp Bài Sát Hạch Bài ' + curLesson.lesson + ' (≥ 80%)</button>'
-              ) : (curLesson.lesson < 25 ? (
-                '<button type="button" onclick="App.selectJpLesson(' + (curLesson.lesson + 1) + ');App.setJpLessonStep(\'vocab\')" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">Học Tiếp Bài ' + (curLesson.lesson + 1) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
-              ) : "")) +
+              ) : (curLesson.lesson < maxLessonInLevel ? (
+                '<button type="button" onclick="App.selectJpLesson(' + (curLesson.lesson + 1) + ')" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">Học Tiếp Bài ' + (curLesson.lesson + 1) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
+              ) : (!isN4 && window.JapaneseN4Data ? (
+                '<button type="button" onclick="App.switchJpLevel(\'N4\')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">🎉 Hoàn thành trọn bộ N5! Chuyển Lên Cấp Độ JLPT N4 (Bài 26) <i class="fa-solid fa-arrow-right ml-1"></i></button>'
+              ) : (
+                '<button type="button" onclick="App.switchJpSection(\'jlpt\')" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">🏆 Thử Sức Với Bộ Đề Thi Thử JLPT ' + lvl + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
+              )))) +
             '</div>' +
           '</div>';
       }
+
+      var cheatSheetHtml = isN4
+        ? (
+          '<div class="academic-card p-4 space-y-2 bg-gradient-to-br from-white to-indigo-50/50">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 block">CÔNG THỨC CHIA NHANH N4</span>' +
+              '<button type="button" onclick="App.switchJpSection(\'kana\')" class="text-[10px] font-extrabold text-rose-600 hover:underline">Xem bảng đầy đủ →</button>' +
+            '</div>' +
+            '<div class="space-y-1.5 text-[11px]">' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Khả năng (27):</strong> I う→える • II られる</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Ý chí (31):</strong> I う→おう • II よう</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Mệnh lệnh (33):</strong> I う→え • II ろ • Cấm: Vるな</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Điều kiện (35):</strong> う→えば • Aい→ければ</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Bị động (37):</strong> I う→あれる • II られる</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Sai khiến (48):</strong> I う→あせる • II させる</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Tôn kính (49):</strong> お + Vます + になります</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>Khiêm nhường (50):</strong> お + Vます + します</div>' +
+            '</div>' +
+          '</div>'
+        )
+        : (
+          '<div class="academic-card p-4 space-y-2 bg-gradient-to-br from-white to-indigo-50/40">' +
+            '<span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 block">BẢNG NHỚ NHANH 8 TRỢ TỪ N5</span>' +
+            '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>は (wa):</strong> Chủ đề câu</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>の (no):</strong> Sở hữu (của)</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>を (o):</strong> Tân ngữ hành động</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>に (ni):</strong> Giờ cụ thể / Đích</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>で (de):</strong> Nơi làm / Phương tiện</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>へ (e):</strong> Hướng di chuyển</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>と (to):</strong> Và / Cùng với ai</div>' +
+              '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>も (mo):</strong> Cũng</div>' +
+            '</div>' +
+          '</div>'
+        );
 
       return (
         '<div class="space-y-4">' +
@@ -1248,7 +1608,7 @@
                   '<button type="button" onclick="App.selectJpPhase(\'' + p.id + '\')" class="p-3.5 text-left transition relative space-y-1.5 ' + (isAct ? "bg-rose-50/70" : "hover:bg-slate-50") + '">' +
                     (isAct ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-rose-600"></span>' : "") +
                     '<div class="flex items-center justify-between gap-1">' +
-                      '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isAct ? "text-rose-700" : "text-slate-400") + '">Chặng ' + (idx + 1) + '</span>' +
+                      '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isAct ? "text-rose-700" : "text-slate-400") + '">' + escJp(p.name || ("Chặng " + (idx + 1))) + '</span>' +
                       '<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ' + (pDone === pLs.length && pLs.length ? "bg-emerald-100 text-emerald-800" : (isAct ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-600")) + '">' + pDone + '/' + pLs.length + '</span>' +
                     '</div>' +
                     '<p class="text-xs font-display font-extrabold text-slate-900 line-clamp-1">' + escJp(p.title) + '</p>' +
@@ -1284,7 +1644,7 @@
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<div>' +
                     '<div class="flex flex-wrap items-center gap-2">' +
-                      '<span class="px-2.5 py-0.5 rounded-lg bg-rose-600 text-white font-mono font-extrabold text-xs">第' + curLesson.lesson + '課 • BÀI ' + String(curLesson.lesson).padStart(2, "0") + '</span>' +
+                      '<span class="px-2.5 py-0.5 rounded-lg ' + (isN4 ? "bg-indigo-600" : "bg-rose-600") + ' text-white font-mono font-extrabold text-xs">JLPT ' + lvl + ' • 第' + curLesson.lesson + '課 (BÀI ' + String(curLesson.lesson).padStart(2, "0") + ')</span>' +
                       (isLessonDone ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">✓ Đã hoàn thành (' + bestScore + '%)</span>' : "") +
                     '</div>' +
                     '<h3 class="text-base sm:text-xl font-display font-extrabold text-slate-900 mt-1">' + escJp(curLesson.title) + '</h3>' +
@@ -1297,13 +1657,13 @@
                   '</div>'
                 ) : "") +
 
-                '<!-- 5-Step Pipeline -->' +
+                '<!-- 6-Step Pipeline -->' +
                 '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-slate-100 p-1.5 rounded-2xl">' +
                   [
                     { id: "video", lbl: "🎬 Bài giảng (" + (self.getJpDriveLessonVideos(curLesson.lesson).length || (curLesson.videos || []).length) + ")" },
                     { id: "vocab", lbl: "1. Từ vựng (" + (curLesson.vocab || []).length + ")" },
                     { id: "grammar", lbl: "2. Ngữ pháp (" + (curLesson.grammar || []).length + ")" },
-                    { id: "dialogue", lbl: "3. Hội thoại Kaiwa" },
+                    { id: "dialogue", lbl: isN4 ? "3. Đọc hiểu / Kaiwa" : "3. Hội thoại Kaiwa" },
                     { id: "drills", lbl: "4. Đặt câu (" + (curLesson.drills || []).length + ")" },
                     { id: "test", lbl: "🏆 5. Thi qua bài" }
                   ].map(function (st) {
@@ -1316,12 +1676,12 @@
               stepHtml +
             '</div>' +
 
-            '<!-- Right Sticky Quick-Jump & Trợ Từ Cheat-Sheet -->' +
+            '<!-- Right Sticky Quick-Jump & Level Cheat-Sheet -->' +
             '<aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">' +
               '<div class="academic-card p-4 space-y-2.5">' +
                 '<div class="flex items-center justify-between">' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Bản đồ 25 Bài N5</span>' +
-                  '<span class="text-xs font-mono font-bold text-emerald-700">' + this.getJpCompletedCount() + '/25 bài</span>' +
+                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Bản đồ 25 Bài ' + lvl + ' (' + (isN4 ? "26–50" : "01–25") + ')</span>' +
+                  '<span class="text-xs font-mono font-bold text-emerald-700">' + this.getJpCompletedCount(lvl) + '/' + lessons.length + ' bài</span>' +
                 '</div>' +
                 '<div class="grid grid-cols-5 gap-1.5">' +
                   lessons.map(function (l) {
@@ -1329,25 +1689,13 @@
                     var c = l.lesson === curLesson.lesson;
                     var cls = "bg-white border-slate-200 text-slate-700 hover:border-rose-400";
                     if (d) cls = "bg-emerald-50 border-emerald-300 text-emerald-800 font-extrabold";
-                    if (c) cls = "bg-rose-600 border-rose-600 text-white font-extrabold shadow-sm";
+                    if (c) cls = (isN4 ? "bg-indigo-600 border-indigo-600" : "bg-rose-600 border-rose-600") + " text-white font-extrabold shadow-sm";
                     return '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" title="' + escJp(l.title) + '" class="h-8 rounded-lg border font-mono text-xs flex items-center justify-center transition ' + cls + '">' + String(l.lesson).padStart(2, "0") + '</button>';
                   }).join("") +
                 '</div>' +
               '</div>' +
 
-              '<div class="academic-card p-4 space-y-2 bg-gradient-to-br from-white to-indigo-50/40">' +
-                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 block">BẢNG NHỚ NHANH 8 TRỢ TỪ N5</span>' +
-                '<div class="grid grid-cols-2 gap-1.5 text-[11px]">' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>は (wa):</strong> Chủ đề câu</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>の (no):</strong> Sở hữu (của)</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>を (o):</strong> Tân ngữ hành động</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>に (ni):</strong> Giờ cụ thể / Đích</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>で (de):</strong> Nơi làm / Phương tiện</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>へ (e):</strong> Hướng di chuyển</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>と (to):</strong> Và / Cùng với ai</div>' +
-                  '<div class="p-2 rounded-xl bg-white border border-slate-200/80"><strong>も (mo):</strong> Cũng</div>' +
-                '</div>' +
-              '</div>' +
+              cheatSheetHtml +
             '</aside>' +
           '</div>' +
         '</div>'
@@ -1355,10 +1703,13 @@
     },
 
     // ========================================================================
-    // MODULE 3: SỔ TAY CHỮ HÁN N5 (KANJI MASTER • ÂM HÁN VIỆT)
+    // MODULE 3: SỔ TAY CHỮ HÁN N5 & N4 (KANJI MASTER • ÂM HÁN VIỆT)
     // ========================================================================
-    getAllKanjiItems() {
-      var chapters = window.JapaneseN5Data?.kanjiChapters || [];
+    getAllKanjiItems(levelOverride) {
+      var data = levelOverride === "N4"
+        ? window.JapaneseN4Data
+        : (levelOverride === "N5" ? window.JapaneseN5Data : this.getActiveJpData());
+      var chapters = (data && data.kanjiChapters) || [];
       var all = [];
       chapters.forEach(function (ch) {
         (ch.items || []).forEach(function (it) {
@@ -1366,6 +1717,12 @@
         });
       });
       return all;
+    },
+
+    getMasteredKanjiCountForLevel(levelOverride) {
+      var items = this.getAllKanjiItems(levelOverride);
+      var map = this.state.jpMasteredKanji || {};
+      return items.filter(function (k) { return Boolean(map[k.kanji]); }).length;
     },
 
     toggleMasteredKanji(kanjiChar) {
@@ -1394,7 +1751,7 @@
         var ansText = ex.reading + " (" + ex.meaning + ")";
         var opts = this.shuffleArray([ansText, ...distEx]);
         this.state.jpKanjiQuizQ = {
-          promptBadge: "Cách đọc & Nghĩa từ ghép",
+          promptBadge: "Cách đọc & Nghĩa từ ghép " + this.getActiveJpLevel(),
           bigDisplay: ex.word,
           speakText: ex.reading,
           correctText: ansText,
@@ -1409,7 +1766,7 @@
         ).slice(0, 3);
         var optsHv = this.shuffleArray([ansHv, ...distHv]);
         this.state.jpKanjiQuizQ = {
-          promptBadge: "Âm Hán Việt & Ý nghĩa Chữ Hán",
+          promptBadge: "Âm Hán Việt & Ý nghĩa Chữ Hán " + this.getActiveJpLevel(),
           bigDisplay: picked.kanji,
           speakText: picked.kanji,
           correctText: ansHv,
@@ -1438,14 +1795,20 @@
     },
 
     renderJpKanjiWorkspace() {
-      var chapters = window.JapaneseN5Data.kanjiChapters || [];
+      var lvl = this.getActiveJpLevel();
+      var jp = this.getActiveJpData();
+      var chapters = (jp && jp.kanjiChapters) || [];
       var allKanji = this.getAllKanjiItems();
       if (!allKanji.length) {
-        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp Sách Chữ Hán N5 Dũng Mori...</div>';
+        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp Sách Chữ Hán ' + lvl + ' Dũng Mori...</div>';
       }
       var self = this;
-      var masteredCount = Object.values(this.state.jpMasteredKanji || {}).filter(Boolean).length;
+      var masteredCount = this.getMasteredKanjiCountForLevel(lvl);
       var search = String(this.state.jpKanjiSearch || "").trim().toLowerCase();
+
+      if (this.state.jpKanjiChapter !== 0 && !chapters.some(function (c) { return c.chapter === self.state.jpKanjiChapter; })) {
+        this.state.jpKanjiChapter = chapters[0].chapter;
+      }
 
       var visible = search
         ? allKanji.filter(function (k) {
@@ -1461,7 +1824,10 @@
             ? allKanji
             : allKanji.filter(function (k) { return k.chapter === self.state.jpKanjiChapter; }));
 
-      var selected = allKanji.find(function (k) { return k.id === self.state.jpSelectedKanjiId; }) || visible[0] || allKanji[0];
+      var selected = visible.find(function (k) { return k.id === self.state.jpSelectedKanjiId; })
+        || allKanji.find(function (k) { return k.id === self.state.jpSelectedKanjiId; })
+        || visible[0]
+        || allKanji[0];
 
       if (this.state.jpKanjiQuizActive) {
         if (!this.state.jpKanjiQuizQ) this.generateNextKanjiQuizQ();
@@ -1469,7 +1835,7 @@
         return (
           '<div class="academic-card p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-5">' +
             '<div class="flex items-center justify-between">' +
-              '<button type="button" onclick="App.state.jpKanjiQuizActive=false;App.renderJpKeepScroll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i>Quay lại Sổ tay Kanji</button>' +
+              '<button type="button" onclick="App.state.jpKanjiQuizActive=false;App.renderJpKeepScroll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i>Quay lại Sổ tay Kanji ' + lvl + '</button>' +
               '<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-extrabold">🔥 Chuỗi thắng: ' + this.state.jpKanjiQuizCombo + '</span>' +
             '</div>' +
             '<div class="py-4 space-y-2">' +
@@ -1494,12 +1860,12 @@
           '<div class="academic-card p-4 sm:p-5 space-y-3.5">' +
             '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
               '<div>' +
-                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">SÁCH CHỮ HÁN N5 DŨNG MORI • ' + allKanji.length + ' CHỮ HÁN CỐT LÕI</span>' +
-                '<h3 class="text-base font-display font-extrabold text-slate-900">Đã thuộc lòng: ' + masteredCount + ' / ' + allKanji.length + ' Chữ Hán</h3>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">SÁCH CHỮ HÁN ' + lvl + ' DŨNG MORI • ' + chapters.length + ' BÀI (' + allKanji.length + ' CHỮ HÁN)</span>' +
+                '<h3 class="text-base font-display font-extrabold text-slate-900">Đã thuộc lòng: ' + masteredCount + ' / ' + allKanji.length + ' Chữ Hán ' + lvl + '</h3>' +
               '</div>' +
               '<div class="flex flex-wrap items-center gap-2">' +
-                '<input type="text" value="' + escJp(this.state.jpKanjiSearch) + '" placeholder="Tìm Kanji, Hán Việt (vd: NHẬT, HỌC)..." oninput="App.state.jpKanjiSearch=this.value;App.renderJpKeepScroll()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:outline-none text-xs w-56" />' +
-                '<button type="button" onclick="App.state.jpKanjiQuizActive=true;App.generateNextKanjiQuizQ();App.renderJpKeepScroll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-bolt mr-1"></i>Phản xạ Hán Việt</button>' +
+                '<input type="text" value="' + escJp(this.state.jpKanjiSearch) + '" placeholder="Tìm Kanji, Hán Việt (vd: ĐỘNG, NGHIỆM)..." oninput="App.state.jpKanjiSearch=this.value;App.renderJpKeepScroll()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:outline-none text-xs w-56" />' +
+                '<button type="button" onclick="App.state.jpKanjiQuizActive=true;App.generateNextKanjiQuizQ();App.renderJpKeepScroll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-bolt mr-1"></i>Phản xạ Hán Việt ' + lvl + '</button>' +
               '</div>' +
             '</div>' +
 
@@ -1540,7 +1906,7 @@
                   '<div class="space-y-1">' +
                     '<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase">' + escJp(selected.hanViet) + '</span>' +
                     '<h4 class="text-base font-display font-extrabold text-white">' + escJp(selected.meaning) + '</h4>' +
-                    '<p class="text-[11px] text-slate-300">Bài ' + selected.chapter + '</p>' +
+                    '<p class="text-[11px] text-slate-300">JLPT ' + lvl + ' • Bài ' + selected.chapter + '</p>' +
                   '</div>' +
                 '</div>' +
                 '<button type="button" onclick="App.toggleMasteredKanji(\'' + selected.kanji + '\')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ' + (isSelMastered ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25 text-white") + '">' +
@@ -1557,7 +1923,7 @@
                 (selected.tip ? '<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-amber-950"><strong>💡 Mẹo ghi nhớ:</strong> ' + escJp(selected.tip) + '</div>' : "") +
 
                 '<div class="space-y-2">' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">Từ vựng ghép thực tế thường thi JLPT N5:</span>' +
+                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">Từ vựng ghép thực tế thường thi JLPT ' + lvl + ':</span>' +
                   (selected.examples || []).map(function (ex) {
                     return (
                       '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">' +
@@ -1579,14 +1945,15 @@
     },
 
     // ========================================================================
-    // MODULE 4: PHÒNG THI THỬ JLPT N5 (3 ĐỀ CHÍNH THỨC DŨNG MORI)
+    // MODULE 4: PHÒNG THI THỬ JLPT N5 & N4 (ĐỀ CHÍNH THỨC DŨNG MORI)
     // ========================================================================
     selectJpMockExam(examId) {
       this.ensureJpState();
       this.stopJpExamTimer();
       this.state.activeJpExamId = examId;
-      var ex = (window.JapaneseN5Data?.mockExams || []).find(function (e) { return e.id === examId; });
-      this.state.jpExamTimeLeft = ((ex && ex.durationMinutes) || 45) * 60;
+      var jp = this.getActiveJpData();
+      var ex = (jp?.mockExams || []).find(function (e) { return e.id === examId; });
+      this.state.jpExamTimeLeft = ((ex && ex.durationMinutes) || 50) * 60;
       this.state.jpExamFilter = "ALL";
       this.renderJpKeepScroll();
     },
@@ -1624,7 +1991,11 @@
 
     submitJpMockExam() {
       this.stopJpExamTimer();
-      var exam = (window.JapaneseN5Data?.mockExams || []).find(function (e) { return e.id === window.App.state.activeJpExamId; });
+      var lvl = this.getActiveJpLevel();
+      var isN4 = lvl === "N4";
+      var jp = this.getActiveJpData();
+      var exams = (jp && jp.mockExams) || [];
+      var exam = exams.find(function (e) { return e.id === window.App.state.activeJpExamId; }) || exams[0];
       if (!exam) return;
       var self = this;
       var correct = 0;
@@ -1635,10 +2006,10 @@
         } else {
           self.recordMistake?.({
             id: "jp_exam_" + exam.id + ":" + q.id,
-            source: "japanese_n5",
-            sourceLabel: "Thi Thử JLPT N5",
+            source: isN4 ? "japanese_n4" : "japanese_n5",
+            sourceLabel: "Thi Thử JLPT " + lvl,
             category: q.passage ? "reading" : "mcq",
-            categoryLabel: q.passage ? "Đọc hiểu JLPT" : "Từ vựng – Ngữ pháp JLPT",
+            categoryLabel: q.passage ? ("Đọc hiểu JLPT " + lvl) : ("Từ vựng – Ngữ pháp JLPT " + lvl),
             unitBadge: exam.title,
             question: q.q,
             context: q.passage || "",
@@ -1659,7 +2030,7 @@
       if (pct >= (exam.passPercent || 70)) {
         this.awardXpOnce?.("jp_mock_pass:" + exam.id, 60);
         window.AudioEngine?.playTone?.("success");
-        this.toast("🏆 ĐỖ ĐỀ THI THỬ JLPT N5! Đạt <strong>" + pct + "% (" + correct + "/" + total + ")</strong> • +60 XP!", "success");
+        this.toast("🏆 ĐỖ ĐỀ THI THỬ JLPT " + lvl + "! Đạt <strong>" + pct + "% (" + correct + "/" + total + ")</strong> • +60 XP!", "success");
       } else {
         window.AudioEngine?.playTone?.("error");
         this.toast("Kết quả: <strong>" + pct + "% (" + correct + "/" + total + ")</strong>. Các câu sai đã được lưu vào Sổ Tay Câu Sai để ôn tập!", "error");
@@ -1669,24 +2040,28 @@
     },
 
     resetJpMockExam(examId) {
-      var exam = (window.JapaneseN5Data?.mockExams || []).find(function (e) { return e.id === examId; });
+      var jp = this.getActiveJpData();
+      var exam = (jp?.mockExams || []).find(function (e) { return e.id === examId; });
       if (!exam) return;
       this.stopJpExamTimer();
       var self = this;
       (exam.questions || []).forEach(function (q) { delete self.state.jpExamChoices[q.id]; });
       this.state.jpExamSubmitted[examId] = false;
-      this.state.jpExamTimeLeft = (exam.durationMinutes || 45) * 60;
+      this.state.jpExamTimeLeft = (exam.durationMinutes || 50) * 60;
       this.state.jpExamFilter = "ALL";
       this.renderJpKeepScroll();
     },
 
     renderJpMockExamWorkspace() {
-      var exams = window.JapaneseN5Data.mockExams || [];
+      var lvl = this.getActiveJpLevel();
+      var jp = this.getActiveJpData();
+      var exams = (jp && jp.mockExams) || [];
       if (!exams.length) {
-        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp bộ Đề thi thử JLPT N5 Dũng Mori...</div>';
+        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Đang nạp bộ Đề thi thử JLPT ' + lvl + ' Dũng Mori...</div>';
       }
       var self = this;
       var exam = exams.find(function (e) { return e.id === self.state.activeJpExamId; }) || exams[0];
+      this.state.activeJpExamId = exam.id;
       var isSub = Boolean(this.state.jpExamSubmitted[exam.id]);
       var qs = exam.questions || [];
       var answered = qs.filter(function (q) { return self.state.jpExamChoices[q.id] !== undefined; }).length;
@@ -1702,7 +2077,8 @@
         : qs;
       var sections = [...new Set(visibleQs.map(function (q) { return q.section; }))];
 
-      var dmE = window.JapaneseN5DriveMedia && window.JapaneseN5DriveMedia.exams && window.JapaneseN5DriveMedia.exams[exam.id];
+      var dm = this.getActiveJpDriveMedia();
+      var dmE = dm && dm.exams && dm.exams[exam.id];
       var examMediaHtml = "";
       if (dmE && ((dmE.docs || []).length || (dmE.audio || []).length)) {
         examMediaHtml =
@@ -1727,7 +2103,7 @@
               return (
                 '<button type="button" onclick="App.selectJpMockExam(\'' + ex.id + '\')" class="p-4 rounded-2xl border text-left transition space-y-1.5 ' + (act ? "bg-slate-900 border-slate-900 text-white shadow-md" : "bg-white border-slate-200 hover:border-rose-300 text-slate-800") + '">' +
                   '<div class="flex items-center justify-between">' +
-                    '<span class="text-[10px] font-mono font-extrabold uppercase ' + (act ? "text-amber-300" : "text-rose-600") + '">' + (ex.questions || []).length + ' câu • ' + (ex.durationMinutes || 45) + ' phút</span>' +
+                    '<span class="text-[10px] font-mono font-extrabold uppercase ' + (act ? "text-amber-300" : "text-rose-600") + '">' + (ex.questions || []).length + ' câu • ' + (ex.durationMinutes || 50) + ' phút</span>' +
                     (best ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500 text-white">Kỷ lục ' + best + '%</span>' : "") +
                   '</div>' +
                   '<p class="text-xs sm:text-sm font-display font-extrabold">' + escJp(ex.title) + '</p>' +
@@ -1746,7 +2122,7 @@
                   '<span class="text-[10px] font-normal">' + correct + '/' + qs.length + '</span>' +
                 '</div>' +
                 '<div>' +
-                  '<span class="text-xs font-extrabold uppercase ' + (passed ? "text-emerald-700" : "text-rose-700") + '">' + (passed ? "🏆 ĐẠT CHUẨN JLPT N5 (合格 - GOUKAKU)" : "⚡ CHƯA ĐẠT MỐC 70% — HÃY ÔN LẠI CÂU SAI") + '</span>' +
+                  '<span class="text-xs font-extrabold uppercase ' + (passed ? "text-emerald-700" : "text-rose-700") + '">' + (passed ? ("🏆 ĐẠT CHUẨN JLPT " + lvl + " (合格 - GOUKAKU)") : "⚡ CHƯA ĐẠT MỐC 70% — HÃY ÔN LẠI CÂU SAI") + '</span>' +
                   '<h4 class="text-base font-display font-extrabold text-slate-900">Đúng ' + correct + ' / ' + qs.length + ' câu</h4>' +
                 '</div>' +
               '</div>' +
@@ -1812,7 +2188,7 @@
 
               '<div class="text-xs text-slate-600 flex justify-between">' +
                 '<span>Đã trả lời: <strong>' + answered + '/' + qs.length + '</strong></span>' +
-                '<span>Đỗ JLPT: <strong>≥ ' + (exam.passPercent || 70) + '%</strong></span>' +
+                '<span>Đỗ JLPT ' + lvl + ': <strong>≥ ' + (exam.passPercent || 70) + '%</strong></span>' +
               '</div>' +
 
               '<div class="grid grid-cols-6 gap-1.5">' +
@@ -1827,7 +2203,7 @@
               '</div>' +
 
               (!isSub ? (
-                '<button type="button" onclick="App.submitJpMockExam()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition"><i class="fa-solid fa-paper-plane mr-1.5"></i>Nộp Bài Thi JLPT N5</button>'
+                '<button type="button" onclick="App.submitJpMockExam()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition"><i class="fa-solid fa-paper-plane mr-1.5"></i>Nộp Bài Thi JLPT ' + lvl + '</button>'
               ) : "") +
             '</aside>' +
           '</div>' +
@@ -1836,63 +2212,98 @@
     },
 
     // ========================================================================
-    // MASTER VIEW: TIẾNG NHẬT JLPT N5 (DŨNG MORI)
+    // MASTER VIEW: TIẾNG NHẬT JLPT SONG CẤP N5 & N4 (DŨNG MORI)
     // ========================================================================
     renderJapaneseN5() {
       this.ensureJpState();
-      var jp = window.JapaneseN5Data;
-      if (!jp) return '<div class="academic-card p-8 text-center">Đang tải chuyên mục Tiếng Nhật JLPT N5...</div>';
+      var lvl = this.getActiveJpLevel();
+      var isN4 = lvl === "N4";
+      var jp = this.getActiveJpData();
+      if (!jp) return '<div class="academic-card p-8 text-center">Đang tải chuyên mục Tiếng Nhật JLPT...</div>';
 
-      var doneLessons = this.getJpCompletedCount();
-      var pct25 = Math.round((doneLessons / 25) * 100);
-      var masteredKanjiCount = Object.values(this.state.jpMasteredKanji || {}).filter(Boolean).length;
-      var totalKanjiCount = this.getAllKanjiItems().length || 120;
+      var doneN5 = this.getJpCompletedCount("N5");
+      var doneN4 = this.getJpCompletedCount("N4");
+      var doneLessons = isN4 ? doneN4 : doneN5;
+      var totalLessonsInLevel = (jp.lessons && jp.lessons.length) || 25;
+      var pctLevel = Math.round((doneLessons / Math.max(1, totalLessonsInLevel)) * 100);
+      var masteredKanjiCount = this.getMasteredKanjiCountForLevel(lvl);
+      var totalKanjiCount = this.getAllKanjiItems(lvl).length || (isN4 ? 209 : 130);
+      var kanjiChapCount = (jp.kanjiChapters && jp.kanjiChapters.length) || (isN4 ? 25 : 20);
+      var examCount = (jp.mockExams && jp.mockExams.length) || 3;
       var sec = this.state.activeJpSection;
 
       var ringR = 22;
       var ringC = 2 * Math.PI * ringR;
-      var ringOff = ringC - (pct25 / 100) * ringC;
+      var ringOff = ringC - (pctLevel / 100) * ringC;
+
+      var pillarTabs = isN4
+        ? [
+            { id: "kana", badge: "Cẩm Nang N4", title: "⚡ 7 Thể Động Từ & Kính Ngữ", desc: "Bảng chia thể, Livestream & Ôn Kana" },
+            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 25 Bài N4 (Bài 26 – 50)", desc: "Video, Từ vựng, Ngữ pháp & Đọc hiểu" },
+            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Bài Chữ Hán N4", desc: "Âm Hán Việt Bài 26–50 & Từ ghép" },
+            { id: "jlpt", badge: "Sát Hạch N4", title: "🏆 Thi Thử JLPT N4 (" + examCount + " Đề)", desc: "Đề chuẩn Dũng Mori 60 phút" }
+          ]
+        : [
+            { id: "kana", badge: "Bước Khởi Đầu", title: "あア Bảng Chữ Cái Kana", desc: "Hiragana, Katakana & Phản xạ" },
+            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 25 Bài N5 (Bài 01 – 25)", desc: "Từ vựng, Ngữ pháp, Kaiwa & Đặt câu" },
+            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Bài Chữ Hán N5", desc: "Âm Hán Việt, Kun/On & Từ ghép" },
+            { id: "jlpt", badge: "Sát Hạch N5", title: "🏆 Thi Thử JLPT N5 (" + examCount + " Đề)", desc: "Đề chuẩn Dũng Mori có bấm giờ" }
+          ];
 
       return (
         '<div class="space-y-5 view-animate">' +
           '<input id="jpLocalFolderInput" type="file" webkitdirectory multiple class="hidden" onchange="App.handleJpLocalFolderFiles(this.files)" />' +
 
-          '<!-- 1. ARCHITECTURAL JAPANESE N5 COMMAND HEADER -->' +
+          '<!-- 1. ARCHITECTURAL JAPANESE N5 & N4 COMMAND HEADER -->' +
           '<section class="academic-card overflow-hidden border-slate-200/90">' +
-            '<div class="bg-gradient-to-br from-slate-900 via-rose-950 to-indigo-950 text-white p-5 sm:p-6 relative overflow-hidden">' +
-              '<div class="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-rose-500/15 blur-3xl pointer-events-none"></div>' +
-              '<div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
-                '<div class="space-y-1.5 max-w-2xl">' +
-                  '<div class="flex flex-wrap items-center gap-2">' +
-                    '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-400/20 border border-rose-300/30 text-rose-200 text-[11px] font-extrabold">' +
-                      '<span>🇯🇵 JLPT N5 • GIÁO TRÌNH DŨNG MORI</span>' +
-                    '</span>' +
-                    '<span class="text-[11px] text-slate-300 font-medium">Tích hợp Loa & Chấm phát âm Tiếng Nhật (ja-JP)</span>' +
+            '<div class="' + (isN4 ? "bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950" : "bg-gradient-to-br from-slate-900 via-rose-950 to-indigo-950") + ' text-white p-5 sm:p-6 relative overflow-hidden">' +
+              '<div class="absolute -right-10 -top-10 w-56 h-56 rounded-full ' + (isN4 ? "bg-indigo-500/20" : "bg-rose-500/15") + ' blur-3xl pointer-events-none"></div>' +
+              '<div class="relative z-10 space-y-4">' +
+                '<!-- Top Level Switcher Bar (N5 <-> N4) -->' +
+                '<div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-white/10">' +
+                  '<div class="inline-flex items-center rounded-2xl bg-black/30 border border-white/15 p-1 gap-1">' +
+                    '<button type="button" onclick="App.switchJpLevel(\'N5\')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 ' + (!isN4 ? "bg-rose-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
+                      '<span>🌸 JLPT N5 (Bài 01–25)</span>' +
+                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (!isN4 ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN5 + '/25</span>' +
+                    '</button>' +
+                    '<button type="button" onclick="App.switchJpLevel(\'N4\')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-2 ' + (isN4 ? "bg-indigo-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
+                      '<span>⚡ JLPT N4 (Bài 26–50)</span>' +
+                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (isN4 ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN4 + '/25</span>' +
+                    '</button>' +
                   '</div>' +
-                  '<h1 class="text-lg sm:text-2xl font-display font-extrabold tracking-tight text-white">' + escJp(jp.title) + '</h1>' +
+                  '<span class="text-[11px] text-slate-300 font-medium"><i class="fa-solid fa-volume-high text-amber-300 mr-1"></i>Tích hợp Loa bản xứ & Chấm phát âm Mic Tiếng Nhật (ja-JP)</span>' +
                 '</div>' +
 
-                '<div class="flex flex-wrap items-center gap-2.5 shrink-0">' +
-                  '<button type="button" onclick="App.toggleJpRomaji()" class="px-3 py-2 rounded-xl border text-xs font-extrabold transition ' + (this.state.jpShowRomaji ? "bg-amber-400 border-amber-300 text-slate-950" : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200") + '" title="Bật Romaji khi mới học; tắt đi khi đã thuộc mặt chữ Hiragana">' +
-                    '<span>あ/A Romaji: ' + (this.state.jpShowRomaji ? "BẬT" : "TẮT") + '</span>' +
-                  '</button>' +
+                '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+                  '<div class="space-y-1 max-w-2xl">' +
+                    '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ' + (isN4 ? "bg-indigo-400/20 border-indigo-300/30 text-indigo-200" : "bg-rose-400/20 border-rose-300/30 text-rose-200") + ' border text-[11px] font-extrabold">' +
+                      '<span>🇯🇵 CẤP ĐỘ ĐANG HỌC: JLPT ' + lvl + ' • GIÁO TRÌNH DŨNG MORI × MINNA ' + (isN4 ? "II" : "I") + '</span>' +
+                    '</span>' +
+                    '<h1 class="text-lg sm:text-2xl font-display font-extrabold tracking-tight text-white">' + escJp(jp.title) + '</h1>' +
+                  '</div>' +
 
-                  '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-cyan-200 transition inline-flex items-center gap-1.5" title="Liên kết thư mục N5 Dũng Mori 2024 đã giải nén trên máy để xem 166 Video bài giảng không tốn dung lượng mạng">' +
-                    '<i class="fa-solid fa-film"></i>' +
-                    '<span>' + (this.state.jpLocalVideoCount ? ("Video: " + this.state.jpLocalVideoCount + " file") : "Nối Video Offline") + '</span>' +
-                  '</button>' +
+                  '<div class="flex flex-wrap items-center gap-2.5 shrink-0">' +
+                    '<button type="button" onclick="App.toggleJpRomaji()" class="px-3 py-2 rounded-xl border text-xs font-extrabold transition ' + (this.state.jpShowRomaji ? "bg-amber-400 border-amber-300 text-slate-950" : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200") + '" title="Bật Romaji khi mới học; tắt đi khi đã thuộc mặt chữ Hiragana">' +
+                      '<span>あ/A Romaji: ' + (this.state.jpShowRomaji ? "BẬT" : "TẮT") + '</span>' +
+                    '</button>' +
 
-                  '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-white/10 border border-white/15">' +
-                    '<div class="relative w-12 h-12 flex items-center justify-center shrink-0">' +
-                      '<svg class="w-12 h-12 -rotate-90" viewBox="0 0 52 52">' +
-                        '<circle cx="26" cy="26" r="' + ringR + '" stroke="rgba(255,255,255,0.15)" stroke-width="4.5" fill="none"></circle>' +
-                        '<circle cx="26" cy="26" r="' + ringR + '" stroke="#FB7185" stroke-width="4.5" stroke-linecap="round" fill="none" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOff.toFixed(1) + '"></circle>' +
-                      '</svg>' +
-                      '<span class="absolute font-mono font-extrabold text-[11px] text-rose-200">' + pct25 + '%</span>' +
-                    '</div>' +
-                    '<div>' +
-                      '<span class="text-xs font-display font-extrabold text-white block">' + doneLessons + '/25 Bài N5</span>' +
-                      '<span class="text-[10px] text-rose-200 font-semibold block">' + masteredKanjiCount + '/' + totalKanjiCount + ' Kanji</span>' +
+                    '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-cyan-200 transition inline-flex items-center gap-1.5" title="Liên kết thư mục N5 / N4 Dũng Mori 2024 trên máy để xem trọn bộ Video bài giảng 1080p không tốn dung lượng mạng">' +
+                      '<i class="fa-solid fa-film"></i>' +
+                      '<span>' + (this.state.jpLocalVideoCount ? ("Video: " + this.state.jpLocalVideoCount + " file") : ("Nối Video " + lvl)) + '</span>' +
+                    '</button>' +
+
+                    '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-white/10 border border-white/15">' +
+                      '<div class="relative w-12 h-12 flex items-center justify-center shrink-0">' +
+                        '<svg class="w-12 h-12 -rotate-90" viewBox="0 0 52 52">' +
+                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="rgba(255,255,255,0.15)" stroke-width="4.5" fill="none"></circle>' +
+                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="' + (isN4 ? "#818CF8" : "#FB7185") + '" stroke-width="4.5" stroke-linecap="round" fill="none" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOff.toFixed(1) + '"></circle>' +
+                        '</svg>' +
+                        '<span class="absolute font-mono font-extrabold text-[11px] ' + (isN4 ? "text-indigo-200" : "text-rose-200") + '">' + pctLevel + '%</span>' +
+                      '</div>' +
+                      '<div>' +
+                        '<span class="text-xs font-display font-extrabold text-white block">' + doneLessons + '/' + totalLessonsInLevel + ' Bài ' + lvl + '</span>' +
+                        '<span class="text-[10px] ' + (isN4 ? "text-indigo-200" : "text-rose-200") + ' font-semibold block">' + masteredKanjiCount + '/' + totalKanjiCount + ' Kanji ' + lvl + '</span>' +
+                      '</div>' +
                     '</div>' +
                   '</div>' +
                 '</div>' +
@@ -1901,17 +2312,12 @@
 
             '<!-- 4 Logical Pillar Navigation Tabs -->' +
             '<div class="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
-              [
-                { id: "kana", badge: "Bước Khởi Đầu", title: "あア Bảng Chữ Cái Kana", desc: "Hiragana, Katakana & Phản xạ" },
-                { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/25)", title: "📚 25 Bài Minna × Dũng Mori", desc: "Từ vựng, Ngữ pháp, Kaiwa & Đặt câu" },
-                { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 20 Bài Chữ Hán N5", desc: "Âm Hán Việt, Kun/On & Từ ghép" },
-                { id: "jlpt", badge: "Sát Hạch N5", title: "🏆 Thi Thử JLPT N5 (3 Đề)", desc: "Đề chuẩn Dũng Mori có bấm giờ" }
-              ].map(function (t) {
+              pillarTabs.map(function (t) {
                 var act = sec === t.id;
                 return (
-                  '<button type="button" onclick="App.switchJpSection(\'' + t.id + '\')" class="p-4 text-left transition relative space-y-0.5 ' + (act ? "bg-rose-50/70" : "hover:bg-slate-50") + '">' +
-                    (act ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-rose-600"></span>' : "") +
-                    '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (act ? "text-rose-700" : "text-slate-400") + ' block">' + t.badge + '</span>' +
+                  '<button type="button" onclick="App.switchJpSection(\'' + t.id + '\')" class="p-4 text-left transition relative space-y-0.5 ' + (act ? (isN4 ? "bg-indigo-50/70" : "bg-rose-50/70") : "hover:bg-slate-50") + '">' +
+                    (act ? '<span class="absolute inset-x-0 bottom-0 h-0.5 ' + (isN4 ? "bg-indigo-600" : "bg-rose-600") + '"></span>' : "") +
+                    '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (act ? (isN4 ? "text-indigo-700" : "text-rose-700") : "text-slate-400") + ' block">' + t.badge + '</span>' +
                     '<span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 block truncate">' + t.title + '</span>' +
                     '<span class="text-[11px] text-slate-500 block truncate">' + t.desc + '</span>' +
                   '</button>'
@@ -1920,7 +2326,7 @@
             '</div>' +
           '</section>' +
 
-          (sec === "kana" ? this.renderJpKanaDojo() : "") +
+          (sec === "kana" ? (isN4 ? this.renderJpN4FoundationHub() : this.renderJpKanaDojo()) : "") +
           (sec === "lessons" ? this.renderJpLessonsWorkspace() : "") +
           (sec === "kanji" ? this.renderJpKanjiWorkspace() : "") +
           (sec === "jlpt" ? this.renderJpMockExamWorkspace() : "") +
