@@ -203,6 +203,9 @@
 
       // JLPT Mock Exam state
       this.state.activeJpExamId = "jlpt_n5_1";
+      this.state.jpExamMode = "MOCK"; // "MOCK" | "PRACTICE"
+      this.state.jpPracticeTestId = "";
+      this.state.jpPracticeChoices = {};
       this.state.jpExamChoices = {};
       this.state.jpExamSubmitted = {};
       this.state.jpExamFilter = "ALL";
@@ -2179,7 +2182,210 @@
       this.renderJpKeepScroll();
     },
 
+    // ========================================================================
+    // MODULE 4B: LUYỆN ĐỀ THEO KỸ NĂNG JLPT N4 (37 ĐỀ • CHẤM NGAY TỪNG CÂU)
+    // ========================================================================
+    findJpPracticeTest(testId) {
+      var P = window.JapaneseN4Practice;
+      if (!P) return null;
+      for (var i = 0; i < P.groups.length; i++) {
+        var g = P.groups[i];
+        for (var j = 0; j < g.tests.length; j++) {
+          if (g.tests[j].id === testId) return { group: g, test: g.tests[j], index: j };
+        }
+      }
+      return null;
+    },
+
+    setJpExamMode(mode) {
+      this.ensureJpState();
+      this.stopJpExamTimer();
+      this.state.jpExamMode = mode;
+      this.renderJpKeepScroll();
+    },
+
+    openJpPracticeTest(testId) {
+      this.ensureJpState();
+      this.state.jpPracticeTestId = testId || "";
+      this.state.jpActiveVideoUrl = "";
+      this.state.jpActiveMediaId = "";
+      this.render();
+      if (typeof window !== "undefined" && typeof window.scrollTo === "function") window.scrollTo({ top: 0, behavior: "instant" });
+    },
+
+    answerJpPractice(testId, qIdx, optIdx) {
+      this.ensureJpState();
+      var hit = this.findJpPracticeTest(testId);
+      if (!hit) return;
+      var q = hit.test.questions[qIdx];
+      if (!q) return;
+      var map = this.state.jpPracticeChoices[testId] = this.state.jpPracticeChoices[testId] || {};
+      if (map[q.id] !== undefined) return;
+      map[q.id] = optIdx;
+      var ok = optIdx === q.correct;
+      window.AudioEngine?.playTone?.(ok ? "success" : "error");
+      if (!ok) {
+        this.recordMistake?.({
+          id: "jp_prac:" + q.id,
+          source: "japanese_n4",
+          sourceLabel: "Luyện đề JLPT N4",
+          category: "mcq",
+          categoryLabel: hit.group.title,
+          unitBadge: hit.group.title + " · " + hit.test.title,
+          question: (q.instr ? "【" + q.instr + "】 " : "") + q.q,
+          options: q.options,
+          correctIndex: q.correct,
+          userWrongAnswer: q.options[optIdx],
+          explanation: "Đáp án đúng: " + q.options[q.correct]
+        });
+      }
+      var answered = Object.keys(map).length;
+      if (answered === hit.test.questions.length) {
+        var right = hit.test.questions.filter(function (x) { return map[x.id] === x.correct; }).length;
+        var pct = Math.round((right / hit.test.questions.length) * 100);
+        if (pct > (this.state.jpMockBestScores[testId] || 0)) this.state.jpMockBestScores[testId] = pct;
+        if (pct >= 80) this.awardXpOnce?.("jp_prac_pass:" + testId, 20);
+        this.toast((pct >= 80 ? "🎉 " : "") + "Hoàn thành " + hit.group.title + " · " + hit.test.title + ": <strong>" + right + "/" + hit.test.questions.length + " (" + pct + "%)</strong>" + (pct >= 80 ? " • +20 XP" : " — câu sai đã lưu vào Ôn Tập Câu Sai"), pct >= 80 ? "success" : "info");
+        this.saveJpProgress();
+      }
+      this.renderJpKeepScroll();
+    },
+
+    resetJpPractice(testId) {
+      this.ensureJpState();
+      delete this.state.jpPracticeChoices[testId];
+      this.renderJpKeepScroll();
+    },
+
+    renderJpPracticeWorkspace() {
+      var self = this;
+      var P = window.JapaneseN4Practice;
+      if (!P) return '<div class="academic-card p-8 text-center text-xs text-slate-500">Chưa có dữ liệu luyện đề.</div>';
+      var active = this.state.jpPracticeTestId ? this.findJpPracticeTest(this.state.jpPracticeTestId) : null;
+
+      if (!active) {
+        return (
+          '<div class="space-y-4">' +
+            P.groups.map(function (g) {
+              var qCount = g.tests.reduce(function (s, t) { return s + t.questions.length; }, 0);
+              var doneTests = g.tests.filter(function (t) { return self.state.jpMockBestScores[t.id]; }).length;
+              return (
+                '<div class="academic-card p-4 sm:p-5 space-y-3">' +
+                  '<div class="flex items-center gap-3">' +
+                    '<span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
+                    '<div class="flex-1 min-w-0">' +
+                      '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(g.title) + '</h4>' +
+                      '<p class="text-[11px] text-slate-500">' + escJp(g.desc) + ' · ' + g.tests.length + ' đề · ' + qCount + ' câu</p>' +
+                    '</div>' +
+                    '<span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">' + doneTests + '/' + g.tests.length + '</span>' +
+                  '</div>' +
+                  '<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2">' +
+                    g.tests.map(function (t) {
+                      var best = self.state.jpMockBestScores[t.id];
+                      var cls = best >= 80 ? "border-emerald-300 bg-emerald-50 text-emerald-800" : (best ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700 hover:border-indigo-300");
+                      return (
+                        '<button type="button" onclick="App.openJpPracticeTest(\'' + t.id + '\')" class="px-2 py-2.5 rounded-xl border text-center transition ' + cls + '">' +
+                          '<span class="block text-xs font-extrabold">' + escJp(t.title) + '</span>' +
+                          '<span class="block text-[10px] font-mono ' + (best ? "" : "text-slate-400") + '">' + (best ? best + "%" : t.questions.length + " câu") + '</span>' +
+                        '</button>'
+                      );
+                    }).join("") +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("") +
+          '</div>'
+        );
+      }
+
+      var g = active.group, t = active.test;
+      var map = this.state.jpPracticeChoices[t.id] || {};
+      var answered = t.questions.filter(function (q) { return map[q.id] !== undefined; }).length;
+      var right = t.questions.filter(function (q) { return map[q.id] === q.correct; }).length;
+      var done = answered === t.questions.length;
+      var pct = Math.round((right / Math.max(1, t.questions.length)) * 100);
+      var nextT = g.tests[active.index + 1];
+      var lastPart = null;
+
+      var body = t.questions.map(function (q, qi) {
+        var head = "";
+        if (q.part !== lastPart || (qi > 0 && q.instr !== t.questions[qi - 1].instr)) {
+          head = '<div class="pt-2"><span class="inline-block px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">' + (q.part ? "問題 " + q.part + " · " : "") + escJp(q.instr) + '</span></div>';
+          lastPart = q.part;
+        }
+        var ch = map[q.id];
+        var isAns = ch !== undefined;
+        return head + (
+          '<div class="p-4 rounded-2xl border-2 space-y-3 ' + (!isAns ? "border-slate-200/80 bg-white" : (ch === q.correct ? "border-emerald-300 bg-emerald-50/30" : "border-rose-300 bg-rose-50/30")) + '">' +
+            '<div class="flex items-start gap-2.5">' +
+              '<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-mono font-extrabold flex items-center justify-center shrink-0">' + (qi + 1) + '</span>' +
+              '<p class="flex-1 text-sm sm:text-[15px] font-bold text-slate-900 leading-relaxed">' + escJp(q.q) + '</p>' +
+              '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(q.q.replace(/（　　）/g, "")) + ', 0.9)\' class="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:text-indigo-600 text-xs flex items-center justify-center shrink-0" title="Nghe câu"><i class="fa-solid fa-volume-high"></i></button>' +
+            '</div>' +
+            '<div class="grid grid-cols-2 gap-2 sm:pl-9">' +
+              q.options.map(function (opt, oi) {
+                var cls = "bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-800";
+                if (isAns) {
+                  if (oi === q.correct) cls = "bg-emerald-100 border-emerald-500 text-emerald-900 font-bold";
+                  else if (oi === ch) cls = "bg-rose-100 border-rose-400 text-rose-800 line-through";
+                  else cls = "bg-white border-slate-200 text-slate-400";
+                }
+                return '<button type="button" ' + (isAns ? "disabled" : "") + ' onclick="App.answerJpPractice(\'' + t.id + '\',' + qi + ',' + oi + ')" class="px-3 py-2.5 rounded-xl border text-left text-sm transition ' + cls + '"><span class="text-[11px] font-mono text-slate-400 mr-1.5">' + (oi + 1) + '</span>' + escJp(opt) + '</button>';
+              }).join("") +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="space-y-4">' +
+          '<div class="academic-card p-3 sm:p-4 flex flex-wrap items-center gap-3 lg:sticky lg:top-16 z-10">' +
+            '<button type="button" onclick="App.openJpPracticeTest(\'\')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"><i class="fa-solid fa-arrow-left mr-1"></i>Danh sách đề</button>' +
+            '<div class="flex-1 min-w-0">' +
+              '<p class="text-[11px] font-semibold text-slate-500">' + escJp(g.title) + '</p>' +
+              '<p class="text-sm font-display font-extrabold text-slate-900">' + escJp(t.title) + ' · ' + t.questions.length + ' câu</p>' +
+            '</div>' +
+            '<div class="text-right">' +
+              '<p class="text-[11px] text-slate-500">Đã làm ' + answered + '/' + t.questions.length + '</p>' +
+              '<p class="text-sm font-mono font-extrabold ' + (right === answered ? "text-emerald-600" : "text-slate-900") + '">✓ ' + right + ' đúng</p>' +
+            '</div>' +
+            (t.driveId ? '<button type="button" onclick=\'App.openJpDriveMedia(' + JSON.stringify(t.driveId) + ', ' + JSON.stringify(g.title + " · " + t.title) + ', "pdf")\' class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-600"><i class="fa-solid fa-file-pdf text-rose-500 mr-1"></i>PDF gốc</button>' : "") +
+            '<div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-indigo-500" style="width:' + Math.round(answered / t.questions.length * 100) + '%"></div></div>' +
+          '</div>' +
+          this.renderJpActiveCinemaBox() +
+          '<div class="academic-card p-4 sm:p-5 space-y-3">' + body + '</div>' +
+          (done ? (
+            '<div class="academic-card p-5 flex flex-wrap items-center justify-between gap-3 border-2 ' + (pct >= 80 ? "border-emerald-400 bg-emerald-50/40" : "border-amber-300 bg-amber-50/40") + '">' +
+              '<div><p class="text-xs font-bold ' + (pct >= 80 ? "text-emerald-700" : "text-amber-800") + '">' + (pct >= 80 ? "🎉 Xuất sắc!" : "Cố lên — ôn lại câu sai trong mục Ôn Tập Câu Sai") + '</p>' +
+              '<p class="text-lg font-display font-extrabold text-slate-900">' + right + '/' + t.questions.length + ' câu đúng (' + pct + '%)</p></div>' +
+              '<div class="flex gap-2">' +
+                '<button type="button" onclick="App.resetJpPractice(\'' + t.id + '\')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700"><i class="fa-solid fa-rotate-left mr-1"></i>Làm lại</button>' +
+                (nextT ? '<button type="button" onclick="App.openJpPracticeTest(\'' + nextT.id + '\')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">' + escJp(nextT.title) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' : "") +
+              '</div>' +
+            '</div>'
+          ) : "") +
+        '</div>'
+      );
+    },
+
     renderJpMockExamWorkspace() {
+      if (this.getActiveJpLevel() === "N4" && window.JapaneseN4Practice) {
+        var nP = window.JapaneseN4Practice.groups.reduce(function (s, g) { return s + g.tests.length; }, 0);
+        var mode = this.state.jpExamMode === "PRACTICE" ? "PRACTICE" : "MOCK";
+        var switcher =
+          '<div class="inline-flex rounded-2xl bg-slate-100 p-1 gap-1">' +
+            '<button type="button" onclick="App.setJpExamMode(\'MOCK\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "MOCK" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">🏆 Đề thi thử tổng hợp</button>' +
+            '<button type="button" onclick="App.setJpExamMode(\'PRACTICE\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "PRACTICE" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">✍️ Luyện đề theo kỹ năng (' + nP + ' đề)</button>' +
+          '</div>';
+        if (mode === "PRACTICE") {
+          return '<div class="space-y-4">' + switcher + this.renderJpPracticeWorkspace() + '</div>';
+        }
+        return '<div class="space-y-4">' + switcher + this.renderJpMockExamCore() + '</div>';
+      }
+      return this.renderJpMockExamCore();
+    },
+
+    renderJpMockExamCore() {
       var lvl = this.getActiveJpLevel();
       var jp = this.getActiveJpData();
       var exams = (jp && jp.mockExams) || [];
@@ -2421,7 +2627,10 @@
                 '<span class="text-[11px] font-extrabold uppercase tracking-wider text-' + accent + '-600 block">Thư viện tài liệu JLPT ' + lvl + '</span>' +
                 '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' file PDF · ' + groups.length + ' nhóm</h3>' +
               '</div>' +
-              (dm && dm.rootFolderUrl ? '<a href="' + escJp(dm.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><i class="fa-brands fa-google-drive text-emerald-500 mr-1"></i>Mở trên Drive</a>' : "") +
+              '<div class="flex flex-wrap gap-2">' +
+                (lvl === "N4" && window.JapaneseN4Practice ? '<button type="button" onclick="App.state.jpExamMode=\'PRACTICE\';App.state.jpPracticeTestId=\'\';App.switchJpSection(\'jlpt\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-pen-to-square mr-1"></i>Làm đề luyện thi trực tiếp trên web</button>' : "") +
+                (dm && dm.rootFolderUrl ? '<a href="' + escJp(dm.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><i class="fa-brands fa-google-drive text-emerald-500 mr-1"></i>Mở trên Drive</a>' : "") +
+              '</div>' +
             '</div>' +
             '<div class="relative">' +
               '<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
