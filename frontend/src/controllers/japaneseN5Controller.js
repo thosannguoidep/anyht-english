@@ -617,8 +617,6 @@
             '</div>' +
             '<div class="flex flex-wrap items-center gap-2">' +
               (!this.state.jpActiveVideoUrl && firstVideo ? '<button type="button" onclick=\'App.openJpDriveMedia(' + JSON.stringify(firstVideo.id) + ', ' + JSON.stringify(firstVideo.title) + ', "video")\' class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"><i class="fa-solid fa-play mr-1"></i>Xem video đầu tiên</button>' : "") +
-              (rootUrl ? '<a href="' + escJp(rootUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold"><i class="fa-brands fa-google-drive text-emerald-400 mr-1"></i>Thư mục Drive</a>' : "") +
-              '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold"><i class="fa-solid fa-folder-open mr-1"></i>' + (this.state.jpLocalVideoCount ? ("Offline: " + this.state.jpLocalVideoCount + " file") : "Chọn thư mục trên máy") + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="p-4 sm:p-5 space-y-4">' +
@@ -731,7 +729,6 @@
                 self.renderJpActiveCinemaBox() +
                 sec("1. Livestream Đọc hiểu & Chữa đề JLPT N4", d4.livestreamVideos, "video") +
                 '<button type="button" onclick="App.switchJpSection(\'library\')" class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-book-open"></i>Sách giáo trình & tài liệu PDF đã chuyển sang tab “📖 Thư viện tài liệu” →</button>' +
-                '<a href="' + escJp(d4.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex text-xs font-bold text-indigo-600 hover:underline"><i class="fa-brands fa-google-drive mr-1"></i>Mở toàn bộ thư mục N4 trên Google Drive ↗</a>' +
               '</div>';
             })() : mode === "LIVESTREAM" ? (
               '<div class="space-y-4">' +
@@ -2672,7 +2669,6 @@
               '</div>' +
               '<div class="flex flex-wrap gap-2">' +
                 (lvl === "N4" && window.JapaneseN4Practice ? '<button type="button" onclick="App.state.jpExamMode=\'PRACTICE\';App.state.jpPracticeTestId=\'\';App.switchJpSection(\'jlpt\')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"><i class="fa-solid fa-pen-to-square mr-1"></i>Làm đề luyện thi trực tiếp trên web</button>' : "") +
-                (dm && dm.rootFolderUrl ? '<a href="' + escJp(dm.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"><i class="fa-brands fa-google-drive text-emerald-500 mr-1"></i>Mở trên Drive</a>' : "") +
               '</div>' +
             '</div>' +
             '<div class="relative">' +
@@ -2810,10 +2806,6 @@
                       '<span>あ/A Romaji: ' + (this.state.jpShowRomaji ? "BẬT" : "TẮT") + '</span>' +
                     '</button>' +
 
-                    '<button type="button" onclick="App.triggerJpLocalVideoPicker()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-cyan-200 transition inline-flex items-center gap-1.5" title="Liên kết thư mục N5 / N4 Dũng Mori 2024 trên máy để xem trọn bộ Video bài giảng 1080p không tốn dung lượng mạng">' +
-                      '<i class="fa-solid fa-film"></i>' +
-                      '<span>' + (this.state.jpLocalVideoCount ? ("Video: " + this.state.jpLocalVideoCount + " file") : ("Nối Video " + lvl)) + '</span>' +
-                    '</button>' +
 
                     '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-white/10 border border-white/15">' +
                       '<div class="relative w-12 h-12 flex items-center justify-center shrink-0">' +
