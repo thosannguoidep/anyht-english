@@ -182,15 +182,27 @@
                 <span id="roadmap48Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0/48</span>
               </button>
 
-              <button type="button" onclick="App.switchTab('japanese_n5')" data-tab="japanese_n5" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
-                  <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-black text-xs shrink-0">
-                    あ
+              <div class="space-y-0.5">
+                <button type="button" onclick="App.switchTab('japanese_n5')" data-tab="japanese_n5" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                  <span class="flex items-center gap-3 min-w-0">
+                    <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-black text-xs shrink-0">
+                      あ
+                    </span>
+                    <span class="truncate">Tiếng Nhật</span>
                   </span>
-                  <span class="truncate">Tiếng Nhật N5 – N4</span>
-                </span>
-                <span id="japaneseN5Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 shrink-0">0/50</span>
-              </button>
+                  <span id="japaneseN5Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 shrink-0">0/50</span>
+                </button>
+                <div class="ml-[1.35rem] pl-4 border-l border-slate-200/90 space-y-0.5">
+                  <button type="button" id="jpSideN5" onclick="App.openJpLevel('N5')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
+                    <span class="truncate">N5 · Bài 1–25</span>
+                    <span id="jpN5Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/25</span>
+                  </button>
+                  <button type="button" id="jpSideN4" onclick="App.openJpLevel('N4')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
+                    <span class="truncate">N4 · Bài 26–50</span>
+                    <span id="jpN4Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/25</span>
+                  </button>
+                </div>
+              </div>
 
               <button type="button" onclick="App.switchTab('it_esp_2')" data-tab="it_esp_2" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
                 <span class="flex items-center gap-3 min-w-0">

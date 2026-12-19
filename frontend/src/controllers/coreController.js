@@ -1187,6 +1187,7 @@ window.App = {
     const totalJpCount = typeof this.getJpTotalLessonsCount === "function" ? this.getJpTotalLessonsCount() : 50;
     const jpBadge = document.getElementById("japaneseN5Badge");
     if (jpBadge) jpBadge.textContent = `${doneJpCount}/${totalJpCount}`;
+    if (typeof this.syncJpSidebar === "function") this.syncJpSidebar();
 
     const xpFormatted = Math.max(0, Number(this.state.user.xp) || 0).toLocaleString("vi-VN");
     const streakVal = Math.max(0, Number(this.state.user.streak) || 0);

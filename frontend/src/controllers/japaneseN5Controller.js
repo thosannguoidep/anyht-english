@@ -291,6 +291,42 @@
       this.render();
     },
 
+    openJpLevel(lvl) {
+      this.ensureJpState();
+      this.state.activeJpSection = "lessons";
+      if (this.state.activeTab !== "japanese_n5") {
+        if (this.getActiveJpLevel() !== lvl) {
+          this.state.jpLastLessonByLevel[this.state.activeJpLevel] = this.state.activeJpLesson;
+          this.state.activeJpLevel = lvl === "N4" ? "N4" : "N5";
+          this.syncJpLevelDefaults(this.state.activeJpLevel, this.state.jpLastLessonByLevel[this.state.activeJpLevel]);
+          this.saveJpProgress();
+        }
+        this.switchTab("japanese_n5");
+      } else {
+        this.switchJpLevel(lvl);
+      }
+      if (typeof this.closeMobileSidebar === "function") this.closeMobileSidebar();
+    },
+
+    syncJpSidebar() {
+      if (typeof document === "undefined") return;
+      var n5 = this.getJpCompletedCount("N5");
+      var n4 = this.getJpCompletedCount("N4");
+      var b5 = document.getElementById("jpN5Badge");
+      var b4 = document.getElementById("jpN4Badge");
+      if (b5) b5.textContent = n5 + "/25";
+      if (b4) b4.textContent = n4 + "/" + ((window.JapaneseN4Data && window.JapaneseN4Data.lessons.length) || 25);
+      var onJp = this.state.activeTab === "japanese_n5";
+      var lvl = this.state.activeJpLevel === "N4" ? "N4" : "N5";
+      [["jpSideN5", "N5", "rose"], ["jpSideN4", "N4", "indigo"]].forEach(function (cfg) {
+        var el = document.getElementById(cfg[0]);
+        if (!el) return;
+        var act = onJp && lvl === cfg[1];
+        el.className = "jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] transition " +
+          (act ? "font-bold text-" + cfg[2] + "-700 bg-" + cfg[2] + "-50" : "font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50");
+      });
+    },
+
     saveJpProgress() {
       try {
         if (this.state.activeJpLevel) {
@@ -1126,6 +1162,7 @@
       if (!lObj) return;
       this.state.activeJpLesson = lessonNum;
       this.state.activeJpPhase = lObj.phaseId;
+      this.state.jpPickerOpen = false;
       this.state.jpVocabGroupIdx = 0;
       this.state.jpVocabSearch = "";
       this.state.jpActiveVideoUrl = "";
@@ -1266,6 +1303,133 @@
             '</span>' +
           '</div>' +
           body +
+        '</div>'
+      );
+    },
+
+    // ---- Bộ chọn bài học gọn gàng: Bài trước / Bài hiện tại ▾ / Bài sau + bảng tìm nhanh ----
+    toggleJpLessonPicker(force) {
+      this.ensureJpState();
+      this.state.jpPickerOpen = typeof force === "boolean" ? force : !this.state.jpPickerOpen;
+      this.renderJpKeepScroll();
+      if (this.state.jpPickerOpen) {
+        setTimeout(function () {
+          var inp = document.getElementById("jpLessonFinderInput");
+          if (inp) inp.focus();
+        }, 30);
+      }
+    },
+
+    filterJpLessonPicker(raw) {
+      var norm = function (s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase().trim();
+      };
+      var q = norm(raw);
+      var box = document.getElementById("jpLessonFinder");
+      if (!box) return;
+      var shown = 0;
+      box.querySelectorAll("[data-jp-lesson-item]").forEach(function (el) {
+        var hay = el.getAttribute("data-search") || "";
+        var num = el.getAttribute("data-num") || "";
+        var ok = !q || hay.indexOf(q) !== -1 || num === q.replace(/^bai\s*/, "");
+        el.style.display = ok ? "" : "none";
+        if (ok) shown++;
+      });
+      box.querySelectorAll("[data-jp-phase-row]").forEach(function (row) {
+        var any = Array.prototype.some.call(row.querySelectorAll("[data-jp-lesson-item]"), function (el) { return el.style.display !== "none"; });
+        row.style.display = any ? "" : "none";
+      });
+      var empty = document.getElementById("jpLessonFinderEmpty");
+      if (empty) empty.style.display = shown ? "none" : "";
+    },
+
+    renderJpLessonPicker(jp, lessons, curLesson) {
+      var self = this;
+      var lvl = this.getActiveJpLevel();
+      var isN4 = lvl === "N4";
+      var accent = isN4 ? "indigo" : "rose";
+      var idx = lessons.findIndex(function (l) { return l.lesson === curLesson.lesson; });
+      var prev = lessons[idx - 1];
+      var next = lessons[idx + 1];
+      var doneCount = this.getJpCompletedCount(lvl);
+      var pct = Math.round((doneCount / Math.max(1, lessons.length)) * 100);
+      var curPhase = jp.phases.find(function (p) { return p.id === curLesson.phaseId; }) || jp.phases[0];
+      var shortT = function (l) { return String(l.title || "").replace(/^Bài\s*\d+:\s*/i, ""); };
+      var norm = function (s) {
+        return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+      };
+      var open = Boolean(this.state.jpPickerOpen);
+
+      var navBtn = function (l, dir) {
+        if (!l) return '<span class="hidden sm:block w-28"></span>';
+        return (
+          '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" title="' + escJp(l.title) + '" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-' + accent + '-300 hover:text-' + accent + '-700 text-xs font-bold text-slate-600 transition">' +
+            (dir < 0 ? '<i class="fa-solid fa-chevron-left text-[10px]"></i><span class="hidden sm:inline">Bài ' + l.lesson + '</span>' : '<span class="hidden sm:inline">Bài ' + l.lesson + '</span><i class="fa-solid fa-chevron-right text-[10px]"></i>') +
+          '</button>'
+        );
+      };
+
+      var panel = "";
+      if (open) {
+        panel =
+          '<div id="jpLessonFinder" class="border-t border-slate-100 p-4 sm:p-5 space-y-4 bg-slate-50/60">' +
+            '<div class="relative">' +
+              '<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
+              '<input id="jpLessonFinderInput" type="text" autocomplete="off" placeholder="Tìm theo số bài, chủ đề hoặc mẫu ngữ pháp (vd: 37, bị động, てあります)..." oninput="App.filterJpLessonPicker(this.value)" onkeydown="if(event.key===\'Escape\')App.toggleJpLessonPicker(false)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-' + accent + '-500 focus:outline-none text-sm" />' +
+            '</div>' +
+            jp.phases.map(function (p, pIdx) {
+              var pLs = lessons.filter(function (l) { return l.phaseId === p.id; });
+              if (!pLs.length) return "";
+              var pDone = pLs.filter(function (l) { return self.state.jpCompletedLessons[l.lesson]; }).length;
+              return (
+                '<div data-jp-phase-row class="space-y-2">' +
+                  '<div class="flex items-center gap-2">' +
+                    '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Chặng ' + (pIdx + 1) + ' · Bài ' + pLs[0].lesson + '–' + pLs[pLs.length - 1].lesson + '</span>' +
+                    '<span class="text-[10px] font-mono font-bold text-slate-400">' + pDone + '/' + pLs.length + '</span>' +
+                    '<span class="flex-1 h-px bg-slate-200"></span>' +
+                  '</div>' +
+                  '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">' +
+                    pLs.map(function (l) {
+                      var d = Boolean(self.state.jpCompletedLessons[l.lesson]);
+                      var c = l.lesson === curLesson.lesson;
+                      var hay = norm(["bai " + l.lesson, l.title, l.summary, (l.grammar || []).map(function (g) { return g.pattern + " " + g.title; }).join(" ")].join(" "));
+                      return (
+                        '<button type="button" data-jp-lesson-item data-num="' + l.lesson + '" data-search="' + escJp(hay) + '" onclick="App.selectJpLesson(' + l.lesson + ')" class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition ' +
+                          (c ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
+                          '<span class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-mono font-extrabold shrink-0 ' +
+                            (c ? "bg-white/20 text-white" : (d ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600")) + '">' + (d && !c ? '<i class="fa-solid fa-check"></i>' : l.lesson) + '</span>' +
+                          '<span class="text-xs font-semibold truncate">' + escJp(shortT(l)) + '</span>' +
+                        '</button>'
+                      );
+                    }).join("") +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("") +
+            '<p id="jpLessonFinderEmpty" style="display:none" class="text-center text-xs text-slate-500 py-4">Không tìm thấy bài phù hợp. Thử gõ số bài hoặc từ khóa ngắn hơn.</p>' +
+          '</div>';
+      }
+
+      return (
+        '<div class="academic-card overflow-hidden">' +
+          '<div class="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">' +
+            navBtn(prev, -1) +
+            '<button type="button" onclick="App.toggleJpLessonPicker()" class="flex-1 min-w-0 flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 text-left transition">' +
+              '<span class="w-10 h-10 rounded-xl bg-' + accent + '-600 text-white flex flex-col items-center justify-center shrink-0 leading-none">' +
+                '<span class="text-[9px] font-bold opacity-80">BÀI</span><span class="text-sm font-mono font-black">' + curLesson.lesson + '</span>' +
+              '</span>' +
+              '<span class="min-w-0 flex-1">' +
+                '<span class="block text-[11px] font-semibold text-slate-500 truncate">JLPT ' + lvl + ' · ' + escJp(curPhase.name || "") + ' · ' + doneCount + '/' + lessons.length + ' bài xong</span>' +
+                '<span class="block text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">' + escJp(shortT(curLesson)) + '</span>' +
+              '</span>' +
+              '<span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600">' +
+                '<i class="fa-solid ' + (open ? "fa-xmark" : "fa-list-ul") + '"></i><span class="hidden sm:inline">' + (open ? "Đóng" : "Tất cả bài") + '</span>' +
+              '</span>' +
+            '</button>' +
+            navBtn(next, 1) +
+          '</div>' +
+          '<div class="h-1 bg-slate-100"><div class="h-full bg-' + accent + '-500 transition-all" style="width:' + pct + '%"></div></div>' +
+          panel +
         '</div>'
       );
     },
@@ -1615,45 +1779,7 @@
 
       return (
         '<div class="space-y-4">' +
-          '<!-- 5-Phase Track -->' +
-          '<div class="academic-card overflow-hidden">' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
-              jp.phases.map(function (p, idx) {
-                var pLs = lessons.filter(function (l) { return l.phaseId === p.id; });
-                var pDone = pLs.filter(function (l) { return self.state.jpCompletedLessons[l.lesson]; }).length;
-                var isAct = curPhase.id === p.id;
-                return (
-                  '<button type="button" onclick="App.selectJpPhase(\'' + p.id + '\')" class="p-3.5 text-left transition relative space-y-1.5 ' + (isAct ? "bg-rose-50/70" : "hover:bg-slate-50") + '">' +
-                    (isAct ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-rose-600"></span>' : "") +
-                    '<div class="flex items-center justify-between gap-1">' +
-                      '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isAct ? "text-rose-700" : "text-slate-400") + '">' + escJp(p.name || ("Chặng " + (idx + 1))) + '</span>' +
-                      '<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ' + (pDone === pLs.length && pLs.length ? "bg-emerald-100 text-emerald-800" : (isAct ? "bg-rose-600 text-white" : "bg-slate-100 text-slate-600")) + '">' + pDone + '/' + pLs.length + '</span>' +
-                    '</div>' +
-                    '<p class="text-xs font-display font-extrabold text-slate-900 line-clamp-1">' + escJp(p.title) + '</p>' +
-                  '</button>'
-                );
-              }).join("") +
-            '</div>' +
-          '</div>' +
-
-          '<!-- 5-Lesson Strip in Active Phase -->' +
-          '<div class="grid grid-cols-1 sm:grid-cols-5 gap-2">' +
-            phaseLessons.map(function (l) {
-              var done = Boolean(self.state.jpCompletedLessons[l.lesson]);
-              var isCur = l.lesson === curLesson.lesson;
-              var sc = self.state.jpLessonBestScores[l.lesson] || 0;
-              return (
-                '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" class="p-3 rounded-2xl border text-left transition space-y-1 ' +
-                  (isCur ? "bg-slate-900 border-slate-900 text-white shadow-md" : (done ? "bg-emerald-50/70 border-emerald-300 text-slate-900" : "bg-white border-slate-200 hover:border-rose-300 text-slate-800")) + '">' +
-                  '<div class="flex items-center justify-between">' +
-                    '<span class="text-[11px] font-mono font-extrabold ' + (isCur ? "text-amber-300" : "text-rose-600") + '">BÀI ' + String(l.lesson).padStart(2, "0") + '</span>' +
-                    (done ? '<span class="text-[10px] font-mono font-bold text-emerald-500">✓ ' + sc + '%</span>' : "") +
-                  '</div>' +
-                  '<p class="text-xs font-bold line-clamp-1">' + escJp(String(l.title || "").replace(/^Bài\s*\d+:\s*/i, "")) + '</p>' +
-                '</button>'
-              );
-            }).join("") +
-          '</div>' +
+          this.renderJpLessonPicker(jp, lessons, curLesson) +
 
           '<!-- 8 + 4 Main Lesson Grid -->' +
           '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
@@ -1696,23 +1822,6 @@
 
             '<!-- Right Sticky Quick-Jump & Level Cheat-Sheet -->' +
             '<aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">' +
-              '<div class="academic-card p-4 space-y-2.5">' +
-                '<div class="flex items-center justify-between">' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Bản đồ 25 Bài ' + lvl + ' (' + (isN4 ? "26–50" : "01–25") + ')</span>' +
-                  '<span class="text-xs font-mono font-bold text-emerald-700">' + this.getJpCompletedCount(lvl) + '/' + lessons.length + ' bài</span>' +
-                '</div>' +
-                '<div class="grid grid-cols-5 gap-1.5">' +
-                  lessons.map(function (l) {
-                    var d = Boolean(self.state.jpCompletedLessons[l.lesson]);
-                    var c = l.lesson === curLesson.lesson;
-                    var cls = "bg-white border-slate-200 text-slate-700 hover:border-rose-400";
-                    if (d) cls = "bg-emerald-50 border-emerald-300 text-emerald-800 font-extrabold";
-                    if (c) cls = (isN4 ? "bg-indigo-600 border-indigo-600" : "bg-rose-600 border-rose-600") + " text-white font-extrabold shadow-sm";
-                    return '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" title="' + escJp(l.title) + '" class="h-8 rounded-lg border font-mono text-xs flex items-center justify-center transition ' + cls + '">' + String(l.lesson).padStart(2, "0") + '</button>';
-                  }).join("") +
-                '</div>' +
-              '</div>' +
-
               cheatSheetHtml +
             '</aside>' +
           '</div>' +
