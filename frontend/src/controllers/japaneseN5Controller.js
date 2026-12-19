@@ -440,11 +440,12 @@
     },
 
     findJpDriveVideo(lessonNum, fileName) {
-      var dm = (lessonNum >= 26 ? window.JapaneseN4DriveMedia : window.JapaneseN5DriveMedia) || this.getActiveJpDriveMedia();
-      if (!dm) return null;
+      var d5 = window.JapaneseN5DriveMedia || {};
+      var d4 = window.JapaneseN4DriveMedia || {};
       var pool = lessonNum
         ? this.getJpDriveLessonVideos(lessonNum)
-        : [].concat(dm.kanaVideos || [], dm.katakanaVideos || [], dm.funVideos || [], dm.livestreamVideos || []);
+        : [].concat(d5.kanaVideos || [], d5.katakanaVideos || [], d5.funVideos || [], d4.livestreamVideos || []);
+      if (!pool.length) return null;
       var target = normFileNameKey(fileName);
       for (var i = 0; i < pool.length; i++) {
         if (pool[i].name === fileName || normFileNameKey(pool[i].name) === target) return pool[i];
@@ -647,7 +648,9 @@
     renderJpN4FoundationHub() {
       var self = this;
       var mode = this.state.jpN4RefMode || "CONJUGATION";
-      var liveVids = (window.JapaneseN4Data && window.JapaneseN4Data.livestreamVideos) || [];
+      var liveVids = (window.JapaneseN4DriveMedia && window.JapaneseN4DriveMedia.livestreamVideos && window.JapaneseN4DriveMedia.livestreamVideos.length)
+        ? window.JapaneseN4DriveMedia.livestreamVideos.map(function (v) { return v.name; })
+        : ((window.JapaneseN4Data && window.JapaneseN4Data.livestreamVideos) || []);
 
       if (mode === "KANA") {
         return (
@@ -676,7 +679,22 @@
               '</div>' +
             '</div>' +
 
-            (mode === "LIVESTREAM" ? (
+            (mode === "LIVESTREAM" && window.JapaneseN4DriveMedia ? (function () {
+              var d4 = window.JapaneseN4DriveMedia;
+              var sec = function (label, arr, kind) {
+                if (!arr || !arr.length) return "";
+                return '<div class="space-y-2"><span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">' + escJp(label) + ' (' + arr.length + ')</span>' +
+                  '<div class="grid grid-cols-1 md:grid-cols-2 gap-2">' +
+                    arr.map(function (v, i) { return self.renderJpMediaButton(v, kind, kind === "pdf" ? "" : ("LIVESTREAM " + (i + 1))); }).join("") +
+                  '</div></div>';
+              };
+              return '<div class="space-y-4">' +
+                self.renderJpActiveCinemaBox() +
+                sec("1. Livestream Đọc hiểu & Chữa đề JLPT N4", d4.livestreamVideos, "video") +
+                sec("2. Sách giáo trình & Tài liệu gốc N4", [].concat(d4.books || [], d4.rootDocs || []), "pdf") +
+                '<a href="' + escJp(d4.rootFolderUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex text-xs font-bold text-indigo-600 hover:underline"><i class="fa-brands fa-google-drive mr-1"></i>Mở toàn bộ thư mục N4 trên Google Drive ↗</a>' +
+              '</div>';
+            })() : mode === "LIVESTREAM" ? (
               '<div class="space-y-4">' +
                 this.renderJpActiveCinemaBox() +
                 '<div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2">' +
