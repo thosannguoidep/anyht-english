@@ -41,16 +41,35 @@ Object.assign(window.App, {
   },
 
   loadMistakeBank(storageKeyOverride) {
-    const key = storageKeyOverride || this.getMistakeBankStorageKey();
+    const u = this.getAuthenticatedUser?.();
+    const key = storageKeyOverride || this.getMistakeBankStorageKey(u);
     let parsed = [];
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) parsed = arr;
+    if (u && u.id) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) parsed = arr;
+        }
+      } catch (e) {
+        parsed = [];
       }
-    } catch (e) {
-      parsed = [];
+
+      const cloudItems = u.learningStats?.studyProgress?.mistakeBank;
+      if (Array.isArray(cloudItems) && cloudItems.length > 0) {
+        const byId = new Map();
+        parsed.forEach(it => { if (it && it.id) byId.set(it.id, it); });
+        cloudItems.forEach(it => {
+          if (!it || !it.id) return;
+          if (!byId.has(it.id)) {
+            byId.set(it.id, it);
+          } else if (it.mastered && !byId.get(it.id).mastered) {
+            byId.get(it.id).mastered = true;
+          }
+        });
+        parsed = Array.from(byId.values()).slice(0, 600);
+        try { localStorage.setItem(key, JSON.stringify(parsed)); } catch (e) {}
+      }
     }
 
     if (!this.state.mistakeBank) {
@@ -85,14 +104,17 @@ Object.assign(window.App, {
   saveMistakeBank() {
     const st = this.state.mistakeBank;
     if (!st) return;
-    const key = st.loadedKey || this.getMistakeBankStorageKey();
+    const u = this.getAuthenticatedUser?.();
+    const key = st.loadedKey || this.getMistakeBankStorageKey(u);
     try {
-      // Giữ tối đa 600 câu sai gần nhất để không đầy localStorage
       const trimmed = (st.items || []).slice(0, 600);
       st.items = trimmed;
-      localStorage.setItem(key, JSON.stringify(trimmed));
+      if (u && u.id) {
+        localStorage.setItem(key, JSON.stringify(trimmed));
+      }
     } catch (e) {}
     this.updateMistakeBankBadge();
+    this.scheduleProgressSync?.();
   },
 
   getPendingMistakesCount() {

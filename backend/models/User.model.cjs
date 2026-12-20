@@ -32,10 +32,13 @@ const userSchema = new mongoose.Schema(
       lastCheckinDate: { type: String, default: "" },
       xpInitializedV2: { type: Boolean, default: true },
       roadmapDoneCount: { type: Number, default: 0 },
+      jpDoneCount: { type: Number, default: 0 },
+      jpKanjiCount: { type: Number, default: 0 },
       srsCount: { type: Number, default: 0 },
       espAvgScore: { type: Number, default: 0 },
       tacn1BestScore: { type: Number, default: 0 },
-      lastStudyAt: { type: String, default: "" }
+      lastStudyAt: { type: String, default: "" },
+      studyProgress: { type: mongoose.Schema.Types.Mixed, default: {} }
     },
     createdAt: { type: String, default: () => new Date().toISOString() }
   },

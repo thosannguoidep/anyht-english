@@ -55,42 +55,36 @@
     var streak = "0 ngày";
     var xp = "0 XP";
     var roadmapDone = 0;
+    var jpDone = 0;
+    var jpTotal = 111;
+    var jpKanji = 0;
 
     if (window.App && window.App.state) {
       if (window.App.state.user) {
         if (window.App.state.user.streak !== undefined) streak = window.App.state.user.streak + " ngày";
         if (window.App.state.user.xp !== undefined) xp = Number(window.App.state.user.xp).toLocaleString("vi-VN") + " XP";
       }
-      if (window.App && window.App.state && window.App.state.completedRoadmapDays) {
+      if (window.App.state.completedRoadmapDays) {
         roadmapDone = Object.values(window.App.state.completedRoadmapDays).filter(Boolean).length;
       }
-    }
-
-    try {
-      var savedDone = JSON.parse(localStorage.getItem("anyht_roadmap48_done") || "null");
-      if (savedDone && typeof savedDone === "object") {
-        roadmapDone = Object.values(savedDone).filter(Boolean).length;
+      if (typeof window.App.getJpCompletedCount === "function") {
+        jpDone = window.App.getJpCompletedCount();
       }
-    } catch (e) {}
-
-    var espScores = {};
-    try {
-      espScores = JSON.parse(localStorage.getItem("anyht_esp_unit_best_scores") || "{}");
-    } catch (e) {}
-
-    var scoreVals = Object.keys(espScores)
-      .map(function (k) { return Number(espScores[k]) || 0; })
-      .filter(function (v) { return v > 0; });
-
-    var espSummary = scoreVals.length > 0
-      ? Math.round(scoreVals.reduce(function (a, b) { return a + b; }, 0) / scoreVals.length) + "% TB (" + scoreVals.length + " Unit)"
-      : "Chưa làm bài test";
+      if (typeof window.App.getJpTotalLessonsCount === "function") {
+        jpTotal = window.App.getJpTotalLessonsCount() || 111;
+      }
+      if (window.App.state.jpMasteredKanji) {
+        jpKanji = Object.keys(window.App.state.jpMasteredKanji).filter(function (k) {
+          return Boolean(window.App.state.jpMasteredKanji[k]);
+        }).length;
+      }
+    }
 
     return {
       streak: streak,
       xp: xp,
       roadmap: roadmapDone + "/48 ngày",
-      esp: espSummary
+      japanese: jpDone + "/" + jpTotal + " bài (" + jpKanji + " Kanji)"
     };
   }
 
@@ -113,10 +107,11 @@
     "</svg>";
 
   var GOAL_OPTIONS = [
+    "Chinh phục Tiếng Nhật JLPT N5 → N1 (Lộ trình Dũng Mori)",
     "Chinh phục Lộ trình 48 Ngày & Tiếng Anh CNTT",
-    "Luyện thi TOEIC IIG đạt 650 - 800+",
+    "Song ngữ Anh – Nhật cho Kỹ sư CNTT (IT BrSE)",
     "Giao tiếp Phản xạ 1-1 cùng AI mỗi ngày",
-    "Tiếng Anh chuyên ngành IT & Phỏng vấn xin việc"
+    "Luyện thi TOEIC IIG đạt 650 - 800+"
   ];
 
   var AuthSystem = {
@@ -808,9 +803,9 @@
                 '<span class="text-[10px] font-bold uppercase text-emerald-700 block">Lộ trình 48 Ngày</span>' +
                 '<p class="text-sm font-extrabold text-slate-900 mt-0.5">📚 ' + esc(stats.roadmap) + "</p>" +
               "</div>" +
-              '<div class="p-3 rounded-2xl bg-cyan-50/70 border border-cyan-200/70">' +
-                '<span class="text-[10px] font-bold uppercase text-cyan-700 block">Tiếng Anh CNTT</span>' +
-                '<p class="text-sm font-extrabold text-slate-900 mt-0.5 truncate">🎓 ' + esc(stats.esp) + "</p>" +
+              '<div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/70">' +
+                '<span class="text-[10px] font-bold uppercase text-rose-700 block">Tiếng Nhật JLPT</span>' +
+                '<p class="text-sm font-extrabold text-slate-900 mt-0.5 truncate">🇯🇵 ' + esc(stats.japanese) + "</p>" +
               "</div>" +
             "</div>" +
 
@@ -1128,6 +1123,13 @@
       }
 
       var alertsHtml = "";
+      if (window.App && typeof window.App.isStudyAuthRequiredTab === "function" && window.App.isStudyAuthRequiredTab(window.App.state && window.App.state.activeTab)) {
+        alertsHtml +=
+          '<div class="mb-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-900 flex items-start gap-2.5">' +
+            '<i class="fa-solid fa-cloud-arrow-up text-indigo-600 mt-0.5"></i>' +
+            '<span>Đăng nhập tài khoản để vào học và tự động lưu toàn bộ tiến độ bài học, chữ Hán, điểm thi & chuỗi Streak của bạn.</span>' +
+          "</div>";
+      }
       if (this.errorMsg) {
         alertsHtml +=
           '<div class="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 flex items-center gap-2">' +

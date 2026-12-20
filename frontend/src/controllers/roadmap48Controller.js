@@ -56,7 +56,8 @@ Object.assign(window.App, {
     if (!this.state.audioExamSubmitted) this.state.audioExamSubmitted = {};
     if (!this.state.audioBestScores) {
       try {
-        const saved = localStorage.getItem("anyht_roadmap48_audio_scores");
+        const audioKey = this.getScopedStudyKey ? this.getScopedStudyKey("anyht_roadmap48_audio_scores") : "";
+        const saved = audioKey ? localStorage.getItem(audioKey) : null;
         this.state.audioBestScores = saved ? JSON.parse(saved) : {};
       } catch (e) {
         this.state.audioBestScores = {};
@@ -383,10 +384,11 @@ Object.assign(window.App, {
     });
 
     if (added > 0) {
-      try {
-        localStorage.setItem("anyht_english_srs", JSON.stringify(this.state.srsCards));
-      } catch (e) {}
-      this.updateSidebarStats?.();
+      if (typeof this.saveSrs === "function") {
+        this.saveSrs();
+      } else {
+        this.updateSidebarStats?.();
+      }
       window.AudioEngine?.playTone?.("success");
       this.toast(`⚡ Đã nạp thêm <strong>${added} từ mới</strong> của "${gName}" vào Flashcard Nhớ Lâu!`, "success");
     } else {
@@ -656,9 +658,7 @@ Object.assign(window.App, {
     const prevBest = this.state.audioBestScores[dayNumber] || 0;
     if (scoreInfo.percent > prevBest) {
       this.state.audioBestScores[dayNumber] = scoreInfo.percent;
-      try {
-        localStorage.setItem("anyht_roadmap48_audio_scores", JSON.stringify(this.state.audioBestScores));
-      } catch (e) {}
+      this.saveRoadmap48Scores?.();
     }
 
     if (scoreInfo.percent >= 80) {
@@ -784,9 +784,7 @@ Object.assign(window.App, {
     const prevBest = this.state.roadmapBestScores[dayNumber] || 0;
     if (scoreInfo.percent > prevBest) {
       this.state.roadmapBestScores[dayNumber] = scoreInfo.percent;
-      try {
-        localStorage.setItem("anyht_roadmap48_scores", JSON.stringify(this.state.roadmapBestScores));
-      } catch (e) {}
+      this.saveRoadmap48Scores?.();
     }
 
     if (scoreInfo.percent >= 80) {

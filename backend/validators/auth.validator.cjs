@@ -84,9 +84,13 @@ const syncProgressSchema = Joi.object({
   claimedXpKeys: Joi.array().items(Joi.string()).max(6000).optional(),
   lastCheckinDate: Joi.string().allow("").optional(),
   roadmapDoneCount: Joi.number().min(0).optional(),
+  jpDoneCount: Joi.number().min(0).optional(),
+  jpKanjiCount: Joi.number().min(0).optional(),
   srsCount: Joi.number().min(0).optional(),
   espAvgScore: Joi.number().min(0).optional(),
-  tacn1BestScore: Joi.number().min(0).optional()
+  tacn1BestScore: Joi.number().min(0).optional(),
+  resetProgress: Joi.boolean().optional(),
+  studyProgress: Joi.object().unknown(true).optional()
 }).unknown(true);
 
 module.exports = {

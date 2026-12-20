@@ -165,6 +165,116 @@ function pickColor(email) {
   return palette[sum % palette.length];
 }
 
+function mergeMaxScoreMap(prevMap, nextMap) {
+  const out = {};
+  const a = prevMap && typeof prevMap === "object" ? prevMap : {};
+  const b = nextMap && typeof nextMap === "object" ? nextMap : {};
+  Object.keys(a).forEach(function (k) {
+    const v = Number(a[k]) || 0;
+    if (v > 0) out[k] = v;
+  });
+  Object.keys(b).forEach(function (k) {
+    const v = Number(b[k]) || 0;
+    if (v > (out[k] || 0)) out[k] = v;
+  });
+  return out;
+}
+
+function mergeTruthyMap(prevMap, nextMap) {
+  const out = {};
+  const a = prevMap && typeof prevMap === "object" ? prevMap : {};
+  const b = nextMap && typeof nextMap === "object" ? nextMap : {};
+  Object.keys(a).forEach(function (k) {
+    if (a[k]) out[k] = true;
+  });
+  Object.keys(b).forEach(function (k) {
+    if (b[k]) out[k] = true;
+  });
+  return out;
+}
+
+function normalizeStudyProgress(rawProg) {
+  const p = rawProg && typeof rawProg === "object" ? rawProg : {};
+  const jp = p.japanese && typeof p.japanese === "object" ? p.japanese : {};
+  const rm = p.roadmap48 && typeof p.roadmap48 === "object" ? p.roadmap48 : {};
+  const validLvls = ["N5", "N4", "N3", "N2", "N1"];
+  const activeLevel = validLvls.indexOf(jp.activeLevel) !== -1 ? jp.activeLevel : "N5";
+
+  const masteredKanji = {};
+  if (jp.masteredKanji && typeof jp.masteredKanji === "object") {
+    Object.keys(jp.masteredKanji).slice(0, 2500).forEach(function (k) {
+      if (jp.masteredKanji[k]) masteredKanji[k] = true;
+    });
+  }
+
+  return {
+    japanese: {
+      activeLevel: activeLevel,
+      lastLesson: Math.max(1, Number(jp.lastLesson) || 1),
+      lastLessonByLevel: Object.assign(
+        { N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 },
+        jp.lastLessonByLevel && typeof jp.lastLessonByLevel === "object" ? jp.lastLessonByLevel : {}
+      ),
+      completedLessons: mergeTruthyMap({}, jp.completedLessons),
+      lessonBestScores: mergeMaxScoreMap({}, jp.lessonBestScores),
+      masteredKanji: masteredKanji,
+      mockBestScores: mergeMaxScoreMap({}, jp.mockBestScores),
+      showRomaji: typeof jp.showRomaji === "boolean" ? jp.showRomaji : true
+    },
+    roadmap48: {
+      completedDays: mergeTruthyMap({}, rm.completedDays),
+      bestScores: mergeMaxScoreMap({}, rm.bestScores),
+      audioScores: mergeMaxScoreMap({}, rm.audioScores)
+    },
+    srsCards: Array.isArray(p.srsCards) ? p.srsCards.slice(0, 1500) : [],
+    mistakeBank: Array.isArray(p.mistakeBank) ? p.mistakeBank.slice(0, 600) : []
+  };
+}
+
+function mergeStudyProgress(prevRaw, incomingRaw, forceReset) {
+  if (forceReset) {
+    return normalizeStudyProgress(incomingRaw || {});
+  }
+  const prev = normalizeStudyProgress(prevRaw);
+  if (!incomingRaw || typeof incomingRaw !== "object") {
+    return prev;
+  }
+  const incJp = incomingRaw.japanese && typeof incomingRaw.japanese === "object" ? incomingRaw.japanese : null;
+  const incRm = incomingRaw.roadmap48 && typeof incomingRaw.roadmap48 === "object" ? incomingRaw.roadmap48 : null;
+
+  let nextMasteredKanji = Object.assign({}, prev.japanese.masteredKanji);
+  if (incJp && incJp.masteredKanji && typeof incJp.masteredKanji === "object") {
+    Object.keys(incJp.masteredKanji).slice(0, 2500).forEach(function (k) {
+      if (incJp.masteredKanji[k]) nextMasteredKanji[k] = true;
+      else delete nextMasteredKanji[k];
+    });
+  }
+
+  return normalizeStudyProgress({
+    japanese: incJp
+      ? {
+          activeLevel: incJp.activeLevel || prev.japanese.activeLevel,
+          lastLesson: Number(incJp.lastLesson) || prev.japanese.lastLesson,
+          lastLessonByLevel: Object.assign({}, prev.japanese.lastLessonByLevel, incJp.lastLessonByLevel || {}),
+          completedLessons: mergeTruthyMap(prev.japanese.completedLessons, incJp.completedLessons),
+          lessonBestScores: mergeMaxScoreMap(prev.japanese.lessonBestScores, incJp.lessonBestScores),
+          masteredKanji: nextMasteredKanji,
+          mockBestScores: mergeMaxScoreMap(prev.japanese.mockBestScores, incJp.mockBestScores),
+          showRomaji: typeof incJp.showRomaji === "boolean" ? incJp.showRomaji : prev.japanese.showRomaji
+        }
+      : prev.japanese,
+    roadmap48: incRm
+      ? {
+          completedDays: mergeTruthyMap(prev.roadmap48.completedDays, incRm.completedDays),
+          bestScores: mergeMaxScoreMap(prev.roadmap48.bestScores, incRm.bestScores),
+          audioScores: mergeMaxScoreMap(prev.roadmap48.audioScores, incRm.audioScores)
+        }
+      : prev.roadmap48,
+    srsCards: Array.isArray(incomingRaw.srsCards) ? incomingRaw.srsCards.slice(0, 1500) : prev.srsCards,
+    mistakeBank: Array.isArray(incomingRaw.mistakeBank) ? incomingRaw.mistakeBank.slice(0, 600) : prev.mistakeBank
+  });
+}
+
 function normalizeLearningStats(rawStats) {
   const s = rawStats && typeof rawStats === "object" ? rawStats : {};
   const checkinDates = Array.isArray(s.checkinDates)
@@ -177,6 +287,10 @@ function normalizeLearningStats(rawStats) {
   const xp = isLegacyDummy ? 0 : Math.max(0, Number(s.xp) || 0);
   const streak = isLegacyDummy ? 0 : Math.max(0, Number(s.streak) || 0);
   const longestStreak = Math.max(streak, Number(s.longestStreak) || 0);
+  const studyProgress = normalizeStudyProgress(s.studyProgress);
+  const jpDoneFromProg = Object.keys(studyProgress.japanese.completedLessons || {}).length;
+  const jpKanjiFromProg = Object.keys(studyProgress.japanese.masteredKanji || {}).length;
+  const rmDoneFromProg = Object.keys(studyProgress.roadmap48.completedDays || {}).length;
 
   return {
     xp: xp,
@@ -186,11 +300,14 @@ function normalizeLearningStats(rawStats) {
     claimedXpKeys: claimedXpKeys,
     lastCheckinDate: String(s.lastCheckinDate || (checkinDates.length ? checkinDates[checkinDates.length - 1] : "")),
     xpInitializedV2: true,
-    roadmapDoneCount: Math.max(0, Number(s.roadmapDoneCount) || 0),
-    srsCount: Math.max(0, Number(s.srsCount) || 0),
+    roadmapDoneCount: Math.max(rmDoneFromProg, Number(s.roadmapDoneCount) || 0),
+    jpDoneCount: Math.max(jpDoneFromProg, Number(s.jpDoneCount) || 0),
+    jpKanjiCount: Math.max(jpKanjiFromProg, Number(s.jpKanjiCount) || 0),
+    srsCount: Math.max((studyProgress.srsCards || []).length, Number(s.srsCount) || 0),
     espAvgScore: Math.max(0, Number(s.espAvgScore) || 0),
     tacn1BestScore: Math.max(0, Number(s.tacn1BestScore) || 0),
-    lastStudyAt: String(s.lastStudyAt || "")
+    lastStudyAt: String(s.lastStudyAt || ""),
+    studyProgress: studyProgress
   };
 }
 
@@ -509,9 +626,9 @@ function readRawString(req) {
     let raw = "";
     req.on("data", function (chunk) {
       raw += chunk;
-      if (raw.length > 512 * 1024) {
+      if (raw.length > 2 * 1024 * 1024) {
         req.destroy();
-        reject(new Error("Dữ liệu tải lên vượt quá 512KB"));
+        reject(new Error("Dữ liệu tải lên vượt quá 2MB"));
       }
     });
     req.on("end", function () {
@@ -1171,7 +1288,8 @@ async function handleRequest(req, res, pathname) {
         return sendJson(res, 200, { success: false, skipped: true });
       }
       const u = resolved.user;
-      const prevStats = normalizeLearningStats(u.learningStats);
+      const forceReset = Boolean(body.resetProgress);
+      const prevStats = forceReset ? normalizeLearningStats({}) : normalizeLearningStats(u.learningStats);
       const incomingDates = Array.isArray(body.checkinDates) ? body.checkinDates : [];
       const mergedDates = Array.from(
         new Set(
@@ -1194,6 +1312,10 @@ async function handleRequest(req, res, pathname) {
       const nextXp = body.xp !== undefined ? Math.max(0, Number(body.xp) || 0) : prevStats.xp;
       const nextStreak = body.streak !== undefined ? Math.max(0, Number(body.streak) || 0) : prevStats.streak;
       const nextLongest = Math.max(prevStats.longestStreak, nextStreak, Number(body.longestStreak) || 0);
+      const mergedStudyProgress = mergeStudyProgress(prevStats.studyProgress, body.studyProgress, forceReset);
+      const jpDoneCnt = Object.keys(mergedStudyProgress.japanese.completedLessons || {}).length;
+      const jpKanjiCnt = Object.keys(mergedStudyProgress.japanese.masteredKanji || {}).length;
+      const rmDoneCnt = Object.keys(mergedStudyProgress.roadmap48.completedDays || {}).length;
 
       u.learningStats = {
         xp: nextXp,
@@ -1203,13 +1325,16 @@ async function handleRequest(req, res, pathname) {
         claimedXpKeys: mergedClaimedKeys,
         lastCheckinDate: mergedDates.length ? mergedDates[mergedDates.length - 1] : prevStats.lastCheckinDate,
         xpInitializedV2: true,
-        roadmapDoneCount: Number(body.roadmapDoneCount) || prevStats.roadmapDoneCount || 0,
-        srsCount: Number(body.srsCount) || prevStats.srsCount || 0,
+        roadmapDoneCount: Math.max(rmDoneCnt, Number(body.roadmapDoneCount) || prevStats.roadmapDoneCount || 0),
+        jpDoneCount: Math.max(jpDoneCnt, Number(body.jpDoneCount) || prevStats.jpDoneCount || 0),
+        jpKanjiCount: Math.max(jpKanjiCnt, Number(body.jpKanjiCount) || prevStats.jpKanjiCount || 0),
+        srsCount: body.srsCount !== undefined ? Math.max(0, Number(body.srsCount) || 0) : (mergedStudyProgress.srsCards || []).length,
         espAvgScore: Number(body.espAvgScore) || prevStats.espAvgScore || 0,
         tacn1BestScore: Number(body.tacn1BestScore) || prevStats.tacn1BestScore || 0,
-        lastStudyAt: new Date().toISOString()
+        lastStudyAt: new Date().toISOString(),
+        studyProgress: mergedStudyProgress
       };
-      saveUsers(resolved.users);
+      await saveUsers(resolved.users);
       return sendJson(res, 200, { success: true, learningStats: u.learningStats });
     } catch (err) {
       return sendJson(res, 400, { success: false });

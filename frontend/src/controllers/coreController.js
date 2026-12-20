@@ -88,33 +88,122 @@ window.App = {
     } catch (e) {}
   },
 
-  init() {
-    const savedSrs = localStorage.getItem("anyht_english_srs") || localStorage.getItem("lingopro_srs");
-    if (savedSrs) {
-      try {
-        this.state.srsCards = JSON.parse(savedSrs);
-      } catch (e) {
-        this.state.srsCards = [...window.CoreData.initialSrsCards];
+  getScopedStudyKey(baseKey, authUserOverride) {
+    const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
+    return u && u.id ? `${baseKey}_${u.id}` : "";
+  },
+
+  loadUserStudyProgress(authUserOverride) {
+    const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
+    if (!u || !u.id) {
+      this.state.completedRoadmapDays = {};
+      this.state.roadmapBestScores = {};
+      this.state.audioBestScores = {};
+      this.state.srsCards = [...window.CoreData.initialSrsCards];
+      return;
+    }
+
+    const doneKey = `anyht_roadmap48_done_${u.id}`;
+    const scoreKey = `anyht_roadmap48_scores_${u.id}`;
+    const audioKey = `anyht_roadmap48_audio_scores_${u.id}`;
+    const srsKey = `anyht_english_srs_${u.id}`;
+
+    // Di chuyển 1 lần dữ liệu cục bộ cũ cho tài khoản đầu tiên đăng nhập trên trình duyệt này
+    try {
+      const claimedBy = localStorage.getItem("anyht_legacy_core_claimed_by");
+      if (!claimedBy || claimedBy === u.id) {
+        let migratedAny = false;
+        if (!localStorage.getItem(doneKey) && localStorage.getItem("anyht_roadmap48_done")) {
+          localStorage.setItem(doneKey, localStorage.getItem("anyht_roadmap48_done"));
+          migratedAny = true;
+        }
+        if (!localStorage.getItem(scoreKey) && localStorage.getItem("anyht_roadmap48_scores")) {
+          localStorage.setItem(scoreKey, localStorage.getItem("anyht_roadmap48_scores"));
+          migratedAny = true;
+        }
+        if (!localStorage.getItem(audioKey) && localStorage.getItem("anyht_roadmap48_audio_scores")) {
+          localStorage.setItem(audioKey, localStorage.getItem("anyht_roadmap48_audio_scores"));
+          migratedAny = true;
+        }
+        const legacySrs = localStorage.getItem("anyht_english_srs") || localStorage.getItem("lingopro_srs");
+        if (!localStorage.getItem(srsKey) && legacySrs) {
+          localStorage.setItem(srsKey, legacySrs);
+          migratedAny = true;
+        }
+        if (migratedAny) {
+          localStorage.setItem("anyht_legacy_core_claimed_by", u.id);
+        }
       }
+    } catch (e) {}
+
+    const cloudProg = (u.learningStats && u.learningStats.studyProgress) || {};
+    const cloudRm = cloudProg.roadmap48 || {};
+
+    let localDone = {};
+    let localScores = {};
+    let localAudio = {};
+    let localSrs = null;
+
+    try { localDone = JSON.parse(localStorage.getItem(doneKey) || "{}") || {}; } catch (e) {}
+    try { localScores = JSON.parse(localStorage.getItem(scoreKey) || "{}") || {}; } catch (e) {}
+    try { localAudio = JSON.parse(localStorage.getItem(audioKey) || "{}") || {}; } catch (e) {}
+    try {
+      const rawSrs = localStorage.getItem(srsKey);
+      if (rawSrs) {
+        const parsed = JSON.parse(rawSrs);
+        if (Array.isArray(parsed)) localSrs = parsed;
+      }
+    } catch (e) {}
+
+    const mergedDone = {};
+    Object.keys(cloudRm.completedDays || {}).forEach(k => { if (cloudRm.completedDays[k]) mergedDone[k] = true; });
+    Object.keys(localDone).forEach(k => { if (localDone[k]) mergedDone[k] = true; });
+
+    const mergeMax = (a, b) => {
+      const out = {};
+      Object.keys(a || {}).forEach(k => { const v = Number(a[k]) || 0; if (v > 0) out[k] = v; });
+      Object.keys(b || {}).forEach(k => { const v = Number(b[k]) || 0; if (v > (out[k] || 0)) out[k] = v; });
+      return out;
+    };
+
+    this.state.completedRoadmapDays = mergedDone;
+    this.state.roadmapBestScores = mergeMax(cloudRm.bestScores, localScores);
+    this.state.audioBestScores = mergeMax(cloudRm.audioScores, localAudio);
+
+    if (Array.isArray(localSrs) && localSrs.length > 0) {
+      if (Array.isArray(cloudProg.srsCards) && cloudProg.srsCards.length > localSrs.length) {
+        const seen = new Set(localSrs.map(c => String(c.word || "").trim().toLowerCase()));
+        const combined = [...localSrs];
+        cloudProg.srsCards.forEach(c => {
+          const w = String((c && c.word) || "").trim().toLowerCase();
+          if (w && !seen.has(w)) {
+            seen.add(w);
+            combined.push(c);
+          }
+        });
+        this.state.srsCards = combined.slice(0, 1500);
+      } else {
+        this.state.srsCards = localSrs;
+      }
+    } else if (Array.isArray(cloudProg.srsCards) && cloudProg.srsCards.length > 0) {
+      this.state.srsCards = cloudProg.srsCards.slice(0, 1500);
     } else {
       this.state.srsCards = [...window.CoreData.initialSrsCards];
     }
 
-    const saved48 = localStorage.getItem("anyht_roadmap48_done");
-    if (saved48) {
-      try {
-        this.state.completedRoadmapDays = JSON.parse(saved48) || {};
-      } catch (e) {}
-    }
+    try {
+      localStorage.setItem(doneKey, JSON.stringify(this.state.completedRoadmapDays));
+      localStorage.setItem(scoreKey, JSON.stringify(this.state.roadmapBestScores));
+      localStorage.setItem(audioKey, JSON.stringify(this.state.audioBestScores));
+      localStorage.setItem(srsKey, JSON.stringify(this.state.srsCards));
+    } catch (e) {}
+  },
 
-    const savedScores = localStorage.getItem("anyht_roadmap48_scores");
-    if (savedScores) {
-      try {
-        this.state.roadmapBestScores = JSON.parse(savedScores) || {};
-      } catch (e) {}
-    }
-
-    this.loadAttendanceState();
+  init() {
+    const authUser = this.getAuthenticatedUser();
+    this.loadUserStudyProgress(authUser);
+    this.loadAttendanceState(authUser);
+    this.loadJpProgress?.(authUser);
     this.loadMistakeBank?.();
 
     // Tự động chọn ngày đang học tiếp theo trên Lộ trình 48 Ngày
@@ -346,6 +435,17 @@ window.App = {
 
   loadAttendanceState(authUserOverride) {
     const u = authUserOverride !== undefined ? authUserOverride : this.getAuthenticatedUser?.();
+    if (!u || !u.id) {
+      this.state.user.xp = 0;
+      this.state.user.streak = 0;
+      this.state.user.longestStreak = 0;
+      this.state.user.checkinDates = [];
+      this.state.user.claimedXpKeys = [];
+      this._claimedXpSet = new Set();
+      this.state.user.checkedInToday = false;
+      this.state.user.lastCheckinDate = "";
+      return;
+    }
     const storageKey = this.getAttendanceStorageKey(u);
     let localObj = { xp: 0, checkinDates: [], longestStreak: 0, claimedXpKeys: [] };
 
@@ -466,6 +566,12 @@ window.App = {
   },
 
   performDailyCheckin(openModalAfter = false) {
+    if (!this.isUserAuthenticated()) {
+      this.closeAppModal();
+      this.toast("🔒 Vui lòng đăng nhập tài khoản để điểm danh và lưu chuỗi ngày học (Streak & XP) lên đám mây!", "info");
+      window.AuthSystem?.openModal?.("login");
+      return;
+    }
     this.saveAttendanceState();
     if (this.state.user.checkedInToday) {
       if (openModalAfter) this.openCheckinModal();
@@ -685,18 +791,32 @@ window.App = {
     `;
   },
 
-  scheduleProgressSync() {
+  scheduleProgressSync(extraOpts = {}) {
     if (this._progressSyncTimer) clearTimeout(this._progressSyncTimer);
+    const forceReset = Boolean(extraOpts && extraOpts.resetProgress);
     this._progressSyncTimer = setTimeout(() => {
       const authUser = this.getAuthenticatedUser?.();
       if (!authUser) return;
       const done48Count = Object.values(this.state.completedRoadmapDays || {}).filter(Boolean).length;
+      const jpDoneCount = typeof this.getJpCompletedCount === "function" ? this.getJpCompletedCount() : 0;
+      const jpKanjiCount = Object.keys(this.state.jpMasteredKanji || {}).filter(k => this.state.jpMasteredKanji[k]).length;
       let espAvg = 0;
       try {
         const espScores = JSON.parse(localStorage.getItem("anyht_esp_unit_best_scores") || "{}");
         const vals = Object.values(espScores).map(Number).filter(v => v > 0);
         if (vals.length) espAvg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
       } catch (e) {}
+
+      const studyProgress = {
+        japanese: typeof this.exportJpCloudPayload === "function" ? this.exportJpCloudPayload() : {},
+        roadmap48: {
+          completedDays: this.state.completedRoadmapDays || {},
+          bestScores: this.state.roadmapBestScores || {},
+          audioScores: this.state.audioBestScores || {}
+        },
+        srsCards: Array.isArray(this.state.srsCards) ? this.state.srsCards.slice(0, 1500) : [],
+        mistakeBank: Array.isArray(this.state.mistakeBank?.items) ? this.state.mistakeBank.items.slice(0, 600) : []
+      };
 
       fetch("/api/auth/sync-progress", {
         method: "POST",
@@ -712,11 +832,25 @@ window.App = {
           claimedXpKeys: Array.isArray(this.state.user?.claimedXpKeys) ? this.state.user.claimedXpKeys : [],
           lastCheckinDate: String(this.state.user?.lastCheckinDate || ""),
           roadmapDoneCount: done48Count,
+          jpDoneCount,
+          jpKanjiCount,
           srsCount: (this.state.srsCards || []).length,
-          espAvgScore: espAvg
+          espAvgScore: espAvg,
+          resetProgress: forceReset,
+          studyProgress
         })
-      }).catch(() => {});
-    }, 600);
+      })
+        .then(r => (r && r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.success && data.learningStats && window.AuthSystem && window.AuthSystem.currentUser && window.AuthSystem.currentUser.id === authUser.id) {
+            window.AuthSystem.currentUser.learningStats = data.learningStats;
+            try {
+              localStorage.setItem("anyht_current_user", JSON.stringify(window.AuthSystem.currentUser));
+            } catch (e) {}
+          }
+        })
+        .catch(() => {});
+    }, 450);
   },
 
   addXp(amount) {
@@ -772,7 +906,10 @@ window.App = {
   },
 
   saveSrs() {
-    localStorage.setItem("anyht_english_srs", JSON.stringify(this.state.srsCards));
+    const key = this.getScopedStudyKey("anyht_english_srs");
+    if (key) {
+      try { localStorage.setItem(key, JSON.stringify(this.state.srsCards)); } catch (e) {}
+    }
     this.updateSidebarStats();
     this.scheduleProgressSync();
   },
@@ -815,9 +952,27 @@ window.App = {
   },
 
   saveRoadmap48Progress() {
-    localStorage.setItem("anyht_roadmap48_done", JSON.stringify(this.state.completedRoadmapDays));
+    const doneKey = this.getScopedStudyKey("anyht_roadmap48_done");
+    if (doneKey) {
+      try { localStorage.setItem(doneKey, JSON.stringify(this.state.completedRoadmapDays)); } catch (e) {}
+    }
+    this.saveRoadmap48Scores(true);
     this.updateSidebarStats();
     this.scheduleProgressSync();
+  },
+
+  saveRoadmap48Scores(skipSync = false) {
+    const scoreKey = this.getScopedStudyKey("anyht_roadmap48_scores");
+    const audioKey = this.getScopedStudyKey("anyht_roadmap48_audio_scores");
+    if (scoreKey) {
+      try { localStorage.setItem(scoreKey, JSON.stringify(this.state.roadmapBestScores || {})); } catch (e) {}
+    }
+    if (audioKey) {
+      try { localStorage.setItem(audioKey, JSON.stringify(this.state.audioBestScores || {})); } catch (e) {}
+    }
+    if (!skipSync) {
+      this.scheduleProgressSync();
+    }
   },
 
   getUnitById(unitId) {
@@ -885,6 +1040,144 @@ window.App = {
     return window.AuthSystem && window.AuthSystem.currentUser ? window.AuthSystem.currentUser : null;
   },
 
+  isUserAuthenticated() {
+    return Boolean(this.getAuthenticatedUser());
+  },
+
+  isStudyAuthRequiredTab(tab) {
+    return [
+      "roadmap48",
+      "japanese_n5",
+      "ai_speaking",
+      "srs",
+      "mistake_bank",
+      "archive",
+      "it_esp",
+      "tacn1_final"
+    ].includes(String(tab || ""));
+  },
+
+  renderStudyAuthGate(targetTab) {
+    const lvl = typeof this.getActiveJpLevel === "function" ? this.getActiveJpLevel() : "N5";
+    const metaMap = {
+      japanese_n5: {
+        badge: `日本語能力試験 • TIẾNG NHẬT JLPT ${lvl}`,
+        icon: "あ",
+        isTextIcon: true,
+        heroCls: "from-slate-950 via-rose-950 to-amber-950",
+        title: `Đăng Nhập Để Học Tiếng Nhật JLPT (N5 → N1) & Lưu Tiến Độ`,
+        desc: "Hệ thống sẽ lưu tự động từng bài/chương đã vượt qua (111 bài N5–N1), 1.500 chữ Hán đã thuộc, kỷ lục 345+ đề luyện kỹ năng, 19 đề thi thử JLPT và Sổ tay câu sai theo riêng tài khoản của bạn."
+      },
+      roadmap48: {
+        badge: "LỘ TRÌNH CỐT LÕI • 48 NGÀY LẤY GỐC",
+        icon: "fa-layer-group",
+        heroCls: "from-slate-950 via-emerald-950 to-indigo-950",
+        title: "Đăng Nhập Để Mở Khóa Lộ Trình 48 Ngày & Lưu Mốc Học Tập",
+        desc: "Mỗi ngày hoàn thành bài sát hạch ≥ 80% sẽ được lưu cố định vào tài khoản của bạn để mở khóa ngày tiếp theo trên cả điện thoại và máy tính."
+      },
+      ai_speaking: {
+        badge: "AI SPEAKING STUDIO • PHẢN XẠ 1-1",
+        icon: "fa-microphone-lines",
+        heroCls: "from-slate-950 via-indigo-950 to-rose-950",
+        title: "Đăng Nhập Để Luyện Nói AI 1-1 & Tích Lũy Điểm Kinh Nghiệm",
+        desc: "Đăng nhập để kết nối phòng luyện hội thoại AI 1-1, chấm điểm phát âm trực tiếp và đồng bộ điểm thưởng XP hàng ngày."
+      },
+      srs: {
+        badge: "THUẬT TOÁN SM-2 • FLASHCARD NHỚ LÂU",
+        icon: "fa-bolt-lightning",
+        heroCls: "from-slate-950 via-violet-950 to-indigo-950",
+        title: "Đăng Nhập Để Đồng Bộ Bộ Thẻ Flashcard Cá Nhân",
+        desc: "Toàn bộ từ vựng Tiếng Anh & Chữ Hán Tiếng Nhật bạn đánh dấu cùng lịch nhắc ôn tập ngắt quãng SM-2 sẽ được sao lưu an toàn trên đám mây."
+      },
+      mistake_bank: {
+        badge: "SỔ TAY CÂU SAI • TỰ ĐỘNG GOM LỖI",
+        icon: "fa-rotate",
+        heroCls: "from-slate-950 via-rose-950 to-slate-900",
+        title: "Đăng Nhập Để Mở Sổ Tay Ôn Tập Câu Sai Cá Nhân",
+        desc: "Mọi câu trả lời sai trong đề thi JLPT N5–N1 và Lộ trình 48 Ngày được gom riêng cho tài khoản của bạn để ôn luyện lại đến khi thành thạo."
+      }
+    };
+    const m = metaMap[targetTab] || {
+      badge: "KHÔNG GIAN HỌC TẬP CÁ NHÂN HÓA",
+      icon: "fa-graduation-cap",
+      heroCls: "from-slate-950 via-indigo-950 to-slate-900",
+      title: "Đăng Nhập Tài Khoản Để Vào Học & Lưu Tiến Độ",
+      desc: "Để bảo vệ kết quả học tập không bị mất khi đổi thiết bị hoặc làm mới trình duyệt, hệ thống yêu cầu đăng nhập tài khoản trước khi vào phần học."
+    };
+
+    return `
+      <div id="studyAuthRequiredGate" class="max-w-2xl mx-auto py-4 sm:py-8 view-animate">
+        <div class="academic-card overflow-hidden border-slate-200 shadow-xl">
+          <div class="bg-gradient-to-br ${m.heroCls} jp-hero-pattern text-white p-6 sm:p-8 relative overflow-hidden">
+            <div class="absolute -right-12 -top-12 w-52 h-52 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 space-y-3">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold tracking-wide">
+                <i class="fa-solid fa-lock text-[10px]"></i>
+                <span>BẮT BUỘC ĐĂNG NHẬP ĐỂ HỌC & LƯU TIẾN ĐỘ</span>
+              </div>
+              <div class="flex items-start gap-4 pt-1">
+                <span class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/20 text-white flex items-center justify-center ${m.isTextIcon ? "font-jp font-black text-2xl" : "text-xl"} shrink-0 shadow-inner">
+                  ${m.isTextIcon ? m.icon : `<i class="fa-solid ${m.icon}"></i>`}
+                </span>
+                <div class="space-y-1">
+                  <span class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-slate-300 block">${m.badge}</span>
+                  <h1 class="text-lg sm:text-2xl font-display font-extrabold text-white leading-snug">${m.title}</h1>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed pt-1">${m.desc}</p>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-8 bg-white space-y-6">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                <p class="text-xs font-extrabold text-slate-900 pt-1">Lưu tiến độ tự động</p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">Sao lưu tức thì bài hoàn thành, chữ Hán, điểm đề thi & chuỗi Streak.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs"><i class="fa-solid fa-mobile-screen-button"></i></span>
+                <p class="text-xs font-extrabold text-slate-900 pt-1">Đồng bộ đa thiết bị</p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">Học trên điện thoại hay máy tính đều nối tiếp đúng bài đang dở.</p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs"><i class="fa-solid fa-user-shield"></i></span>
+                <p class="text-xs font-extrabold text-slate-900 pt-1">Tách biệt từng học viên</p>
+                <p class="text-[11px] text-slate-500 leading-relaxed">Mỗi tài khoản sở hữu hồ sơ, Flashcard và Sổ tay câu sai độc lập.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <button
+                type="button"
+                onclick="window.AuthSystem && window.AuthSystem.openModal('login')"
+                class="flex-1 py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-display font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-600/20 transition inline-flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>Đăng Nhập Để Vào Học Ngay</span>
+              </button>
+              <button
+                type="button"
+                onclick="window.AuthSystem && window.AuthSystem.openModal('register')"
+                class="py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-extrabold text-xs sm:text-sm shadow-sm transition inline-flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-user-plus text-xs"></i>
+                <span>Tạo Tài Khoản Mới</span>
+              </button>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>Hỗ trợ đăng nhập nhanh bằng <strong>Email</strong> hoặc <strong>Google</strong> chỉ trong vài giây.</span>
+              <button type="button" onclick="App.switchTab('dashboard')" class="font-bold text-slate-700 hover:text-indigo-600">
+                ← Quay về Tổng quan
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
   hasEspKeyAccess() {
     const u = this.getAuthenticatedUser();
     return Boolean(u && u.espUnlocked === true);
@@ -896,12 +1189,25 @@ window.App = {
       this.state.user.email = authUser ? authUser.email : "";
     }
     this.loadAttendanceState(authUser || null);
+    this.loadUserStudyProgress(authUser || null);
+    this.loadJpProgress?.(authUser || null);
+    this.loadMistakeBank?.();
+    const nextDay = this.getNextRecommendedRoadmapDay();
+    this.state.activeRoadmapDay = nextDay;
+    const dayObj = (window.Roadmap48Data?.days || []).find(d => d.day === nextDay);
+    if (dayObj) this.state.activeRoadmapPhase = dayObj.phaseId;
+
     this.state.keyGateError = "";
     if (!this.hasEspKeyAccess()) {
       this.stopTacn1FinalTimer?.(true);
       this.stopTacn1Audio?.();
     }
-    if (authUser) {
+    if (!authUser) {
+      this.stopJpExamTimer?.();
+      if (window.AiSpeakingCoach && typeof window.AiSpeakingCoach.stopAudioAndMic === "function") {
+        window.AiSpeakingCoach.stopAudioAndMic();
+      }
+    } else {
       this.scheduleProgressSync();
     }
     this.updateSidebarStats();
@@ -1287,7 +1593,9 @@ window.App = {
 
     const unitProgressEl = document.getElementById("sidebarUnitProgress");
     if (unitProgressEl) {
+      const authUser = this.getAuthenticatedUser();
       const p48 = Math.round((done48Count / 48) * 100);
+      const pJp = Math.round((doneJpCount / Math.max(1, totalJpCount)) * 100);
       const espIds = ["unit1", "unit2", "unit3", "unit4", "unit5", "unit6", "unit7", "unit8", "revision"];
       const espAvg = Math.round(
         espIds.reduce((sum, id) => sum + this.calculateUnitMetrics(id).overallPercent, 0) / espIds.length
@@ -1296,17 +1604,31 @@ window.App = {
       unitProgressEl.innerHTML = `
         <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tiến độ của bạn</span>
-            <span class="text-[11px] font-mono font-bold text-indigo-600">${done48Count}/48 ngày</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tiến độ đám mây</span>
+            ${
+              authUser
+                ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"><i class="fa-solid fa-cloud-check mr-1"></i>Đã bật</span>`
+                : `<button type="button" onclick="window.AuthSystem && window.AuthSystem.openModal('login')" class="text-[10px] font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full transition"><i class="fa-solid fa-lock mr-1"></i>Đăng nhập</button>`
+            }
           </div>
 
           <div class="space-y-1.5 cursor-pointer group" onclick="App.switchTab('roadmap48')">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700 group-hover:text-emerald-700 transition">Lộ trình 48 Ngày</span>
-              <span class="font-mono font-bold text-emerald-600">${p48}%</span>
+              <span class="font-semibold text-slate-700 group-hover:text-emerald-700 transition">48 Ngày Tiếng Anh</span>
+              <span class="font-mono font-bold text-emerald-600">${done48Count}/48 (${p48}%)</span>
             </div>
             <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
               <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${p48}%"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 cursor-pointer group" onclick="App.switchTab('japanese_n5')">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700 group-hover:text-rose-700 transition">Tiếng Nhật N5–N1</span>
+              <span class="font-mono font-bold text-rose-600">${doneJpCount}/${totalJpCount} (${pJp}%)</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-rose-500 via-violet-500 to-amber-500 rounded-full transition-all duration-300" style="width: ${pJp}%"></div>
             </div>
           </div>
 
@@ -1417,6 +1739,14 @@ window.App = {
   },
 
   resetAllProgress() {
+    const srsKey = this.getScopedStudyKey("anyht_english_srs");
+    const doneKey = this.getScopedStudyKey("anyht_roadmap48_done");
+    const scoreKey = this.getScopedStudyKey("anyht_roadmap48_scores");
+    const audioKey = this.getScopedStudyKey("anyht_roadmap48_audio_scores");
+    if (srsKey) localStorage.removeItem(srsKey);
+    if (doneKey) localStorage.removeItem(doneKey);
+    if (scoreKey) localStorage.removeItem(scoreKey);
+    if (audioKey) localStorage.removeItem(audioKey);
     localStorage.removeItem("anyht_english_srs");
     localStorage.removeItem("anyht_roadmap48_done");
     localStorage.removeItem("anyht_roadmap48_scores");
@@ -1425,6 +1755,11 @@ window.App = {
     localStorage.removeItem("anyht_tacn1_final_history");
     localStorage.removeItem("anyht_user_xp");
     localStorage.removeItem(this.getAttendanceStorageKey());
+    this.resetJpProgressForCurrentUser?.();
+    if (this.state.mistakeBank) {
+      this.state.mistakeBank.items = [];
+      this.saveMistakeBank?.();
+    }
 
     this.stopTacn1FinalTimer?.(true);
     this.state.tacn1Final = null;
@@ -1457,8 +1792,8 @@ window.App = {
     this._claimedXpSet = new Set();
     this.state.user.checkedInToday = false;
     this.state.user.lastCheckinDate = "";
-    this.scheduleProgressSync();
     this.state.srsCards = [...window.CoreData.initialSrsCards];
+    this.scheduleProgressSync({ resetProgress: true });
     this.state.activeRoadmapDay = 1;
     this.state.activeRoadmapPhase = "phase1";
     this.state.isExamModalOpen = false;
@@ -1529,7 +1864,7 @@ window.App = {
     const titles = {
       dashboard: "Tổng Quan Học Tập",
       roadmap48: "Lộ Trình 48 Ngày Lấy Gốc",
-      japanese_n5: "Tiếng Nhật JLPT N5 · N4 · N3 — Lộ Trình Dũng Mori",
+      japanese_n5: "Tiếng Nhật JLPT N5 · N4 · N3 · N2 · N1 — Lộ Trình Dũng Mori",
       it_esp_2: "Tiếng Anh Chuyên Ngành CNTT 2 (Coming Soon)",
       archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
       it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
@@ -1548,6 +1883,12 @@ window.App = {
     this.updateSidebarStats();
     this.render();
 
+    if (this.isStudyAuthRequiredTab(tab) && !this.isUserAuthenticated()) {
+      if (window.AuthSystem && !window.AuthSystem.isOpen) {
+        window.AuthSystem.openModal("login");
+      }
+    }
+
     if (isTabChanged) {
       window.scrollTo({ top: 0, behavior: "instant" });
       const main = document.getElementById("mainView");
@@ -1564,6 +1905,15 @@ window.App = {
   render() {
     const main = document.getElementById("mainView");
     if (!main) return;
+
+    // Cổng bắt buộc đăng nhập cho toàn bộ các phần học tập để lưu tiến độ theo tài khoản
+    if (this.isStudyAuthRequiredTab(this.state.activeTab) && !this.isUserAuthenticated()) {
+      main.innerHTML = this.renderStudyAuthGate(this.state.activeTab);
+      if (window.CharacterCustomizer && typeof window.CharacterCustomizer.onViewRendered === "function") {
+        window.CharacterCustomizer.onViewRendered();
+      }
+      return;
+    }
 
     if (this.state.activeTab === "ai_speaking" && window.AiSpeakingCoach) {
       window.AiSpeakingCoach.mountIntoMain(main);
@@ -2115,6 +2465,33 @@ window.App = {
             </div>
           </div>
         </section>
+
+        ${!authUser ? `
+          <!-- MANDATORY LOGIN FOR STUDY PROGRESS NOTICE BANNER -->
+          <section class="academic-card p-4 sm:p-5 border-2 border-amber-200 bg-gradient-to-r from-amber-50/90 via-white to-indigo-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <span class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm shrink-0">
+                <i class="fa-solid fa-user-lock"></i>
+              </span>
+              <div class="space-y-0.5 min-w-0">
+                <h2 class="text-xs sm:text-sm font-display font-extrabold text-slate-900">
+                  Bạn đang xem ở Chế độ Khách — Vui lòng Đăng nhập trước khi vào các phần học
+                </h2>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Tất cả các khóa học (<strong>Tiếng Nhật JLPT N5–N1</strong>, <strong>48 Ngày Lấy Gốc</strong>, <strong>Luyện Nói AI</strong>, <strong>Flashcard</strong> & <strong>Ôn Tập Câu Sai</strong>) yêu cầu đăng nhập để hệ thống tự động lưu tiến độ lên đám mây cho riêng bạn.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="window.AuthSystem && window.AuthSystem.openModal('login')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm transition">
+                Đăng nhập ngay
+              </button>
+              <button type="button" onclick="window.AuthSystem && window.AuthSystem.openModal('register')" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold transition">
+                Đăng ký
+              </button>
+            </div>
+          </section>
+        ` : ""}
 
         <!-- 4 CORE METRIC CARDS -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

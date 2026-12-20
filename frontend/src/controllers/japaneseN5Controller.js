@@ -16,7 +16,146 @@
 (function () {
   "use strict";
 
-  var JP_STORAGE_KEY = "anyht_japanese_n5_progress_v1";
+  var JP_LEGACY_STORAGE_KEY = "anyht_japanese_n5_progress_v1";
+  var JP_SCOPED_STORAGE_PREFIX = "anyht_jp_progress_v2_";
+  var JP_LEGACY_CLAIMED_KEY = "anyht_legacy_jp_claimed_by";
+
+  var JP_LEVEL_THEME = {
+    N5: {
+      code: "N5",
+      jpRank: "入門・初級Ⅰ",
+      viRank: "Sơ cấp nền tảng (Minna I)",
+      seal: "初級 N5",
+      dokkaiHex: "#E11D48",
+      ringStroke: "#FB7185",
+      heroGrad: "bg-gradient-to-br from-slate-950 via-rose-950 to-slate-900",
+      heroGlow: "bg-rose-500/20",
+      heroBadge: "bg-rose-500/20 border-rose-300/35 text-rose-100",
+      lvlBtnAct: "bg-rose-600 text-white shadow-md shadow-rose-950/40 ring-1 ring-rose-300/40",
+      btnSolid: "bg-rose-600 hover:bg-rose-700 text-white",
+      btnSoft: "bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200",
+      badgeSolid: "bg-rose-600 text-white",
+      badgeSoft: "bg-rose-50 text-rose-700 border border-rose-200/90",
+      textStrong: "text-rose-700",
+      textAccent: "text-rose-600",
+      textLight: "text-rose-200",
+      borderSoft: "border-rose-200/90",
+      borderHover: "hover:border-rose-300",
+      surfaceTint: "bg-rose-50/50",
+      barFill: "bg-rose-500",
+      tabActBg: "bg-rose-50/70",
+      tabActBar: "bg-rose-600",
+      stepActCls: "bg-white text-rose-700 shadow-sm ring-1 ring-rose-200/90"
+    },
+    N4: {
+      code: "N4",
+      jpRank: "初級Ⅱ・準中級",
+      viRank: "Sơ trung cấp (Minna II)",
+      seal: "初級 N4",
+      dokkaiHex: "#4F46E5",
+      ringStroke: "#818CF8",
+      heroGrad: "bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900",
+      heroGlow: "bg-indigo-500/20",
+      heroBadge: "bg-indigo-500/20 border-indigo-300/35 text-indigo-100",
+      lvlBtnAct: "bg-indigo-600 text-white shadow-md shadow-indigo-950/40 ring-1 ring-indigo-300/40",
+      btnSolid: "bg-indigo-600 hover:bg-indigo-700 text-white",
+      btnSoft: "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200",
+      badgeSolid: "bg-indigo-600 text-white",
+      badgeSoft: "bg-indigo-50 text-indigo-700 border border-indigo-200/90",
+      textStrong: "text-indigo-700",
+      textAccent: "text-indigo-600",
+      textLight: "text-indigo-200",
+      borderSoft: "border-indigo-200/90",
+      borderHover: "hover:border-indigo-300",
+      surfaceTint: "bg-indigo-50/50",
+      barFill: "bg-indigo-500",
+      tabActBg: "bg-indigo-50/70",
+      tabActBar: "bg-indigo-600",
+      stepActCls: "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200/90"
+    },
+    N3: {
+      code: "N3",
+      jpRank: "中級・実践",
+      viRank: "Trung cấp thực chiến (Mimikara)",
+      seal: "中級 N3",
+      dokkaiHex: "#059669",
+      ringStroke: "#34D399",
+      heroGrad: "bg-gradient-to-br from-slate-950 via-emerald-950 to-slate-900",
+      heroGlow: "bg-emerald-500/20",
+      heroBadge: "bg-emerald-500/20 border-emerald-300/35 text-emerald-100",
+      lvlBtnAct: "bg-emerald-600 text-white shadow-md shadow-emerald-950/40 ring-1 ring-emerald-300/40",
+      btnSolid: "bg-emerald-600 hover:bg-emerald-700 text-white",
+      btnSoft: "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200",
+      badgeSolid: "bg-emerald-600 text-white",
+      badgeSoft: "bg-emerald-50 text-emerald-700 border border-emerald-200/90",
+      textStrong: "text-emerald-700",
+      textAccent: "text-emerald-600",
+      textLight: "text-emerald-200",
+      borderSoft: "border-emerald-200/90",
+      borderHover: "hover:border-emerald-300",
+      surfaceTint: "bg-emerald-50/50",
+      barFill: "bg-emerald-500",
+      tabActBg: "bg-emerald-50/70",
+      tabActBar: "bg-emerald-600",
+      stepActCls: "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200/90"
+    },
+    N2: {
+      code: "N2",
+      jpRank: "準上級・ビジネス",
+      viRank: "Thượng trung cấp & Thương mại",
+      seal: "準上級 N2",
+      dokkaiHex: "#7C3AED",
+      ringStroke: "#A78BFA",
+      heroGrad: "bg-gradient-to-br from-slate-950 via-violet-950 to-slate-900",
+      heroGlow: "bg-violet-500/20",
+      heroBadge: "bg-violet-500/20 border-violet-300/35 text-violet-100",
+      lvlBtnAct: "bg-violet-600 text-white shadow-md shadow-violet-950/40 ring-1 ring-violet-300/40",
+      btnSolid: "bg-violet-600 hover:bg-violet-700 text-white",
+      btnSoft: "bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200",
+      badgeSolid: "bg-violet-600 text-white",
+      badgeSoft: "bg-violet-50 text-violet-700 border border-violet-200/90",
+      textStrong: "text-violet-700",
+      textAccent: "text-violet-600",
+      textLight: "text-violet-200",
+      borderSoft: "border-violet-200/90",
+      borderHover: "hover:border-violet-300",
+      surfaceTint: "bg-violet-50/50",
+      barFill: "bg-violet-500",
+      tabActBg: "bg-violet-50/70",
+      tabActBar: "bg-violet-600",
+      stepActCls: "bg-white text-violet-700 shadow-sm ring-1 ring-violet-200/90"
+    },
+    N1: {
+      code: "N1",
+      jpRank: "最上級・学術論説",
+      viRank: "Thượng cấp học thuật & Nghị luận",
+      seal: "最上級 N1",
+      dokkaiHex: "#D97706",
+      ringStroke: "#FBBF24",
+      heroGrad: "bg-gradient-to-br from-slate-950 via-amber-950 to-stone-950",
+      heroGlow: "bg-amber-500/20",
+      heroBadge: "bg-amber-500/20 border-amber-300/35 text-amber-100",
+      lvlBtnAct: "bg-amber-600 text-white shadow-md shadow-amber-950/40 ring-1 ring-amber-300/40",
+      btnSolid: "bg-amber-600 hover:bg-amber-700 text-white",
+      btnSoft: "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200",
+      badgeSolid: "bg-amber-600 text-white",
+      badgeSoft: "bg-amber-50 text-amber-800 border border-amber-200/90",
+      textStrong: "text-amber-700",
+      textAccent: "text-amber-600",
+      textLight: "text-amber-200",
+      borderSoft: "border-amber-200/90",
+      borderHover: "hover:border-amber-300",
+      surfaceTint: "bg-amber-50/50",
+      barFill: "bg-amber-500",
+      tabActBg: "bg-amber-50/70",
+      tabActBar: "bg-amber-600",
+      stepActCls: "bg-white text-amber-700 shadow-sm ring-1 ring-amber-200/90"
+    }
+  };
+
+  function getJpTheme(lvl) {
+    return JP_LEVEL_THEME[lvl] || JP_LEVEL_THEME.N5;
+  }
 
   var N4_CONJUGATION_GUIDE = [
     {
@@ -205,6 +344,9 @@
       this.state.jpN1MondaiIdx = 0;
       this.state.jpShowRomaji = true;
       this.state.jpMaskVocabMeaning = false;
+      this.state.jpMaskVocabReading = false;
+      this.state.jpDokkaiSerif = true;
+      this.state.jpShowDialogueReading = true;
       this.state.jpPeekedVocab = {};
 
       // Kana Dojo state
@@ -270,36 +412,117 @@
       this.loadJpProgress();
     },
 
-    loadJpProgress() {
+    getJpStorageKey(authUserOverride) {
+      var u = authUserOverride !== undefined ? authUserOverride : (typeof this.getAuthenticatedUser === "function" ? this.getAuthenticatedUser() : null);
+      return u && u.id ? (JP_SCOPED_STORAGE_PREFIX + u.id) : "";
+    },
+
+    exportJpCloudPayload() {
+      this.ensureJpState();
+      return {
+        activeLevel: this.state.activeJpLevel || "N5",
+        lastLesson: this.state.activeJpLesson || 1,
+        lastLessonByLevel: Object.assign({ N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 }, this.state.jpLastLessonByLevel || {}),
+        completedLessons: Object.assign({}, this.state.jpCompletedLessons || {}),
+        lessonBestScores: Object.assign({}, this.state.jpLessonBestScores || {}),
+        masteredKanji: Object.assign({}, this.state.jpMasteredKanji || {}),
+        mockBestScores: Object.assign({}, this.state.jpMockBestScores || {}),
+        showRomaji: Boolean(this.state.jpShowRomaji)
+      };
+    },
+
+    loadJpProgress(authUserOverride) {
       try {
-        var raw = localStorage.getItem(JP_STORAGE_KEY);
-        if (!raw) return;
-        var parsed = JSON.parse(raw) || {};
-        this.state.jpCompletedLessons = parsed.completedLessons || {};
-        this.state.jpLessonBestScores = parsed.lessonBestScores || {};
-        this.state.jpMasteredKanji = parsed.masteredKanji || {};
-        this.state.jpMockBestScores = parsed.mockBestScores || {};
-        if (typeof parsed.showRomaji === "boolean") this.state.jpShowRomaji = parsed.showRomaji;
-        if (parsed.lastLessonByLevel && typeof parsed.lastLessonByLevel === "object") {
-          this.state.jpLastLessonByLevel = Object.assign({ N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 }, parsed.lastLessonByLevel);
+        var u = authUserOverride !== undefined ? authUserOverride : (typeof this.getAuthenticatedUser === "function" ? this.getAuthenticatedUser() : null);
+        if (!u || !u.id) {
+          // Chưa đăng nhập -> không nạp dữ liệu cá nhân của tài khoản trước lên giao diện khách
+          this.state.jpCompletedLessons = {};
+          this.state.jpLessonBestScores = {};
+          this.state.jpMasteredKanji = {};
+          this.state.jpMockBestScores = {};
+          this.state.jpLastLessonByLevel = { N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 };
+          this.syncJpLevelDefaults(this.state.activeJpLevel || "N5", this.state.jpLastLessonByLevel[this.state.activeJpLevel || "N5"]);
+          return;
         }
-        if (parsed.activeLevel === "N1" && window.JapaneseN1Data) {
-          this.state.activeJpLevel = "N1";
-        } else if (parsed.activeLevel === "N2" && window.JapaneseN2Data) {
-          this.state.activeJpLevel = "N2";
-        } else if (parsed.activeLevel === "N3" && window.JapaneseN3Data) {
-          this.state.activeJpLevel = "N3";
-        } else if (parsed.activeLevel === "N4" && window.JapaneseN4Data) {
-          this.state.activeJpLevel = "N4";
+
+        var scopedKey = JP_SCOPED_STORAGE_PREFIX + u.id;
+        var localParsed = {};
+        var rawScoped = localStorage.getItem(scopedKey);
+        if (rawScoped) {
+          try { localParsed = JSON.parse(rawScoped) || {}; } catch (e) { localParsed = {}; }
+        } else {
+          // Di chuyển an toàn dữ liệu cũ trước nâng cấp cho tài khoản đầu tiên đăng nhập trên trình duyệt này
+          var claimedBy = localStorage.getItem(JP_LEGACY_CLAIMED_KEY);
+          var rawLegacy = localStorage.getItem(JP_LEGACY_STORAGE_KEY);
+          if ((!claimedBy || claimedBy === u.id) && rawLegacy) {
+            try {
+              localParsed = JSON.parse(rawLegacy) || {};
+              localStorage.setItem(JP_LEGACY_CLAIMED_KEY, u.id);
+            } catch (e) { localParsed = {}; }
+          }
         }
+
+        var cloudJp = (u.learningStats && u.learningStats.studyProgress && u.learningStats.studyProgress.japanese) || {};
+        var mergedCompleted = {};
+        Object.keys(cloudJp.completedLessons || {}).forEach(function (k) { if (cloudJp.completedLessons[k]) mergedCompleted[k] = true; });
+        Object.keys(localParsed.completedLessons || {}).forEach(function (k) { if (localParsed.completedLessons[k]) mergedCompleted[k] = true; });
+
+        var mergedLessonScores = {};
+        Object.keys(cloudJp.lessonBestScores || {}).forEach(function (k) {
+          var v = Number(cloudJp.lessonBestScores[k]) || 0;
+          if (v > 0) mergedLessonScores[k] = v;
+        });
+        Object.keys(localParsed.lessonBestScores || {}).forEach(function (k) {
+          var v = Number(localParsed.lessonBestScores[k]) || 0;
+          if (v > (mergedLessonScores[k] || 0)) mergedLessonScores[k] = v;
+        });
+
+        var mergedKanji = {};
+        Object.keys(cloudJp.masteredKanji || {}).forEach(function (k) { if (cloudJp.masteredKanji[k]) mergedKanji[k] = true; });
+        Object.keys(localParsed.masteredKanji || {}).forEach(function (k) { if (localParsed.masteredKanji[k]) mergedKanji[k] = true; });
+
+        var mergedMockScores = {};
+        Object.keys(cloudJp.mockBestScores || {}).forEach(function (k) {
+          var v = Number(cloudJp.mockBestScores[k]) || 0;
+          if (v > 0) mergedMockScores[k] = v;
+        });
+        Object.keys(localParsed.mockBestScores || {}).forEach(function (k) {
+          var v = Number(localParsed.mockBestScores[k]) || 0;
+          if (v > (mergedMockScores[k] || 0)) mergedMockScores[k] = v;
+        });
+
+        this.state.jpCompletedLessons = mergedCompleted;
+        this.state.jpLessonBestScores = mergedLessonScores;
+        this.state.jpMasteredKanji = mergedKanji;
+        this.state.jpMockBestScores = mergedMockScores;
+
+        var showRom = typeof localParsed.showRomaji === "boolean"
+          ? localParsed.showRomaji
+          : (typeof cloudJp.showRomaji === "boolean" ? cloudJp.showRomaji : true);
+        this.state.jpShowRomaji = showRom;
+
+        this.state.jpLastLessonByLevel = Object.assign(
+          { N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 },
+          cloudJp.lastLessonByLevel || {},
+          localParsed.lastLessonByLevel || {}
+        );
+
+        var prefLvl = localParsed.activeLevel || cloudJp.activeLevel || this.state.activeJpLevel || "N5";
+        if (prefLvl === "N1" && window.JapaneseN1Data) this.state.activeJpLevel = "N1";
+        else if (prefLvl === "N2" && window.JapaneseN2Data) this.state.activeJpLevel = "N2";
+        else if (prefLvl === "N3" && window.JapaneseN3Data) this.state.activeJpLevel = "N3";
+        else if (prefLvl === "N4" && window.JapaneseN4Data) this.state.activeJpLevel = "N4";
+        else this.state.activeJpLevel = "N5";
+
         var defStart = this.state.activeJpLevel === "N1" ? 91 : (this.state.activeJpLevel === "N2" ? 71 : (this.state.activeJpLevel === "N3" ? 51 : (this.state.activeJpLevel === "N4" ? 26 : 1)));
-        var targetLesson = parsed.lastLesson || this.state.jpLastLessonByLevel[this.state.activeJpLevel] || defStart;
+        var targetLesson = localParsed.lastLesson || cloudJp.lastLesson || this.state.jpLastLessonByLevel[this.state.activeJpLevel] || defStart;
         if (this.state.activeJpLevel === "N1" && targetLesson < 91) targetLesson = this.state.jpLastLessonByLevel.N1 || 91;
         if (this.state.activeJpLevel === "N2" && (targetLesson < 71 || targetLesson > 90)) targetLesson = this.state.jpLastLessonByLevel.N2 || 71;
         if (this.state.activeJpLevel === "N3" && (targetLesson < 51 || targetLesson > 70)) targetLesson = this.state.jpLastLessonByLevel.N3 || 51;
         if (this.state.activeJpLevel === "N4" && (targetLesson < 26 || targetLesson > 50)) targetLesson = this.state.jpLastLessonByLevel.N4 || 26;
         if (this.state.activeJpLevel === "N5" && targetLesson > 25) targetLesson = this.state.jpLastLessonByLevel.N5 || 1;
         this.syncJpLevelDefaults(this.state.activeJpLevel, targetLesson);
+        this.saveJpProgress(true);
       } catch (e) {}
     },
 
@@ -411,36 +634,78 @@
       if (b1) b1.textContent = n1 + "/" + ((window.JapaneseN1Data && window.JapaneseN1Data.lessons.length) || 21);
       var onJp = this.state.activeTab === "japanese_n5";
       var lvl = this.getActiveJpLevel();
-      [["jpSideN5", "N5", "rose"], ["jpSideN4", "N4", "indigo"], ["jpSideN3", "N3", "emerald"], ["jpSideN2", "N2", "violet"], ["jpSideN1", "N1", "amber"]].forEach(function (cfg) {
+      var sideCfg = [
+        ["jpSideN5", "N5", "font-bold text-rose-700 bg-rose-50"],
+        ["jpSideN4", "N4", "font-bold text-indigo-700 bg-indigo-50"],
+        ["jpSideN3", "N3", "font-bold text-emerald-700 bg-emerald-50"],
+        ["jpSideN2", "N2", "font-bold text-violet-700 bg-violet-50"],
+        ["jpSideN1", "N1", "font-bold text-amber-800 bg-amber-50"]
+      ];
+      sideCfg.forEach(function (cfg) {
         var el = document.getElementById(cfg[0]);
         if (!el) return;
         var act = onJp && lvl === cfg[1];
         el.className = "jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] transition " +
-          (act ? "font-bold text-" + cfg[2] + "-700 bg-" + cfg[2] + "-50" : "font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50");
+          (act ? cfg[2] : "font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50");
       });
     },
 
-    saveJpProgress() {
+    saveJpProgress(skipCloudSync) {
       try {
         if (this.state.activeJpLevel) {
           this.state.jpLastLessonByLevel[this.state.activeJpLevel] = this.state.activeJpLesson;
         }
-        localStorage.setItem(
-          JP_STORAGE_KEY,
-          JSON.stringify({
-            activeLevel: this.state.activeJpLevel,
-            lastLessonByLevel: this.state.jpLastLessonByLevel,
-            completedLessons: this.state.jpCompletedLessons,
-            lessonBestScores: this.state.jpLessonBestScores,
-            masteredKanji: this.state.jpMasteredKanji,
-            mockBestScores: this.state.jpMockBestScores,
-            showRomaji: this.state.jpShowRomaji,
-            lastLesson: this.state.activeJpLesson
-          })
-        );
+        var key = this.getJpStorageKey();
+        if (key) {
+          localStorage.setItem(key, JSON.stringify(this.exportJpCloudPayload()));
+        }
       } catch (e) {}
       if (typeof this.updateSidebarStats === "function") {
         this.updateSidebarStats();
+      }
+      if (!skipCloudSync && typeof this.scheduleProgressSync === "function") {
+        this.scheduleProgressSync();
+      }
+    },
+
+    resetJpProgressForCurrentUser() {
+      this.ensureJpState();
+      var key = this.getJpStorageKey();
+      if (key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      }
+      this.state.jpCompletedLessons = {};
+      this.state.jpLessonBestScores = {};
+      this.state.jpMasteredKanji = {};
+      this.state.jpMockBestScores = {};
+      this.state.jpPracticeChoices = {};
+      this.state.jpExamChoices = {};
+      this.state.jpExamSubmitted = {};
+      this.state.jpLessonQuizChoices = {};
+      this.state.jpLessonQuizSubmitted = {};
+      this.state.jpLastLessonByLevel = { N5: 1, N4: 26, N3: 51, N2: 71, N1: 91 };
+      this.syncJpLevelDefaults(this.state.activeJpLevel || "N5", this.state.jpLastLessonByLevel[this.state.activeJpLevel || "N5"]);
+    },
+
+    getNextRecommendedJpLesson(lvlOverride) {
+      var lvl = lvlOverride || this.getActiveJpLevel();
+      var data = lvl === "N1" ? window.JapaneseN1Data : (lvl === "N2" ? window.JapaneseN2Data : (lvl === "N3" ? window.JapaneseN3Data : (lvl === "N4" ? window.JapaneseN4Data : window.JapaneseN5Data)));
+      var lessons = (data && data.lessons) || [];
+      var doneMap = this.state.jpCompletedLessons || {};
+      for (var i = 0; i < lessons.length; i++) {
+        if (!doneMap[lessons[i].lesson]) return lessons[i];
+      }
+      return lessons[lessons.length - 1] || null;
+    },
+
+    resumeNextJpLesson() {
+      this.ensureJpState();
+      var nextL = this.getNextRecommendedJpLesson();
+      this.state.activeJpSection = "lessons";
+      if (nextL) {
+        this.selectJpLesson(nextL.lesson);
+      } else {
+        this.renderJpKeepScroll();
       }
     },
 
@@ -2037,13 +2302,12 @@
     renderJpLessonPicker(jp, lessons, curLesson) {
       var self = this;
       var lvl = this.getActiveJpLevel();
+      var th = getJpTheme(lvl);
       var isN1 = lvl === "N1";
       var isN2 = lvl === "N2";
       var isN3 = lvl === "N3";
-      var isN4 = lvl === "N4";
       var isChap = isN1 || isN2 || isN3;
-      var accent = isN1 ? "amber" : (isN2 ? "violet" : (isN3 ? "emerald" : (isN4 ? "indigo" : "rose")));
-      var unitWord = isChap ? "CHƯƠNG" : "BÀI";
+      var unitWord = isChap ? "第・章" : "第・課";
       var dispNum = function (l) { return l.lesson >= 91 ? (l.lesson - 90) : (l.lesson >= 71 ? (l.lesson - 70) : (l.lesson >= 51 ? (l.lesson - 50) : l.lesson)); };
       var dispLbl = function (l) { return self.getJpLessonLabel(l.lesson, false); };
       var idx = lessons.findIndex(function (l) { return l.lesson === curLesson.lesson; });
@@ -2061,7 +2325,7 @@
       var navBtn = function (l, dir) {
         if (!l) return '<span class="hidden sm:block w-28"></span>';
         return (
-          '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" title="' + escJp(l.title) + '" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:border-' + accent + '-300 hover:text-' + accent + '-700 text-xs font-bold text-slate-600 transition">' +
+          '<button type="button" onclick="App.selectJpLesson(' + l.lesson + ')" title="' + escJp(l.title) + '" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white ' + th.borderHover + ' text-xs font-bold text-slate-600 hover:text-slate-900 transition">' +
             (dir < 0 ? '<i class="fa-solid fa-chevron-left text-[10px]"></i><span class="hidden sm:inline">' + dispLbl(l) + '</span>' : '<span class="hidden sm:inline">' + dispLbl(l) + '</span><i class="fa-solid fa-chevron-right text-[10px]"></i>') +
           '</button>'
         );
@@ -2070,10 +2334,10 @@
       var panel = "";
       if (open) {
         panel =
-          '<div id="jpLessonFinder" class="border-t border-slate-100 p-4 sm:p-5 space-y-4 bg-slate-50/60">' +
+          '<div id="jpLessonFinder" class="border-t border-slate-100 p-4 sm:p-5 space-y-4 bg-slate-50/70">' +
             '<div class="relative">' +
               '<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
-              '<input id="jpLessonFinderInput" type="text" autocomplete="off" placeholder="Tìm theo số bài/chương, chủ đề hoặc mẫu ngữ pháp (vd: 12, によって, kính ngữ)..." oninput="App.filterJpLessonPicker(this.value)" onkeydown="if(event.key===\'Escape\')App.toggleJpLessonPicker(false)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-' + accent + '-500 focus:outline-none text-sm" />' +
+              '<input id="jpLessonFinderInput" type="text" autocomplete="off" placeholder="Tra cứu nhanh theo số bài/chương, chủ đề hoặc mẫu câu (vd: 12, によって, kính ngữ)..." oninput="App.filterJpLessonPicker(this.value)" onkeydown="if(event.key===\'Escape\')App.toggleJpLessonPicker(false)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-slate-500 focus:outline-none text-sm font-jp" />' +
             '</div>' +
             jp.phases.map(function (p, pIdx) {
               var pLs = lessons.filter(function (l) { return l.phaseId === p.id; });
@@ -2083,7 +2347,7 @@
                 '<div data-jp-phase-row class="space-y-2">' +
                   '<div class="flex items-center gap-2">' +
                     '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Chặng ' + (pIdx + 1) + ' · ' + (isChap ? "Chương " : "Bài ") + dispNum(pLs[0]) + '–' + dispNum(pLs[pLs.length - 1]) + '</span>' +
-                    '<span class="text-[10px] font-mono font-bold text-slate-400">' + pDone + '/' + pLs.length + '</span>' +
+                    '<span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">' + pDone + '/' + pLs.length + '</span>' +
                     '<span class="flex-1 h-px bg-slate-200"></span>' +
                   '</div>' +
                   '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">' +
@@ -2094,10 +2358,10 @@
                       var hay = norm(["bai " + dn, "chuong " + dn, l.title, l.summary, (l.grammar || []).map(function (g) { return g.pattern + " " + g.title; }).join(" ")].join(" "));
                       return (
                         '<button type="button" data-jp-lesson-item data-num="' + dn + '" data-search="' + escJp(hay) + '" onclick="App.selectJpLesson(' + l.lesson + ')" class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition ' +
-                          (c ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
+                          (c ? (th.badgeSolid + " border-transparent shadow-sm") : ("bg-white border-slate-200 " + th.borderHover + " text-slate-800")) + '">' +
                           '<span class="w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-mono font-extrabold shrink-0 ' +
-                            (c ? "bg-white/20 text-white" : (d ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600")) + '">' + (d && !c ? '<i class="fa-solid fa-check"></i>' : dn) + '</span>' +
-                          '<span class="text-xs font-semibold truncate">' + escJp(shortT(l)) + '</span>' +
+                            (c ? "bg-white/20 text-white" : (d ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600")) + '">' + (d && !c ? '<i class="fa-solid fa-check"></i>' : String(dn).padStart(2, "0")) + '</span>' +
+                          '<span class="text-xs font-semibold truncate font-jp">' + escJp(shortT(l)) + '</span>' +
                         '</button>'
                       );
                     }).join("") +
@@ -2114,20 +2378,20 @@
           '<div class="p-3 sm:p-4 flex items-center gap-2 sm:gap-3">' +
             navBtn(prev, -1) +
             '<button type="button" onclick="App.toggleJpLessonPicker()" class="flex-1 min-w-0 flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 text-left transition">' +
-              '<span class="w-11 h-10 rounded-xl bg-' + accent + '-600 text-white flex flex-col items-center justify-center shrink-0 leading-none">' +
-                '<span class="text-[8.5px] font-bold opacity-85">' + unitWord + '</span><span class="text-sm font-mono font-black">' + dispNum(curLesson) + '</span>' +
+              '<span class="w-12 h-11 rounded-xl ' + th.badgeSolid + ' flex flex-col items-center justify-center shrink-0 leading-none shadow-sm">' +
+                '<span class="text-[9px] font-jp font-bold opacity-85">' + unitWord + '</span><span class="text-sm font-mono font-black mt-0.5">' + String(dispNum(curLesson)).padStart(2, "0") + '</span>' +
               '</span>' +
               '<span class="min-w-0 flex-1">' +
-                '<span class="block text-[11px] font-semibold text-slate-500 truncate">JLPT ' + lvl + ' · ' + escJp(curPhase.name || "") + ' · ' + doneCount + '/' + lessons.length + (isChap ? ' chương xong' : ' bài xong') + '</span>' +
-                '<span class="block text-sm sm:text-base font-display font-extrabold text-slate-900 truncate">' + escJp(shortT(curLesson)) + '</span>' +
+                '<span class="block text-[11px] font-semibold text-slate-500 truncate">JLPT ' + lvl + ' (' + th.jpRank + ') · ' + escJp(curPhase.name || "") + ' · ' + doneCount + '/' + lessons.length + ' hoàn thành</span>' +
+                '<span class="block text-sm sm:text-base font-display font-extrabold text-slate-900 truncate font-jp">' + escJp(shortT(curLesson)) + '</span>' +
               '</span>' +
-              '<span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600">' +
-                '<i class="fa-solid ' + (open ? "fa-xmark" : "fa-list-ul") + '"></i><span class="hidden sm:inline">' + (open ? "Đóng" : (isChap ? "Tất cả chương" : "Tất cả bài")) + '</span>' +
+              '<span class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ' + th.badgeSoft + ' text-[11px] font-extrabold">' +
+                '<i class="fa-solid ' + (open ? "fa-xmark" : "fa-table-cells-large") + '"></i><span class="hidden sm:inline">' + (open ? "Thu gọn" : ("Mục lục " + lessons.length + (isChap ? " chương" : " bài"))) + '</span>' +
               '</span>' +
             '</button>' +
             navBtn(next, 1) +
           '</div>' +
-          '<div class="h-1 bg-slate-100"><div class="h-full bg-' + accent + '-500 transition-all" style="width:' + pct + '%"></div></div>' +
+          '<div class="h-1 bg-slate-100"><div class="h-full ' + th.barFill + ' transition-all duration-300" style="width:' + pct + '%"></div></div>' +
           panel +
         '</div>'
       );
@@ -2135,6 +2399,7 @@
 
     renderJpLessonsWorkspace() {
       var lvl = this.getActiveJpLevel();
+      var th = getJpTheme(lvl);
       var isN1 = lvl === "N1";
       var isN2 = lvl === "N2";
       var isN3 = lvl === "N3";
@@ -2162,7 +2427,7 @@
         stepHtml = this.renderJpLectureStudio(curLesson);
       } else if (step === "vocab") {
         var vocabArr = curLesson.vocab || [];
-        var groups = [...new Set(vocabArr.map(function (v) { return v.group || ("Từ vựng Bài " + curLesson.lesson); }))];
+        var groups = [...new Set(vocabArr.map(function (v) { return v.group || ("Từ vựng " + unitLbl); }))];
         var gIdx = Math.min(this.state.jpVocabGroupIdx, Math.max(0, groups.length - 1));
         var activeGroup = groups[gIdx];
         var qStr = String(this.state.jpVocabSearch || "").trim().toLowerCase();
@@ -2176,22 +2441,25 @@
                 String(v.hanViet || "").toLowerCase().indexOf(qStr) !== -1
               );
             })
-          : vocabArr.filter(function (v) { return (v.group || ("Từ vựng Bài " + curLesson.lesson)) === activeGroup; });
+          : vocabArr.filter(function (v) { return (v.group || ("Từ vựng " + unitLbl)) === activeGroup; });
 
         stepHtml =
           '<div class="academic-card overflow-hidden">' +
             '<div class="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-100 space-y-3">' +
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
                 '<div>' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">Bước 1 • Từ vựng & Âm Hán Việt (' + vocabArr.length + ' từ)</span>' +
-                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(qStr ? ("Kết quả tìm kiếm (" + filtered.length + ")") : activeGroup) + '</h4>' +
+                  '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">単語帳 • Từ vựng & Âm Hán Việt (' + vocabArr.length + ' mục từ)</span>' +
+                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(qStr ? ("Kết quả tra cứu (" + filtered.length + ")") : activeGroup) + '</h4>' +
                 '</div>' +
                 '<div class="flex flex-wrap items-center gap-1.5">' +
-                  '<button type="button" onclick="App.state.jpMaskVocabMeaning=!App.state.jpMaskVocabMeaning;App.state.jpPeekedVocab={};App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ' + (this.state.jpMaskVocabMeaning ? "bg-amber-500 border-amber-500 text-slate-950" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50") + '">' +
-                    '<i class="fa-solid ' + (this.state.jpMaskVocabMeaning ? "fa-eye-slash" : "fa-eye") + ' mr-1"></i>' + (this.state.jpMaskVocabMeaning ? "Đang che nghĩa" : "Tự dò nghĩa") +
+                  '<button type="button" onclick="App.state.jpMaskVocabReading=!App.state.jpMaskVocabReading;App.state.jpPeekedVocab={};App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ' + (this.state.jpMaskVocabReading ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50") + '" title="Che cách đọc Hiragana để luyện phản xạ đọc chữ Hán Mondai 1">' +
+                    '<i class="fa-solid ' + (this.state.jpMaskVocabReading ? "fa-eye-slash" : "fa-language") + ' mr-1"></i>' + (this.state.jpMaskVocabReading ? "Đang che Kana" : "Dò cách đọc") +
                   '</button>' +
-                  '<button type="button" onclick="App.addJpLessonVocabToSrs(' + curLesson.lesson + ')" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold shadow-sm transition">' +
-                    '<i class="fa-solid fa-bolt-lightning mr-1"></i>+ Lưu cả bài vào Flashcard' +
+                  '<button type="button" onclick="App.state.jpMaskVocabMeaning=!App.state.jpMaskVocabMeaning;App.state.jpPeekedVocab={};App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ' + (this.state.jpMaskVocabMeaning ? "bg-amber-500 border-amber-500 text-slate-950" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50") + '" title="Che nghĩa Tiếng Việt để tự nhẩm lại nghĩa">' +
+                    '<i class="fa-solid ' + (this.state.jpMaskVocabMeaning ? "fa-eye-slash" : "fa-eye") + ' mr-1"></i>' + (this.state.jpMaskVocabMeaning ? "Đang che nghĩa" : "Dò nghĩa Việt") +
+                  '</button>' +
+                  '<button type="button" onclick="App.addJpLessonVocabToSrs(' + curLesson.lesson + ')" class="px-3 py-1.5 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition">' +
+                    '<i class="fa-solid fa-bolt-lightning mr-1"></i>+ Lưu vào Flashcard' +
                   '</button>' +
                 '</div>' +
               '</div>' +
@@ -2200,38 +2468,46 @@
                 '<div class="flex flex-wrap gap-1.5">' +
                   groups.map(function (g, i) {
                     var isCur = !qStr && i === gIdx;
-                    return '<button type="button" onclick="App.state.jpVocabGroupIdx=' + i + ';App.state.jpVocabSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1 rounded-xl border text-xs font-bold transition ' + (isCur ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-600 hover:border-rose-300") + '">' + escJp(g) + '</button>';
+                    return '<button type="button" onclick="App.state.jpVocabGroupIdx=' + i + ';App.state.jpVocabSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1 rounded-xl border text-xs font-bold transition ' + (isCur ? "bg-slate-900 border-slate-900 text-white" : ("bg-white border-slate-200 text-slate-600 " + th.borderHover)) + '">' + escJp(g) + '</button>';
                   }).join("") +
                 '</div>' +
-                '<input type="text" value="' + escJp(this.state.jpVocabSearch) + '" placeholder="Tìm Kana, Kanji, Hán Việt, nghĩa..." oninput="App.state.jpVocabSearch=this.value;App.renderJpKeepScroll()" class="sm:w-60 px-3 py-1.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:outline-none text-xs" />' +
+                '<div class="relative sm:w-64">' +
+                  '<i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>' +
+                  '<input type="text" value="' + escJp(this.state.jpVocabSearch) + '" placeholder="Tìm Kanji, Kana, Hán Việt, nghĩa..." oninput="App.state.jpVocabSearch=this.value;App.renderJpKeepScroll()" class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 focus:border-slate-500 focus:outline-none text-xs font-jp" />' +
+                '</div>' +
               '</div>' +
             '</div>' +
 
             '<div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3">' +
               filtered.map(function (v) {
-                var headForSrs = v.kanji && v.kanji !== v.kana ? (v.kanji + " (" + v.kana + ")") : v.kana;
+                var hasDistinctKanji = Boolean(v.kanji && v.kanji !== v.kana);
+                var primaryWord = hasDistinctKanji ? v.kanji : v.kana;
+                var headForSrs = hasDistinctKanji ? (v.kanji + " (" + v.kana + ")") : v.kana;
                 var inSrs = self.isWordInSrs ? self.isWordInSrs(headForSrs) : false;
                 var isPeeking = Boolean(self.state.jpPeekedVocab[v.id]);
+                var anyMask = self.state.jpMaskVocabMeaning || self.state.jpMaskVocabReading;
                 var safeHead = String(headForSrs).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
                 var safeRom = String(v.romaji ? ("/" + v.romaji + "/") : "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
                 var safeMean = String((v.hanViet ? ("[" + v.hanViet + "] ") : "") + v.meaning).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
                 return (
-                  '<div onclick="App.state.jpPeekedVocab[\'' + v.id + '\']=!App.state.jpPeekedVocab[\'' + v.id + '\'];if(App.state.jpMaskVocabMeaning)App.renderJpKeepScroll()" ' +
-                    'class="rm48-vocab-card ' + (isPeeking ? "is-peeking" : "") + ' p-3.5 rounded-2xl border border-slate-200/90 bg-white hover:border-rose-300 transition flex items-center justify-between gap-3 ' + (self.state.jpMaskVocabMeaning ? "cursor-pointer" : "") + '">' +
-                    '<div class="min-w-0 space-y-0.5">' +
-                      '<div class="flex flex-wrap items-baseline gap-2">' +
-                        '<span class="text-base font-extrabold text-slate-900">' + escJp(v.kana) + '</span>' +
-                        (v.kanji && v.kanji !== v.kana ? '<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">' + escJp(v.kanji) + '</span>' : "") +
-                        (v.hanViet ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-extrabold uppercase">' + escJp(v.hanViet) + '</span>' : "") +
+                  '<div onclick="App.state.jpPeekedVocab[\'' + v.id + '\']=!App.state.jpPeekedVocab[\'' + v.id + '\'];if(App.state.jpMaskVocabMeaning||App.state.jpMaskVocabReading)App.renderJpKeepScroll()" ' +
+                    'class="rm48-vocab-card ' + (isPeeking ? "is-peeking" : "") + ' p-3.5 rounded-2xl border border-slate-200/90 bg-white ' + th.borderHover + ' transition flex items-start justify-between gap-3 ' + (anyMask ? "cursor-pointer" : "") + '">' +
+                    '<div class="min-w-0 space-y-1 flex-1">' +
+                      (hasDistinctKanji ? (
+                        '<span lang="ja" class="block text-[11.5px] font-jp font-semibold ' + th.textStrong + ' leading-none ' + (self.state.jpMaskVocabReading ? "jp-reading-masked" : "") + '">' + escJp(v.kana) + '</span>'
+                      ) : "") +
+                      '<div class="flex flex-wrap items-center gap-2">' +
+                        '<span lang="ja" class="text-lg font-jp font-black text-slate-900 tracking-tight leading-snug">' + escJp(primaryWord) + '</span>' +
+                        (v.hanViet ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200/90 text-[10px] font-extrabold uppercase tracking-wide">' + escJp(v.hanViet) + '</span>' : "") +
                       '</div>' +
-                      (self.state.jpShowRomaji && v.romaji ? '<span class="text-[11px] font-mono text-rose-600 font-semibold block">' + escJp(v.romaji) + '</span>' : "") +
-                      '<p class="text-xs text-slate-600 leading-relaxed ' + (self.state.jpMaskVocabMeaning ? "rm48-vocab-masked" : "") + '">' + escJp(v.meaning) + '</p>' +
+                      (self.state.jpShowRomaji && v.romaji ? '<span class="text-[11px] font-mono text-slate-400 font-semibold block ' + (self.state.jpMaskVocabReading ? "jp-reading-masked" : "") + '">' + escJp(v.romaji) + '</span>' : "") +
+                      '<p class="text-xs text-slate-700 font-medium leading-relaxed ' + (self.state.jpMaskVocabMeaning ? "rm48-vocab-masked" : "") + '">' + escJp(v.meaning) + '</p>' +
                     '</div>' +
-                    '<div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">' +
-                      '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 1.0)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-700 hover:text-white text-xs flex items-center justify-center transition" title="Nghe chuẩn 1.0x"><i class="fa-solid fa-volume-high"></i></button>' +
-                      '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 0.7)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-500 hover:text-white text-[10px] font-mono font-extrabold flex items-center justify-center transition" title="Nghe chậm 0.7x">.7x</button>' +
-                      '<button type="button" onclick="App.toggleWordInSrs(\'' + safeHead + '\', \'' + safeRom + '\', \'' + safeMean + '\', \'' + srsSourceTag + '\')" class="w-8 h-8 rounded-xl border ' + (inSrs ? "bg-violet-50 border-violet-300 text-violet-600" : "bg-white border-slate-200 text-slate-400 hover:text-violet-600") + ' text-xs flex items-center justify-center transition"><i class="' + (inSrs ? "fa-solid" : "fa-regular") + ' fa-bookmark"></i></button>' +
+                    '<div class="flex items-center gap-1 shrink-0 pt-0.5" onclick="event.stopPropagation()">' +
+                      '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 1.0)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white text-xs flex items-center justify-center transition" title="Nghe phát âm chuẩn 1.0x"><i class="fa-solid fa-volume-high"></i></button>' +
+                      '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(v.kana) + ', 0.72)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-900 text-slate-500 hover:text-white text-[10px] font-mono font-extrabold flex items-center justify-center transition" title="Nghe chậm 0.72x">.7x</button>' +
+                      '<button type="button" onclick="App.toggleWordInSrs(\'' + safeHead + '\', \'' + safeRom + '\', \'' + safeMean + '\', \'' + srsSourceTag + '\')" class="w-8 h-8 rounded-xl border ' + (inSrs ? "bg-violet-50 border-violet-300 text-violet-600" : "bg-white border-slate-200 text-slate-400 hover:text-violet-600") + ' text-xs flex items-center justify-center transition" title="Lưu vào Flashcard SM-2"><i class="' + (inSrs ? "fa-solid" : "fa-regular") + ' fa-bookmark"></i></button>' +
                     '</div>' +
                   '</div>'
                 );
@@ -2239,7 +2515,7 @@
             '</div>' +
 
             '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'grammar\')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">Sang Bước 2: Ngữ pháp ' + unitLbl + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'grammar\')" class="px-4 py-2 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition">Sang Bước 2: Ngữ pháp ' + unitLbl + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else if (step === "grammar") {
@@ -2247,39 +2523,45 @@
           '<div class="space-y-4">' +
             (curLesson.grammar || []).map(function (g, gIdx) {
               return (
-                '<div class="academic-card overflow-hidden">' +
-                  '<div class="p-4 sm:p-5 bg-slate-900 text-white space-y-1.5">' +
-                    '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-300 block">CHỦ ĐIỂM NGỮ PHÁP ' + (gIdx + 1) + '/' + curLesson.grammar.length + '</span>' +
-                    '<h4 class="text-sm sm:text-base font-display font-extrabold text-white">' + escJp(g.title) + '</h4>' +
-                    '<div class="inline-block px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/15 font-mono text-xs sm:text-sm font-extrabold text-amber-300 mt-1">' +
-                      escJp(g.pattern) +
+                '<div id="jp-gram-card-' + gIdx + '" class="academic-card overflow-hidden border ' + th.borderSoft + '">' +
+                  '<div class="p-4 sm:p-5 ' + th.surfaceTint + ' border-b border-slate-200/80 space-y-2.5">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                      '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg ' + th.badgeSolid + ' text-[11px] font-mono font-extrabold">文法 ' + String(gIdx + 1).padStart(2, "0") + '/' + String(curLesson.grammar.length).padStart(2, "0") + '</span>' +
+                      '<span class="text-[11px] font-bold text-slate-500">JLPT ' + lvl + ' • ' + unitLbl + '</span>' +
+                    '</div>' +
+                    '<h4 lang="ja" class="text-sm sm:text-base font-jp font-black text-slate-900 leading-snug">' + escJp(g.title) + '</h4>' +
+                    '<div class="p-3 rounded-xl bg-white border border-slate-200/90 shadow-sm flex items-start gap-2.5">' +
+                      '<span class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-jp font-bold shrink-0 mt-0.5">接続</span>' +
+                      '<span lang="ja" class="font-jp text-xs sm:text-sm font-extrabold text-slate-900 leading-relaxed">' + escJp(g.pattern) + '</span>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="p-4 sm:p-5 space-y-3.5">' +
-                    '<p class="text-xs sm:text-[13.5px] text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">' + escJp(g.explain) + '</p>' +
+                  '<div class="p-4 sm:p-5 space-y-3.5 bg-white">' +
+                    '<div class="text-xs sm:text-[13.5px] text-slate-700 leading-relaxed bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/80">' +
+                      '<span class="font-extrabold text-slate-900 mr-1.5">解説 • Ý nghĩa & Cách dùng:</span>' + escJp(g.explain) +
+                    '</div>' +
                     (Array.isArray(g.notes) && g.notes.length ? (
                       '<div class="space-y-1.5">' +
                         g.notes.map(function (nt) {
-                          return '<div class="text-xs text-amber-900 bg-amber-50/70 border border-amber-200/70 px-3 py-2 rounded-xl flex items-start gap-2"><i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i><span>' + escJp(nt) + '</span></div>';
+                          return '<div class="text-xs text-amber-950 bg-amber-50/80 border border-amber-200/80 px-3.5 py-2.5 rounded-xl flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i><span>' + escJp(nt) + '</span></div>';
                         }).join("") +
                       '</div>'
                     ) : "") +
                     '<div class="space-y-2">' +
-                      '<span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 block">Ví dụ thực tế (Bấm Loa để nghe & Mic để nhại giọng Nhật)</span>' +
+                      '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block"><i class="fa-solid fa-quote-left mr-1"></i>例文 • Câu mẫu thực chiến (Nghe Loa & Nhại giọng AI)</span>' +
                       (g.examples || []).map(function (ex, eIdx) {
                         var shKey = g.id + "-ex-" + eIdx;
                         var sh = self.state.jpShadowResults[shKey];
                         return (
-                          '<div class="p-3 rounded-2xl bg-indigo-50/40 border border-indigo-100 space-y-1.5">' +
-                            '<div class="flex items-start justify-between gap-2">' +
-                              '<div class="space-y-0.5">' +
-                                '<p class="text-sm font-extrabold text-slate-900">' + escJp(ex.jp) + '</p>' +
-                                (ex.reading && ex.reading !== ex.jp ? '<p class="text-xs text-indigo-700 font-medium">' + escJp(ex.reading) + '</p>' : "") +
-                                (self.state.jpShowRomaji && ex.romaji ? '<p class="text-[11px] font-mono text-rose-600">' + escJp(ex.romaji) + '</p>' : "") +
-                                '<p class="text-xs text-slate-600">' + escJp(ex.vi) + '</p>' +
+                          '<div class="p-3.5 rounded-2xl bg-[#FFFEFA] border border-stone-200/90 space-y-1.5">' +
+                            '<div class="flex items-start justify-between gap-3">' +
+                              '<div class="space-y-1 flex-1 min-w-0">' +
+                                (ex.reading && ex.reading !== ex.jp ? '<p lang="ja" class="text-[11.5px] font-jp ' + th.textStrong + ' font-medium leading-snug">' + escJp(ex.reading) + '</p>' : "") +
+                                '<p lang="ja" class="text-sm sm:text-[15px] font-jp font-bold text-slate-900 leading-relaxed">' + escJp(ex.jp) + '</p>' +
+                                (self.state.jpShowRomaji && ex.romaji ? '<p class="text-[11px] font-mono text-slate-400">' + escJp(ex.romaji) + '</p>' : "") +
+                                '<p class="text-xs text-slate-600 pt-0.5 border-t border-stone-100">' + escJp(ex.vi) + '</p>' +
                               '</div>' +
                               '<div class="flex items-center gap-1 shrink-0">' +
-                                '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ex.reading || ex.jp) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-white hover:bg-indigo-600 text-indigo-600 hover:text-white border border-indigo-200 text-xs flex items-center justify-center transition" title="Nghe câu mẫu"><i class="fa-solid fa-volume-high"></i></button>' +
+                                '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ex.reading || ex.jp) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white text-xs flex items-center justify-center transition" title="Nghe câu mẫu"><i class="fa-solid fa-volume-high"></i></button>' +
                                 '<button type="button" onclick=\'App.practiceJpShadow(' + JSON.stringify(shKey) + ', ' + JSON.stringify(ex.jp) + ', ' + JSON.stringify(ex.reading || ex.jp) + ')\' class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs flex items-center justify-center transition" title="Thu âm chấm phát âm câu này"><i class="fa-solid fa-microphone"></i></button>' +
                               '</div>' +
                             '</div>' +
@@ -2297,23 +2579,26 @@
               );
             }).join("") +
             '<div class="flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'dialogue\')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Sang Bước 3: ' + (isN4 ? "Đọc hiểu & Hội thoại" : "Hội thoại Kaiwa") + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'dialogue\')" class="px-4 py-2.5 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition">Sang Bước 3: ' + ((isChap || isN4) ? "Đọc hiểu Dokkai / Kaiwa" : "Hội thoại Kaiwa") + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else if (step === "dialogue") {
-        var dlg = curLesson.dialogue || { title: "Hội thoại & Đọc hiểu Bài " + curLesson.lesson, lines: [] };
+        var dlg = curLesson.dialogue || { title: "Hội thoại & Đọc hiểu " + unitLbl, lines: [] };
         var ctxText = dlg.contextVi || dlg.context || "";
+        var fontCls = this.state.jpDokkaiSerif ? "font-jp-serif" : "font-jp";
         stepHtml =
           '<div class="academic-card overflow-hidden">' +
-            '<div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">' +
               '<div>' +
-                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 block">Bước 3 • ' + (isN4 ? "Đọc hiểu & Hội thoại Thực tế N4" : "Hội thoại Kaiwa & Văn hóa Nhật Bản") + '</span>' +
-                '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(dlg.title) + '</h4>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">' + (isChap ? "読解演習 • Văn bản Đọc hiểu Nghị luận JLPT " + lvl : (isN4 ? "読解・会話 • Đọc hiểu & Hội thoại N4" : "会話 • Hội thoại Kaiwa & Văn hóa Nhật Bản")) + '</span>' +
+                '<h4 lang="ja" class="text-sm sm:text-base font-display font-extrabold text-slate-900 font-jp">' + escJp(dlg.title) + '</h4>' +
                 (ctxText ? '<p class="text-xs text-slate-500 mt-0.5">' + escJp(ctxText) + '</p>' : "") +
               '</div>' +
-              '<div class="flex items-center gap-2">' +
-                '<button type="button" onclick="App.speakJpDialogueAll(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-circle-play mr-1"></i>Nghe toàn bộ</button>' +
-                '<button type="button" onclick="App.state.jpShowDialogueVi=!App.state.jpShowDialogueVi;App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold">' + (this.state.jpShowDialogueVi ? "Ẩn dịch Việt" : "Hiện dịch Việt") + '</button>' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<button type="button" onclick="App.speakJpDialogueAll(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-circle-play mr-1"></i>Nghe toàn bài</button>' +
+                '<button type="button" onclick="App.state.jpDokkaiSerif=!App.state.jpDokkaiSerif;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold" title="Chuyển đổi font sách in Mincho (明朝) và Gothic hiện đại">' + (this.state.jpDokkaiSerif ? "明朝 Sách in" : "ゴシック Hiện đại") + '</button>' +
+                '<button type="button" onclick="App.state.jpShowDialogueReading=!App.state.jpShowDialogueReading;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold ' + (this.state.jpShowDialogueReading ? "bg-white border-slate-200 text-slate-700" : "bg-slate-900 border-slate-900 text-white") + '">' + (this.state.jpShowDialogueReading ? "Ẩn Hiragana" : "Hiện Hiragana") + '</button>' +
+                '<button type="button" onclick="App.state.jpShowDialogueVi=!App.state.jpShowDialogueVi;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold ' + (this.state.jpShowDialogueVi ? "bg-white border-slate-200 text-slate-700" : "bg-amber-500 border-amber-500 text-slate-950") + '">' + (this.state.jpShowDialogueVi ? "Ẩn dịch Việt" : "Hiện dịch Việt") + '</button>' +
               '</div>' +
             '</div>' +
             '<div class="p-4 sm:p-5 space-y-3">' +
@@ -2321,25 +2606,25 @@
                 var shKey = "dlg-" + curLesson.lesson + "-" + lIdx;
                 var sh = self.state.jpShadowResults[shKey];
                 return (
-                  '<div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-1.5">' +
+                  '<div class="jp-dokkai-sheet p-4 rounded-2xl space-y-2" style="--jp-dokkai-accent:' + th.dokkaiHex + '">' +
                     '<div class="flex items-start justify-between gap-3">' +
-                      '<div class="flex items-start gap-3">' +
-                        '<span class="px-2.5 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold shrink-0">' + escJp(ln.speaker) + '</span>' +
-                        '<div class="space-y-0.5">' +
-                          '<p class="text-sm font-extrabold text-slate-900">' + escJp(ln.jp) + '</p>' +
-                          (ln.reading && ln.reading !== ln.jp ? '<p class="text-xs text-indigo-700">' + escJp(ln.reading) + '</p>' : "") +
-                          (self.state.jpShowRomaji && ln.romaji ? '<p class="text-[11px] font-mono text-rose-600">' + escJp(ln.romaji) + '</p>' : "") +
-                          (self.state.jpShowDialogueVi ? '<p class="text-xs text-slate-600 pt-0.5">' + escJp(ln.vi) + '</p>' : "") +
+                      '<div class="flex items-start gap-3 flex-1 min-w-0">' +
+                        '<span class="px-2.5 py-1 rounded-lg ' + th.badgeSoft + ' text-[11px] font-jp font-extrabold shrink-0 mt-0.5">' + escJp(ln.speaker) + '</span>' +
+                        '<div class="space-y-1 flex-1 min-w-0">' +
+                          (self.state.jpShowDialogueReading && ln.reading && ln.reading !== ln.jp ? '<p lang="ja" class="text-xs font-jp ' + th.textStrong + ' leading-relaxed">' + escJp(ln.reading) + '</p>' : "") +
+                          '<p lang="ja" class="text-sm sm:text-[15.5px] ' + fontCls + ' font-bold text-slate-900 leading-[1.95]">' + escJp(ln.jp) + '</p>' +
+                          (self.state.jpShowRomaji && ln.romaji ? '<p class="text-[11px] font-mono text-slate-400">' + escJp(ln.romaji) + '</p>' : "") +
+                          (self.state.jpShowDialogueVi ? '<p class="text-xs text-slate-600 pt-1.5 border-t border-stone-200/70 leading-relaxed">' + escJp(ln.vi) + '</p>' : "") +
                         '</div>' +
                       '</div>' +
                       '<div class="flex items-center gap-1 shrink-0">' +
-                        '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ln.reading || ln.jp) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:bg-indigo-600 hover:text-white text-slate-700 text-xs flex items-center justify-center transition"><i class="fa-solid fa-volume-high"></i></button>' +
+                        '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ln.reading || ln.jp) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-white border border-stone-200 hover:bg-slate-900 hover:text-white text-slate-700 text-xs flex items-center justify-center transition"><i class="fa-solid fa-volume-high"></i></button>' +
                         '<button type="button" onclick=\'App.practiceJpShadow(' + JSON.stringify(shKey) + ', ' + JSON.stringify(ln.jp) + ', ' + JSON.stringify(ln.reading || ln.jp) + ')\' class="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-600 hover:text-white text-rose-600 text-xs flex items-center justify-center transition"><i class="fa-solid fa-microphone"></i></button>' +
                       '</div>' +
                     '</div>' +
                     (sh ? (
                       sh.listening
-                        ? '<div class="text-xs font-bold text-rose-600 animate-pulse pl-12">🎙️ Đang nghe bạn đóng vai ' + escJp(ln.speaker) + '...</div>'
+                        ? '<div class="text-xs font-bold text-rose-600 animate-pulse pl-12">🎙️ Đang nghe bạn đọc đoạn văn...</div>'
                         : '<div class="text-xs font-bold ml-12 px-2.5 py-1 rounded-lg inline-block ' + (sh.passed ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900") + '">Độ khớp ' + sh.score + '% ("' + escJp(sh.spoken) + '")</div>'
                     ) : "") +
                   '</div>'
@@ -2347,14 +2632,14 @@
               }).join("") +
             '</div>' +
             '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'drills\')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">Sang Bước 4: Luyện đặt câu Dũng Mori <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'drills\')" class="px-4 py-2 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition">Sang Bước 4: Luyện dịch & đặt câu <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else if (step === "drills") {
         stepHtml =
           '<div class="academic-card overflow-hidden">' +
             '<div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-100">' +
-              '<span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 block">Bước 4 • Luyện Dịch & Đặt Câu Chuẩn Sách Dũng Mori (Có Đáp Án Gốc)</span>' +
+              '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">作文・翻訳 • Luyện Dịch & Đặt Câu Chuẩn Giáo Trình</span>' +
               '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Dịch các câu sau sang Tiếng Nhật (Chấp nhận gõ Kanji, Hiragana hoặc Romaji)</h4>' +
             '</div>' +
             '<div class="p-4 sm:p-5 space-y-4">' +
@@ -2366,23 +2651,23 @@
                 return (
                   '<div class="p-4 rounded-2xl border-2 ' + (checked ? (ok ? "border-emerald-400 bg-emerald-50/30" : "border-amber-300 bg-amber-50/30") : "border-slate-200/90 bg-slate-50/70") + ' space-y-2.5">' +
                     '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                      '<p class="text-xs sm:text-sm font-extrabold text-slate-900">Câu ' + (dIdx + 1) + ': ' + escJp(dr.viPrompt) + '</p>' +
-                      '<button type="button" onclick="App.state.jpDrillHints[\'' + dr.id + '\']=!App.state.jpDrillHints[\'' + dr.id + '\'];App.renderJpKeepScroll()" class="text-xs font-bold text-indigo-600 hover:underline"><i class="fa-regular fa-lightbulb mr-1"></i>' + (showHint ? "Ẩn gợi ý" : "Gợi ý khung câu") + '</button>' +
+                      '<p class="text-xs sm:text-sm font-extrabold text-slate-900">問題 ' + (dIdx + 1) + ': ' + escJp(dr.viPrompt) + '</p>' +
+                      '<button type="button" onclick="App.state.jpDrillHints[\'' + dr.id + '\']=!App.state.jpDrillHints[\'' + dr.id + '\'];App.renderJpKeepScroll()" class="text-xs font-bold ' + th.textStrong + ' hover:underline"><i class="fa-regular fa-lightbulb mr-1"></i>' + (showHint ? "Ẩn gợi ý" : "Gợi ý khung câu") + '</button>' +
                     '</div>' +
-                    (showHint && dr.hint ? '<div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs font-mono text-indigo-900">💡 ' + escJp(dr.hint) + '</div>' : "") +
+                    (showHint && dr.hint ? '<div lang="ja" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-jp text-slate-800">💡 ' + escJp(dr.hint) + '</div>' : "") +
                     '<div class="flex flex-col sm:flex-row gap-2">' +
-                      '<input type="text" value="' + escJp(val) + '" placeholder="Nhập câu tiếng Nhật (Hiragana / Kanji / Romaji)..." oninput="App.state.jpDrillInputs[\'' + dr.id + '\']=this.value" onkeydown="if(event.key===\'Enter\')App.checkJpDrillItem(\'' + dr.id + '\', ' + curLesson.lesson + ')" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs sm:text-sm font-medium" />' +
-                      '<button type="button" onclick="App.checkJpDrillItem(\'' + dr.id + '\', ' + curLesson.lesson + ')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0">Kiểm tra</button>' +
+                      '<input lang="ja" type="text" value="' + escJp(val) + '" placeholder="Nhập câu tiếng Nhật (漢字 / ひらがな / Romaji)..." oninput="App.state.jpDrillInputs[\'' + dr.id + '\']=this.value" onkeydown="if(event.key===\'Enter\')App.checkJpDrillItem(\'' + dr.id + '\', ' + curLesson.lesson + ')" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-slate-600 focus:outline-none text-xs sm:text-sm font-jp font-medium" />' +
+                      '<button type="button" onclick="App.checkJpDrillItem(\'' + dr.id + '\', ' + curLesson.lesson + ')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0">Đối chiếu</button>' +
                     '</div>' +
                     (checked ? (
-                      '<div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">' +
+                      '<div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">' +
                         '<div class="flex items-center justify-between gap-2">' +
-                          '<span class="font-extrabold ' + (ok ? "text-emerald-700" : "text-amber-800") + '">' + (ok ? "✓ Chính xác tuyệt đối!" : "⚡ Đối chiếu đáp án chuẩn Dũng Mori:") + '</span>' +
-                          '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(dr.readingAnswer || dr.jpAnswer) + ', 0.92)\' class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-600 hover:text-white transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe đáp án</button>' +
+                          '<span class="font-extrabold ' + (ok ? "text-emerald-700" : "text-amber-800") + '">' + (ok ? "✓ Chính xác tuyệt đối!" : "⚡ Đáp án mẫu chuẩn giáo trình:") + '</span>' +
+                          '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(dr.readingAnswer || dr.jpAnswer) + ', 0.92)\' class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white font-bold transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe câu mẫu</button>' +
                         '</div>' +
-                        '<p class="text-sm font-extrabold text-slate-900">' + escJp(dr.jpAnswer) + '</p>' +
-                        (dr.readingAnswer && dr.readingAnswer !== dr.jpAnswer ? '<p class="text-indigo-700 font-semibold">' + escJp(dr.readingAnswer) + '</p>' : "") +
-                        (self.state.jpShowRomaji && dr.romajiAnswer ? '<p class="font-mono text-rose-600">' + escJp(dr.romajiAnswer) + '</p>' : "") +
+                        '<p lang="ja" class="text-sm sm:text-[15px] font-jp font-extrabold text-slate-900">' + escJp(dr.jpAnswer) + '</p>' +
+                        (dr.readingAnswer && dr.readingAnswer !== dr.jpAnswer ? '<p lang="ja" class="font-jp ' + th.textStrong + ' font-semibold">' + escJp(dr.readingAnswer) + '</p>' : "") +
+                        (self.state.jpShowRomaji && dr.romajiAnswer ? '<p class="font-mono text-slate-400">' + escJp(dr.romajiAnswer) + '</p>' : "") +
                         (dr.explain ? '<p class="text-slate-600 pt-0.5">' + escJp(dr.explain) + '</p>' : "") +
                       '</div>'
                     ) : "") +
@@ -2391,7 +2676,7 @@
               }).join("") +
             '</div>' +
             '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">' +
-              '<button type="button" onclick="App.setJpLessonStep(\'test\')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-trophy mr-1"></i>Sang Bước 5: Thi Qua Bài <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'test\')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-trophy mr-1"></i>Sang Bước 5: ' + (isChap ? "Thi qua chương" : "Thi qua bài") + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' +
             '</div>' +
           '</div>';
       } else {
@@ -2402,8 +2687,8 @@
             '<div class="academic-card p-4 sm:p-6 space-y-4">' +
               '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">' +
                 '<div>' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 block">BÀI KIỂM TRA QUA BÀI ' + curLesson.lesson + ' (ĐẠT ≥ 80% • +40 XP)</span>' +
-                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Sát Hạch Từ Vựng, Chữ Hán & Ngữ Pháp ' + lvl + ' (' + qList.length + ' câu)</h4>' +
+                  '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">確認テスト • SÁT HẠCH ' + unitLbl.toUpperCase() + ' (ĐẠT ≥ 80% • +40 XP)</span>' +
+                  '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Kiểm Tra Từ Vựng, Chữ Hán & Ngữ Pháp JLPT ' + lvl + ' (' + qList.length + ' câu)</h4>' +
                 '</div>' +
                 (isSub ? (
                   '<button type="button" onclick="App.resetJpLessonQuiz(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-rotate-left mr-1"></i>Làm lại</button>'
@@ -2411,31 +2696,43 @@
               '</div>' +
 
               '<div class="space-y-3.5">' +
-                qList.map(function (q) {
+                qList.map(function (q, qIdx) {
                   var ch = self.state.jpLessonQuizChoices[q.id];
                   var isOk = ch === q.correct;
                   return (
-                    '<div class="p-4 rounded-2xl border-2 ' + (isSub ? (isOk ? "border-emerald-400 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200/80 bg-slate-50/70") + ' space-y-2.5">' +
-                      '<p class="text-xs sm:text-sm font-extrabold text-slate-900">' + escJp(q.q) + '</p>' +
+                    '<div class="p-4 rounded-2xl border-2 ' + (isSub ? (isOk ? "border-emerald-400 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200/80 bg-[#FFFEFA]") + ' space-y-3">' +
+                      '<div class="flex items-start gap-2.5">' +
+                        '<span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[11px] font-extrabold shrink-0 mt-0.5">問' + (qIdx + 1) + '</span>' +
+                        '<p lang="ja" class="text-xs sm:text-[14.5px] font-jp font-bold text-slate-900 leading-relaxed flex-1">' + escJp(q.q) + '</p>' +
+                      '</div>' +
                       '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                         q.options.map(function (opt, oIdx) {
-                          var cls = "bg-white border-slate-200 text-slate-700 hover:border-indigo-400";
-                          if (!isSub && ch === oIdx) cls = "bg-indigo-600 border-indigo-600 text-white font-bold shadow-sm";
-                          else if (isSub) {
-                            if (oIdx === q.correct) cls = "bg-emerald-100 border-emerald-500 text-emerald-950 font-bold";
-                            else if (oIdx === ch) cls = "bg-rose-100 border-rose-500 text-rose-900 font-semibold";
+                          var cleanOpt = String(opt || "").replace(/^[1-4A-D][\.\)]\s*/, "");
+                          var cls = "bg-white border-slate-200 text-slate-800 " + th.borderHover;
+                          var ovalCls = "text-slate-400 border-slate-300";
+                          if (!isSub && ch === oIdx) {
+                            cls = "bg-slate-900 border-slate-900 text-white font-bold shadow-sm";
+                            ovalCls = "bg-amber-400 text-slate-950 border-amber-400";
+                          } else if (isSub) {
+                            if (oIdx === q.correct) {
+                              cls = "bg-emerald-100 border-emerald-500 text-emerald-950 font-bold";
+                              ovalCls = "bg-emerald-600 text-white border-emerald-600";
+                            } else if (oIdx === ch) {
+                              cls = "bg-rose-100 border-rose-500 text-rose-900 font-semibold";
+                              ovalCls = "bg-rose-600 text-white border-rose-600";
+                            }
                           }
-                          return '<button type="button" ' + (isSub ? "disabled" : "") + ' onclick="App.state.jpLessonQuizChoices[\'' + q.id + '\']=' + oIdx + ';App.renderJpKeepScroll()" class="text-left px-3.5 py-2.5 rounded-xl border text-xs transition ' + cls + '">' + escJp(opt) + '</button>';
+                          return '<button type="button" ' + (isSub ? "disabled" : "") + ' onclick="App.state.jpLessonQuizChoices[\'' + q.id + '\']=' + oIdx + ';App.renderJpKeepScroll()" class="text-left px-3 py-2.5 rounded-xl border text-xs sm:text-[13.5px] font-jp transition flex items-center gap-2.5 ' + cls + '"><span class="jp-jlpt-oval ' + ovalCls + '">' + (oIdx + 1) + '</span><span lang="ja" class="min-w-0">' + escJp(cleanOpt) + '</span></button>';
                         }).join("") +
                       '</div>' +
-                      (isSub && q.explain ? '<div class="p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700"><strong>Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
+                      (isSub && q.explain ? '<div class="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong>解説 • Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
                     '</div>'
                   );
                 }).join("") +
               '</div>' +
 
               (!isSub ? (
-                '<button type="button" onclick="App.submitJpLessonQuiz(' + curLesson.lesson + ')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition"><i class="fa-solid fa-check-double mr-1.5"></i>Nộp Bài Sát Hạch ' + unitLbl + ' (≥ 80%)</button>'
+                '<button type="button" onclick="App.submitJpLessonQuiz(' + curLesson.lesson + ')" class="w-full py-3 rounded-2xl ' + th.btnSolid + ' text-xs sm:text-sm font-extrabold shadow-md transition"><i class="fa-solid fa-check-double mr-1.5"></i>Nộp Bài Sát Hạch ' + unitLbl + ' (Đạt ≥ 80% để hoàn thành)</button>'
               ) : (curLesson.lesson < maxLessonInLevel ? (
                 '<button type="button" onclick="App.selectJpLesson(' + (curLesson.lesson + 1) + ')" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">Học Tiếp ' + self.getJpLessonLabel(curLesson.lesson + 1, false) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
               ) : (lvl === "N5" && window.JapaneseN4Data ? (
@@ -2447,11 +2744,32 @@
               ) : (lvl === "N2" && window.JapaneseN1Data ? (
                 '<button type="button" onclick="App.switchJpLevel(\'N1\')" class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">🎉 Hoàn thành trọn bộ N2! Chinh Phục Đỉnh Cao JLPT N1 (Chương 01) <i class="fa-solid fa-arrow-right ml-1"></i></button>'
               ) : (
-                '<button type="button" onclick="App.switchJpSection(\'jlpt\')" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">🏆 Thử Sức Với Bộ Đề Thi Thử JLPT ' + lvl + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
+                '<button type="button" onclick="App.switchJpSection(\'jlpt\')" class="w-full py-3 rounded-2xl ' + th.btnSolid + ' text-xs sm:text-sm font-extrabold shadow-md transition">🏆 Thử Sức Với Bộ Đề Thi Thử JLPT ' + lvl + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>'
               ))))))) +
             '</div>' +
           '</div>';
       }
+
+      var lessonGrammarOutlineHtml = (curLesson.grammar && curLesson.grammar.length)
+        ? (
+          '<div class="academic-card p-4 space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + th.textStrong + '">MẪU NGỮ PHÁP ' + unitLbl.toUpperCase() + ' (' + curLesson.grammar.length + ')</span>' +
+              '<button type="button" onclick="App.setJpLessonStep(\'grammar\')" class="text-[10px] font-bold text-slate-500 hover:text-slate-900">Xem chi tiết →</button>' +
+            '</div>' +
+            '<div class="space-y-1.5">' +
+              curLesson.grammar.map(function (g, gi) {
+                return (
+                  '<button type="button" onclick="App.setJpLessonStep(\'grammar\');setTimeout(function(){var el=document.getElementById(\'jp-gram-card-' + gi + '\');if(el)el.scrollIntoView({behavior:\'smooth\',block:\'start\'});},40)" class="w-full text-left p-2 rounded-xl bg-slate-50 hover:bg-white border border-slate-200/80 ' + th.borderHover + ' transition flex items-start gap-2">' +
+                    '<span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] font-bold shrink-0">' + (gi + 1) + '</span>' +
+                    '<span lang="ja" class="text-[11.5px] font-jp font-bold text-slate-800 leading-snug line-clamp-2">' + escJp(g.title) + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>'
+        )
+        : "";
 
       var cheatSheetHtml = isN1
         ? (
@@ -2559,16 +2877,17 @@
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
                   '<div>' +
                     '<div class="flex flex-wrap items-center gap-2">' +
-                      '<span class="px-2.5 py-0.5 rounded-lg ' + (isN1 ? "bg-amber-600" : (isN2 ? "bg-violet-600" : (isN3 ? "bg-emerald-600" : (isN4 ? "bg-indigo-600" : "bg-rose-600")))) + ' text-white font-mono font-extrabold text-xs">JLPT ' + lvl + ' • ' + (isN1 ? ("第" + (curLesson.lesson - 90) + "章 (" + unitLblPad.toUpperCase() + ")") : (isN2 ? ("第" + (curLesson.lesson - 70) + "章 (" + unitLblPad.toUpperCase() + ")") : (isN3 ? ("第" + (curLesson.lesson - 50) + "章 (" + unitLblPad.toUpperCase() + ")") : ("第" + curLesson.lesson + "課 (" + unitLblPad.toUpperCase() + ")")))) + '</span>' +
-                      (isLessonDone ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">✓ Đã hoàn thành (' + bestScore + '%)</span>' : "") +
+                      '<span class="jp-hanko-seal px-2 py-0.5 text-[10.5px] ' + th.textStrong + ' bg-white">' + th.seal + '</span>' +
+                      '<span class="px-2.5 py-0.5 rounded-lg ' + th.badgeSolid + ' font-mono font-extrabold text-xs">' + (isN1 ? ("第" + (curLesson.lesson - 90) + "章 • " + unitLblPad.toUpperCase()) : (isN2 ? ("第" + (curLesson.lesson - 70) + "章 • " + unitLblPad.toUpperCase()) : (isN3 ? ("第" + (curLesson.lesson - 50) + "章 • " + unitLblPad.toUpperCase()) : ("第" + curLesson.lesson + "課 • " + unitLblPad.toUpperCase())))) + '</span>' +
+                      (isLessonDone ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">合格 • Đã đạt (' + bestScore + '%)</span>' : "") +
                     '</div>' +
-                    '<h3 class="text-base sm:text-xl font-display font-extrabold text-slate-900 mt-1">' + escJp(curLesson.title) + '</h3>' +
+                    '<h3 lang="ja" class="text-base sm:text-xl font-display font-extrabold text-slate-900 mt-1.5 font-jp">' + escJp(curLesson.title) + '</h3>' +
                   '</div>' +
                 '</div>' +
 
                 (curLesson.summary ? (
-                  '<div class="p-3 rounded-2xl bg-rose-50/50 border border-rose-100 font-mono text-xs text-slate-800 font-semibold leading-relaxed">' +
-                    '<span class="text-rose-700 font-extrabold uppercase mr-1.5">Mẫu câu cốt lõi:</span>' + escJp(curLesson.summary) +
+                  '<div lang="ja" class="p-3 rounded-2xl ' + th.surfaceTint + ' border ' + th.borderSoft + ' font-jp text-xs text-slate-800 font-semibold leading-relaxed">' +
+                    '<span class="' + th.textStrong + ' font-extrabold uppercase mr-1.5">文型要旨 • Trọng tâm:</span>' + escJp(curLesson.summary) +
                   '</div>'
                 ) : "") +
 
@@ -2576,21 +2895,14 @@
                 '<div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">' +
                   [
                     { id: "video", lbl: "🎬 Bài giảng (" + (self.getJpDriveLessonVideos(curLesson.lesson).length || (curLesson.videos || []).length) + ")" },
-                    { id: "vocab", lbl: "1. Từ vựng (" + (curLesson.vocab || []).length + ")" },
-                    { id: "grammar", lbl: "2. Ngữ pháp (" + (curLesson.grammar || []).length + ")" },
-                    { id: "dialogue", lbl: (isChap || isN4) ? "3. Đọc hiểu / Kaiwa" : "3. Hội thoại Kaiwa" },
-                    { id: "drills", lbl: "4. Đặt câu (" + (curLesson.drills || []).length + ")" },
-                    { id: "test", lbl: isChap ? "🏆 5. Thi qua chương" : "🏆 5. Thi qua bài" }
+                    { id: "vocab", lbl: "1. 単語 Từ vựng (" + (curLesson.vocab || []).length + ")" },
+                    { id: "grammar", lbl: "2. 文法 Ngữ pháp (" + (curLesson.grammar || []).length + ")" },
+                    { id: "dialogue", lbl: (isChap || isN4) ? "3. 読解 Đọc hiểu" : "3. 会話 Kaiwa" },
+                    { id: "drills", lbl: "4. 作文 Đặt câu (" + (curLesson.drills || []).length + ")" },
+                    { id: "test", lbl: isChap ? "🏆 5. Sát hạch chương" : "🏆 5. Sát hạch bài" }
                   ].map(function (st) {
                     var act = step === st.id;
-                    var actCls = isN1
-                      ? "bg-white text-amber-700 shadow-sm ring-1 ring-amber-200/80"
-                      : (isN2
-                          ? "bg-white text-violet-700 shadow-sm ring-1 ring-violet-200/80"
-                          : (isN3
-                              ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200/80"
-                              : (isN4 ? "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200/80" : "bg-white text-rose-700 shadow-sm ring-1 ring-rose-200/80")));
-                    return '<button type="button" onclick="App.setJpLessonStep(\'' + st.id + '\')" class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold text-center truncate transition ' + (act ? actCls : "text-slate-600 hover:text-slate-900 hover:bg-white/60") + '">' + st.lbl + '</button>';
+                    return '<button type="button" onclick="App.setJpLessonStep(\'' + st.id + '\')" class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold text-center truncate transition ' + (act ? th.stepActCls : "text-slate-600 hover:text-slate-900 hover:bg-white/60") + '">' + st.lbl + '</button>';
                   }).join("") +
                 '</div>' +
               '</div>' +
@@ -2600,6 +2912,7 @@
 
             '<!-- Right Sticky Quick-Jump & Level Cheat-Sheet -->' +
             '<aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">' +
+              lessonGrammarOutlineHtml +
               cheatSheetHtml +
             '</aside>' +
           '</div>' +
@@ -2705,8 +3018,23 @@
       this.renderJpKeepScroll();
     },
 
+    addKanjiToSrs(kanjiId) {
+      this.ensureJpState();
+      var lvl = this.getActiveJpLevel();
+      var all = this.getAllKanjiItems(lvl);
+      var item = all.find(function (x) { return x.id === kanjiId; });
+      if (!item || typeof this.toggleWordInSrs !== "function") return;
+      var head = item.kanji + " 【" + item.hanViet + "】";
+      var readingInfo = [item.onyomi ? ("On: " + item.onyomi) : "", item.kunyomi ? ("Kun: " + item.kunyomi) : ""].filter(Boolean).join(" • ");
+      var exLine = (item.examples && item.examples[0])
+        ? (item.examples[0].word + " (" + item.examples[0].reading + "): " + item.examples[0].meaning)
+        : (item.tip || "");
+      this.toggleWordInSrs(head, readingInfo, item.meaning, "Chữ Hán JLPT " + lvl, exLine);
+    },
+
     renderJpKanjiWorkspace() {
       var lvl = this.getActiveJpLevel();
+      var th = getJpTheme(lvl);
       var jp = this.getActiveJpData();
       var chapters = (jp && jp.kanjiChapters) || [];
       var allKanji = this.getAllKanjiItems();
@@ -2749,15 +3077,15 @@
               '<button type="button" onclick="App.state.jpKanjiQuizActive=false;App.renderJpKeepScroll()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"><i class="fa-solid fa-arrow-left mr-1"></i>Quay lại Sổ tay Kanji ' + lvl + '</button>' +
               '<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-extrabold">🔥 Chuỗi thắng: ' + this.state.jpKanjiQuizCombo + '</span>' +
             '</div>' +
-            '<div class="py-4 space-y-2">' +
-              '<span class="text-xs font-extrabold uppercase tracking-wider text-rose-600 block">' + escJp(kq.promptBadge) + '</span>' +
-              '<div class="text-6xl sm:text-7xl font-black text-slate-900">' + escJp(kq.bigDisplay) + '</div>' +
+            '<div class="py-4 space-y-3">' +
+              '<span class="text-xs font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">' + escJp(kq.promptBadge) + '</span>' +
+              '<div lang="ja" class="inline-flex items-center justify-center min-w-[128px] h-32 px-5 rounded-3xl jp-kanji-genko text-5xl sm:text-6xl font-jp-serif font-black text-slate-900">' + escJp(kq.bigDisplay) + '</div>' +
             '</div>' +
-            (this.state.jpKanjiQuizFeedback ? '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">' + escJp(this.state.jpKanjiQuizFeedback) + '</div>' : "") +
+            (this.state.jpKanjiQuizFeedback ? '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 font-jp">' + escJp(this.state.jpKanjiQuizFeedback) + '</div>' : "") +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
-              kq.options.map(function (opt) {
+              kq.options.map(function (opt, oi) {
                 var safeOpt = String(opt).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-                return '<button type="button" onclick="App.answerKanjiQuiz(\'' + safeOpt + '\')" class="p-3.5 rounded-2xl bg-white hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-400 text-xs sm:text-sm font-extrabold text-slate-800 transition">' + escJp(opt) + '</button>';
+                return '<button type="button" onclick="App.answerKanjiQuiz(\'' + safeOpt + '\')" class="p-3.5 rounded-2xl bg-white hover:bg-slate-50 border-2 border-slate-200 ' + th.borderHover + ' text-xs sm:text-sm font-jp font-extrabold text-slate-800 transition flex items-center gap-2.5 text-left"><span class="jp-jlpt-oval text-slate-400 border-slate-300">' + (oi + 1) + '</span><span>' + escJp(opt) + '</span></button>';
               }).join("") +
             '</div>' +
           '</div>'
@@ -2765,6 +3093,8 @@
       }
 
       var isSelMastered = Boolean(this.state.jpMasteredKanji[selected.kanji]);
+      var kanjiSrsHead = selected.kanji + " 【" + selected.hanViet + "】";
+      var isSelInSrs = this.isWordInSrs ? this.isWordInSrs(kanjiSrsHead) : false;
       var isChapK = lvl === "N1" || lvl === "N2" || lvl === "N3";
       var kChapPrefix = isChapK ? "Chương " : "Bài ";
       var dm = this.getActiveJpDriveMedia();
@@ -2777,13 +3107,13 @@
           '<details class="academic-card overflow-hidden group">' +
             '<summary class="list-none cursor-pointer p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">' +
               '<div class="flex items-center gap-3 min-w-0">' +
-                '<span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-film"></i></span>' +
+                '<span class="w-9 h-9 rounded-xl ' + th.badgeSoft + ' flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-film"></i></span>' +
                 '<div class="min-w-0">' +
                   '<p class="text-xs sm:text-sm font-display font-extrabold text-slate-900 truncate">Video bài giảng & Giáo trình Chữ Hán ' + kChapPrefix + String(this.state.jpKanjiChapter).padStart(2, "0") + '</p>' +
-                  '<p class="text-[11px] text-slate-500">' + kv.length + ' video bài giảng theo nhóm chữ • ' + kd.length + ' file PDF sách gốc</p>' +
+                  '<p class="text-[11px] text-slate-500">' + kv.length + ' video bài giảng chiết tự • ' + kd.length + ' file PDF sách gốc</p>' +
                 '</div>' +
               '</div>' +
-              '<span class="text-xs font-bold text-emerald-700 shrink-0">Xem bài giảng <i class="fa-solid fa-chevron-down ml-1 transition group-open:rotate-180"></i></span>' +
+              '<span class="text-xs font-bold ' + th.textStrong + ' shrink-0">Mở bài giảng <i class="fa-solid fa-chevron-down ml-1 transition group-open:rotate-180"></i></span>' +
             '</summary>' +
             '<div class="px-4 pb-4 pt-3 border-t border-slate-100 space-y-3">' +
               this.renderJpActiveCinemaBox() +
@@ -2798,12 +3128,15 @@
           '<div class="academic-card p-4 sm:p-5 space-y-3.5">' +
             '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
               '<div>' +
-                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">SÁCH CHỮ HÁN ' + lvl + ' DŨNG MORI • ' + chapters.length + (isChapK ? ' CHƯƠNG (' : ' BÀI (') + allKanji.length + ' CHỮ HÁN)</span>' +
-                '<h3 class="text-base font-display font-extrabold text-slate-900">Đã thuộc lòng: ' + masteredCount + ' / ' + allKanji.length + ' Chữ Hán ' + lvl + '</h3>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">漢字道場 • SỔ TAY CHỮ HÁN JLPT ' + lvl + ' (' + chapters.length + (isChapK ? ' CHƯƠNG • ' : ' BÀI • ') + allKanji.length + ' CHỮ)</span>' +
+                '<h3 class="text-base font-display font-extrabold text-slate-900">Đã thuộc mặt chữ & Âm Hán Việt: ' + masteredCount + ' / ' + allKanji.length + ' Kanji ' + lvl + '</h3>' +
               '</div>' +
               '<div class="flex flex-wrap items-center gap-2">' +
-                '<input type="text" value="' + escJp(this.state.jpKanjiSearch) + '" placeholder="Tìm Kanji, Hán Việt (vd: Ý, ỨC, TRÁCH)..." oninput="App.state.jpKanjiSearch=this.value;App.renderJpKeepScroll()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 focus:outline-none text-xs w-56" />' +
-                '<button type="button" onclick="App.state.jpKanjiQuizActive=true;App.generateNextKanjiQuizQ();App.renderJpKeepScroll()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-bolt mr-1"></i>Phản xạ Hán Việt ' + lvl + '</button>' +
+                '<div class="relative">' +
+                  '<i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>' +
+                  '<input type="text" value="' + escJp(this.state.jpKanjiSearch) + '" placeholder="Tìm Kanji, Hán Việt, Kun/On..." oninput="App.state.jpKanjiSearch=this.value;App.renderJpKeepScroll()" class="pl-8 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-500 focus:outline-none text-xs w-56 font-jp" />' +
+                '</div>' +
+                '<button type="button" onclick="App.state.jpKanjiQuizActive=true;App.generateNextKanjiQuizQ();App.renderJpKeepScroll()" class="px-4 py-2 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-bolt mr-1"></i>Phản xạ Hán Việt ' + lvl + '</button>' +
               '</div>' +
             '</div>' +
 
@@ -2811,7 +3144,7 @@
               '<button type="button" onclick="App.state.jpKanjiChapter=0;App.state.jpKanjiSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 ' + (!search && this.state.jpKanjiChapter === 0 ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-600") + '">Tất cả (' + allKanji.length + ')</button>' +
               chapters.map(function (ch) {
                 var act = !search && self.state.jpKanjiChapter === ch.chapter;
-                return '<button type="button" onclick="App.state.jpKanjiChapter=' + ch.chapter + ';App.state.jpKanjiSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 transition ' + (act ? "bg-rose-600 border-rose-600 text-white shadow-sm" : "bg-white border-slate-200 text-slate-600 hover:border-rose-300") + '">' + kChapPrefix + String(ch.chapter).padStart(2, "0") + '</button>';
+                return '<button type="button" onclick="App.state.jpKanjiChapter=' + ch.chapter + ';App.state.jpKanjiSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 transition ' + (act ? (th.badgeSolid + " border-transparent shadow-sm") : ("bg-white border-slate-200 text-slate-600 " + th.borderHover)) + '">' + kChapPrefix + String(ch.chapter).padStart(2, "0") + '</button>';
               }).join("") +
             '</div>' +
           '</div>' +
@@ -2826,53 +3159,64 @@
                 return (
                   '<button type="button" onclick="App.state.jpSelectedKanjiId=\'' + k.id + '\';AudioEngine.speakJapanese(\'' + k.kanji + '\', 0.9);App.renderJpKeepScroll()" ' +
                     'class="p-3 rounded-2xl border text-center transition relative flex flex-col items-center justify-center gap-1 ' +
-                    (isCur ? "bg-slate-900 border-slate-900 text-white shadow-md -translate-y-0.5" : (isM ? "bg-emerald-50/70 border-emerald-300 text-slate-900" : "bg-white hover:border-rose-300 border-slate-200 text-slate-900")) + '">' +
+                    (isCur ? "bg-slate-900 border-slate-900 text-white shadow-md -translate-y-0.5" : (isM ? "bg-emerald-50/70 border-emerald-300 text-slate-900" : ("bg-white " + th.borderHover + " border-slate-200 text-slate-900"))) + '">' +
                     (isM ? '<i class="fa-solid fa-circle-check text-[10px] text-emerald-500 absolute top-1.5 right-1.5"></i>' : "") +
-                    '<span class="text-3xl font-black leading-none py-1">' + escJp(k.kanji) + '</span>' +
-                    '<span class="text-[10px] font-extrabold uppercase tracking-wide ' + (isCur ? "text-amber-300" : "text-rose-600") + '">' + escJp(k.hanViet) + '</span>' +
+                    '<span lang="ja" class="text-3xl font-jp font-black leading-none py-1">' + escJp(k.kanji) + '</span>' +
+                    '<span class="text-[10px] font-extrabold uppercase tracking-wide ' + (isCur ? "text-amber-300" : th.textStrong) + '">' + escJp(k.hanViet) + '</span>' +
                     '<span class="text-[10px] truncate max-w-full ' + (isCur ? "text-slate-300" : "text-slate-500") + '">' + escJp(k.meaning) + '</span>' +
                   '</button>'
                 );
               }).join("") +
             '</div>' +
 
-            '<!-- Right Sticky Kanji Inspector -->' +
-            '<aside class="lg:col-span-5 lg:sticky lg:top-20 academic-card overflow-hidden border-2 border-rose-100">' +
-              '<div class="p-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-4">' +
-                '<div class="flex items-center gap-4">' +
-                  '<div class="w-20 h-20 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-5xl font-black text-white shadow-inner">' +
-                    escJp(selected.kanji) +
-                  '</div>' +
-                  '<div class="space-y-1">' +
-                    '<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase">' + escJp(selected.hanViet) + '</span>' +
-                    '<h4 class="text-base font-display font-extrabold text-white">' + escJp(selected.meaning) + '</h4>' +
-                    '<p class="text-[11px] text-slate-300">JLPT ' + lvl + ' • ' + kChapPrefix + selected.chapter + '</p>' +
+            '<!-- Right Sticky Kanji Genko Yoshi Inspector -->' +
+            '<aside class="lg:col-span-5 lg:sticky lg:top-20 academic-card overflow-hidden border-2 ' + th.borderSoft + '">' +
+              '<div class="p-5 ' + th.heroGrad + ' jp-hero-pattern text-white space-y-4">' +
+                '<div class="flex items-center justify-between gap-4">' +
+                  '<div class="flex items-center gap-4">' +
+                    '<div lang="ja" onclick="AudioEngine.speakJapanese(\'' + selected.kanji + '\', 0.85)" title="Bấm để nghe phát âm" class="w-24 h-24 rounded-2xl jp-kanji-genko flex items-center justify-center text-5xl font-jp-serif font-black text-slate-900 cursor-pointer shrink-0 select-none">' +
+                      escJp(selected.kanji) +
+                    '</div>' +
+                    '<div class="space-y-1.5">' +
+                      '<div class="flex flex-wrap items-center gap-1.5">' +
+                        '<span class="px-2.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wide">' + escJp(selected.hanViet) + '</span>' +
+                        '<span class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-white">JLPT ' + lvl + ' • ' + kChapPrefix + selected.chapter + '</span>' +
+                      '</div>' +
+                      '<h4 class="text-base sm:text-lg font-display font-extrabold text-white leading-snug">' + escJp(selected.meaning) + '</h4>' +
+                    '</div>' +
                   '</div>' +
                 '</div>' +
-                '<button type="button" onclick="App.toggleMasteredKanji(\'' + selected.kanji + '\')" class="px-3 py-2 rounded-xl text-xs font-extrabold transition ' + (isSelMastered ? "bg-emerald-500 text-white" : "bg-white/15 hover:bg-white/25 text-white") + '">' +
-                  (isSelMastered ? "✓ Đã thuộc" : "Đánh dấu thuộc") +
-                '</button>' +
+                '<div class="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">' +
+                  '<button type="button" onclick="App.toggleMasteredKanji(\'' + selected.kanji + '\')" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ' + (isSelMastered ? "bg-emerald-500 text-white shadow-sm" : "bg-white/15 hover:bg-white/25 text-white") + '">' +
+                    '<i class="fa-solid ' + (isSelMastered ? "fa-circle-check" : "fa-check") + '"></i><span>' + (isSelMastered ? "Đã thuộc chữ Hán này" : "Đánh dấu đã thuộc (+3 XP)") + '</span>' +
+                  '</button>' +
+                  '<button type="button" onclick="App.addKanjiToSrs(\'' + selected.id + '\')" class="py-2 px-3 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ' + (isSelInSrs ? "bg-violet-500 text-white" : "bg-white/10 hover:bg-white/20 text-white border border-white/15") + '">' +
+                    '<i class="' + (isSelInSrs ? "fa-solid" : "fa-regular") + ' fa-bookmark"></i><span>' + (isSelInSrs ? "Đã lưu SRS" : "+ Flashcard") + '</span>' +
+                  '</button>' +
+                '</div>' +
               '</div>' +
 
-              '<div class="p-5 space-y-4 text-xs">' +
+              '<div class="p-5 space-y-4 text-xs bg-white">' +
                 '<div class="grid grid-cols-2 gap-2.5">' +
-                  '<div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100"><span class="text-[10px] font-extrabold uppercase text-indigo-700 block">Âm Kun (訓読み - Thuần Nhật)</span><span class="text-sm font-extrabold text-slate-900 mt-0.5 block">' + escJp(selected.kunyomi || "—") + '</span></div>' +
-                  '<div class="p-3 rounded-xl bg-rose-50/70 border border-rose-100"><span class="text-[10px] font-extrabold uppercase text-rose-700 block">Âm On (音読み - Ghép Hán)</span><span class="text-sm font-extrabold text-slate-900 mt-0.5 block">' + escJp(selected.onyomi || "—") + '</span></div>' +
+                  '<div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100"><span class="text-[10px] font-extrabold uppercase text-indigo-700 block">訓読み • Âm Kun (Thuần Nhật)</span><span lang="ja" class="text-sm font-jp font-extrabold text-slate-900 mt-1 block">' + escJp(selected.kunyomi || "—") + '</span></div>' +
+                  '<div class="p-3 rounded-xl bg-rose-50/70 border border-rose-100"><span class="text-[10px] font-extrabold uppercase text-rose-700 block">音読み • Âm On (Ghép Hán)</span><span lang="ja" class="text-sm font-jp font-extrabold text-slate-900 mt-1 block">' + escJp(selected.onyomi || "—") + '</span></div>' +
                 '</div>' +
 
-                (selected.tip ? '<div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-amber-950"><strong>💡 Mẹo ghi nhớ:</strong> ' + escJp(selected.tip) + '</div>' : "") +
+                (selected.tip ? '<div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-950 leading-relaxed"><strong>💡 覚え方 • Chiết tự & Mẹo nhớ:</strong> ' + escJp(selected.tip) + '</div>' : "") +
 
                 '<div class="space-y-2">' +
-                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">Từ vựng ghép thực tế thường thi JLPT ' + lvl + ':</span>' +
+                  '<span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">熟語 • Từ ghép trọng tâm thường ra đề JLPT ' + lvl + ':</span>' +
                   (selected.examples || []).map(function (ex) {
                     return (
-                      '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">' +
-                        '<div>' +
-                          '<span class="text-sm font-extrabold text-slate-900 mr-2">' + escJp(ex.word) + '</span>' +
-                          '<span class="text-xs font-bold text-indigo-700">（' + escJp(ex.reading) + '）</span>' +
+                      '<div class="p-3 rounded-xl bg-[#FFFEFA] border border-stone-200/90 flex items-center justify-between gap-2">' +
+                        '<div class="min-w-0">' +
+                          '<div class="flex flex-wrap items-baseline gap-1.5">' +
+                            '<span lang="ja" class="text-sm sm:text-[15px] font-jp font-black text-slate-900">' + escJp(ex.word) + '</span>' +
+                            '<span lang="ja" class="text-xs font-jp font-bold ' + th.textStrong + '">（' + escJp(ex.reading) + '）</span>' +
+                          '</div>' +
                           '<p class="text-xs text-slate-600 mt-0.5">' + escJp(ex.meaning) + '</p>' +
                         '</div>' +
-                        '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ex.reading || ex.word) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-white hover:bg-rose-600 border border-slate-200 text-slate-700 hover:text-white flex items-center justify-center transition"><i class="fa-solid fa-volume-high"></i></button>' +
+                        '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(ex.reading || ex.word) + ', 0.92)\' class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-900 text-slate-700 hover:text-white flex items-center justify-center shrink-0 transition"><i class="fa-solid fa-volume-high"></i></button>' +
                       '</div>'
                     );
                   }).join("") +
@@ -3083,7 +3427,7 @@
     renderJpPracticeWorkspace() {
       var self = this;
       var lvl = this.getActiveJpLevel();
-      var accent = lvl === "N1" ? "amber" : (lvl === "N2" ? "violet" : (lvl === "N3" ? "emerald" : "indigo"));
+      var th = getJpTheme(lvl);
       var P = this.getActiveJpPractice();
       if (!P) return '<div class="academic-card p-8 text-center text-xs text-slate-500">Chưa có dữ liệu luyện đề cho cấp ' + lvl + '.</div>';
       var active = this.state.jpPracticeTestId ? this.findJpPracticeTest(this.state.jpPracticeTestId) : null;
@@ -3097,17 +3441,17 @@
               return (
                 '<div class="academic-card p-4 sm:p-5 space-y-3">' +
                   '<div class="flex items-center gap-3">' +
-                    '<span class="w-10 h-10 rounded-xl bg-' + accent + '-50 text-' + accent + '-600 flex items-center justify-center shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
+                    '<span class="w-10 h-10 rounded-xl ' + th.badgeSoft + ' flex items-center justify-center shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
                     '<div class="flex-1 min-w-0">' +
                       '<h4 class="text-sm sm:text-base font-display font-extrabold text-slate-900">' + escJp(g.title) + '</h4>' +
                       '<p class="text-[11px] text-slate-500">' + escJp(g.desc) + ' · ' + g.tests.length + ' đề · ' + qCount + ' câu</p>' +
                     '</div>' +
-                    '<span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">' + doneTests + '/' + g.tests.length + '</span>' +
+                    '<span class="text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">' + doneTests + '/' + g.tests.length + '</span>' +
                   '</div>' +
                   '<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2">' +
                     g.tests.map(function (t) {
                       var best = self.state.jpMockBestScores[t.id];
-                      var cls = best >= 80 ? "border-emerald-300 bg-emerald-50 text-emerald-800" : (best ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-200 bg-white text-slate-700 hover:border-" + accent + "-300");
+                      var cls = best >= 80 ? "border-emerald-300 bg-emerald-50 text-emerald-800" : (best ? "border-amber-300 bg-amber-50 text-amber-900" : ("border-slate-200 bg-white text-slate-700 " + th.borderHover));
                       return (
                         '<button type="button" onclick="App.openJpPracticeTest(\'' + t.id + '\')" class="px-2 py-2.5 rounded-xl border text-center transition ' + cls + '">' +
                           '<span class="block text-xs font-extrabold truncate">' + escJp(t.title) + '</span>' +
@@ -3132,15 +3476,16 @@
       var nextT = g.tests[active.index + 1];
       var lastPart = null;
       var lastPassage = "";
+      var dokkaiFont = this.state.jpDokkaiSerif ? "font-jp-serif" : "font-jp";
 
       var body = t.questions.map(function (q, qi) {
         var head = "";
         if ((q.instr && (q.part !== lastPart || (qi > 0 && q.instr !== t.questions[qi - 1].instr)))) {
-          head += '<div class="pt-2"><span class="inline-block px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">' + (q.part ? "問題 " + q.part + " · " : "") + escJp(q.instr) + '</span></div>';
+          head += '<div class="pt-2"><span lang="ja" class="inline-block px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-jp font-bold">' + (q.part ? "問題 " + q.part + " · " : "") + escJp(q.instr) + '</span></div>';
           lastPart = q.part;
         }
         if (q.passage && q.passage !== lastPassage) {
-          head += '<div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/90 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium">' + escJp(q.passage) + '</div>';
+          head += '<div lang="ja" class="jp-dokkai-sheet p-4 sm:p-5 rounded-2xl text-xs sm:text-[15px] text-slate-900 whitespace-pre-line ' + dokkaiFont + ' font-medium" style="--jp-dokkai-accent:' + th.dokkaiHex + '">' + escJp(q.passage) + '</div>';
           lastPassage = q.passage;
         }
         var ch = map[q.id];
@@ -3148,22 +3493,30 @@
         return head + (
           '<div class="p-4 rounded-2xl border-2 space-y-3 ' + (!isAns ? "border-slate-200/80 bg-white" : (ch === q.correct ? "border-emerald-300 bg-emerald-50/30" : "border-rose-300 bg-rose-50/30")) + '">' +
             '<div class="flex items-start gap-2.5">' +
-              '<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-mono font-extrabold flex items-center justify-center shrink-0">' + (qi + 1) + '</span>' +
-              '<p class="flex-1 text-sm sm:text-[15px] font-bold text-slate-900 leading-relaxed whitespace-pre-line">' + escJp(q.q) + '</p>' +
-              '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(q.q.replace(/[（()）　_＿★【】]/g, "")) + ', 0.9)\' class="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:text-' + accent + '-600 text-xs flex items-center justify-center shrink-0" title="Nghe câu"><i class="fa-solid fa-volume-high"></i></button>' +
+              '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-mono font-extrabold shrink-0 mt-0.5">問' + (qi + 1) + '</span>' +
+              '<p lang="ja" class="flex-1 text-sm sm:text-[15px] font-jp font-bold text-slate-900 leading-relaxed whitespace-pre-line">' + escJp(q.q) + '</p>' +
+              '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(q.q.replace(/[（()）　_＿★【】]/g, "")) + ', 0.9)\' class="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 text-xs flex items-center justify-center shrink-0" title="Nghe câu"><i class="fa-solid fa-volume-high"></i></button>' +
             '</div>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:pl-9">' +
               q.options.map(function (opt, oi) {
-                var cls = "bg-white border-slate-200 hover:border-" + accent + "-400 hover:bg-" + accent + "-50/40 text-slate-800";
+                var cleanOpt = String(opt || "").replace(/^[1-4A-D][\.\)]\s*/, "");
+                var cls = "bg-white border-slate-200 " + th.borderHover + " hover:bg-slate-50 text-slate-800";
+                var ovalCls = "text-slate-400 border-slate-300";
                 if (isAns) {
-                  if (oi === q.correct) cls = "bg-emerald-100 border-emerald-500 text-emerald-900 font-bold";
-                  else if (oi === ch) cls = "bg-rose-100 border-rose-400 text-rose-800 line-through";
-                  else cls = "bg-white border-slate-200 text-slate-400";
+                  if (oi === q.correct) {
+                    cls = "bg-emerald-100 border-emerald-500 text-emerald-950 font-bold";
+                    ovalCls = "bg-emerald-600 text-white border-emerald-600";
+                  } else if (oi === ch) {
+                    cls = "bg-rose-100 border-rose-400 text-rose-800 line-through";
+                    ovalCls = "bg-rose-600 text-white border-rose-600";
+                  } else {
+                    cls = "bg-white border-slate-200 text-slate-400";
+                  }
                 }
-                return '<button type="button" ' + (isAns ? "disabled" : "") + ' onclick="App.answerJpPractice(\'' + t.id + '\',' + qi + ',' + oi + ')" class="px-3 py-2.5 rounded-xl border text-left text-sm transition ' + cls + '"><span class="text-[11px] font-mono text-slate-400 mr-1.5">' + (oi + 1) + '</span>' + escJp(opt) + '</button>';
+                return '<button type="button" ' + (isAns ? "disabled" : "") + ' onclick="App.answerJpPractice(\'' + t.id + '\',' + qi + ',' + oi + ')" class="px-3 py-2.5 rounded-xl border text-left text-sm font-jp transition flex items-center gap-2.5 ' + cls + '"><span class="jp-jlpt-oval ' + ovalCls + '">' + (oi + 1) + '</span><span lang="ja" class="min-w-0">' + escJp(cleanOpt) + '</span></button>';
               }).join("") +
             '</div>' +
-            (isAns && q.explain ? '<div class="sm:ml-9 p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong>Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
+            (isAns && q.explain ? '<div class="sm:ml-9 p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong>解説 • Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
           '</div>'
         );
       }).join("");
@@ -3181,17 +3534,17 @@
               '<p class="text-sm font-mono font-extrabold ' + (right === answered ? "text-emerald-600" : "text-slate-900") + '">✓ ' + right + ' đúng</p>' +
             '</div>' +
             (t.driveId ? '<button type="button" onclick=\'App.openJpDriveMedia(' + JSON.stringify(t.driveId) + ', ' + JSON.stringify(g.title + " · " + t.title) + ', "pdf")\' class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-600"><i class="fa-solid fa-file-lines text-rose-500 mr-1"></i>Đề gốc</button>' : "") +
-            '<div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-' + accent + '-500" style="width:' + Math.round(answered / t.questions.length * 100) + '%"></div></div>' +
+            '<div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ' + th.barFill + '" style="width:' + Math.round(answered / t.questions.length * 100) + '%"></div></div>' +
           '</div>' +
           this.renderJpActiveCinemaBox() +
           '<div class="academic-card p-4 sm:p-5 space-y-3">' + body + '</div>' +
           (done ? (
             '<div class="academic-card p-5 flex flex-wrap items-center justify-between gap-3 border-2 ' + (pct >= 80 ? "border-emerald-400 bg-emerald-50/40" : "border-amber-300 bg-amber-50/40") + '">' +
-              '<div><p class="text-xs font-bold ' + (pct >= 80 ? "text-emerald-700" : "text-amber-800") + '">' + (pct >= 80 ? "🎉 Xuất sắc!" : "Cố lên — ôn lại câu sai trong mục Ôn Tập Câu Sai") + '</p>' +
+              '<div><p class="text-xs font-bold ' + (pct >= 80 ? "text-emerald-700" : "text-amber-800") + '">' + (pct >= 80 ? "🎉 合格 • Xuất sắc!" : "Cố lên — câu sai đã được gom vào mục Ôn Tập Câu Sai") + '</p>' +
               '<p class="text-lg font-display font-extrabold text-slate-900">' + right + '/' + t.questions.length + ' câu đúng (' + pct + '%)</p></div>' +
               '<div class="flex gap-2">' +
                 '<button type="button" onclick="App.resetJpPractice(\'' + t.id + '\')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700"><i class="fa-solid fa-rotate-left mr-1"></i>Làm lại</button>' +
-                (nextT ? '<button type="button" onclick="App.openJpPracticeTest(\'' + nextT.id + '\')" class="px-4 py-2 rounded-xl bg-' + accent + '-600 hover:bg-' + accent + '-700 text-white text-xs font-extrabold">' + escJp(nextT.title) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' : "") +
+                (nextT ? '<button type="button" onclick="App.openJpPracticeTest(\'' + nextT.id + '\')" class="px-4 py-2 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold">' + escJp(nextT.title) + ' <i class="fa-solid fa-arrow-right ml-1"></i></button>' : "") +
               '</div>' +
             '</div>'
           ) : "") +
@@ -3203,14 +3556,14 @@
       var P = this.getActiveJpPractice();
       if (P && Array.isArray(P.groups) && P.groups.length) {
         var lvl = this.getActiveJpLevel();
-        var accent = lvl === "N1" ? "amber" : (lvl === "N2" ? "violet" : (lvl === "N3" ? "emerald" : "indigo"));
+        var th = getJpTheme(lvl);
         var nP = P.groups.reduce(function (s, g) { return s + g.tests.length; }, 0);
         var nQ = P.groups.reduce(function (s, g) { return s + g.tests.reduce(function (ss, t) { return ss + t.questions.length; }, 0); }, 0);
         var mode = this.state.jpExamMode === "PRACTICE" ? "PRACTICE" : "MOCK";
         var switcher =
           '<div class="inline-flex flex-wrap rounded-2xl bg-slate-100 p-1 gap-1">' +
-            '<button type="button" onclick="App.setJpExamMode(\'MOCK\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "MOCK" ? "bg-white text-" + accent + "-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">🏆 Đề thi thử tổng khóa</button>' +
-            '<button type="button" onclick="App.setJpExamMode(\'PRACTICE\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "PRACTICE" ? "bg-white text-" + accent + "-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">✍️ Luyện đề theo kỹ năng (' + nP + ' đề · ' + nQ + ' câu)</button>' +
+            '<button type="button" onclick="App.setJpExamMode(\'MOCK\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "MOCK" ? ("bg-white " + th.textStrong + " shadow-sm") : "text-slate-600 hover:text-slate-900") + '">🏆 模擬試験 • Đề thi thử tổng khóa JLPT ' + lvl + '</button>' +
+            '<button type="button" onclick="App.setJpExamMode(\'PRACTICE\')" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (mode === "PRACTICE" ? ("bg-white " + th.textStrong + " shadow-sm") : "text-slate-600 hover:text-slate-900") + '">✍️ 問題演習 • Luyện đề theo kỹ năng (' + nP + ' đề · ' + nQ + ' câu)</button>' +
           '</div>';
         if (mode === "PRACTICE") {
           return '<div class="space-y-4">' + switcher + this.renderJpPracticeWorkspace() + '</div>';
@@ -3222,6 +3575,7 @@
 
     renderJpMockExamCore() {
       var lvl = this.getActiveJpLevel();
+      var th = getJpTheme(lvl);
       var jp = this.getActiveJpData();
       var exams = (jp && jp.mockExams) || [];
       if (!exams.length) {
@@ -3236,6 +3590,7 @@
       var correct = qs.filter(function (q) { return self.state.jpExamChoices[q.id] === q.correct; }).length;
       var pct = qs.length ? Math.round((correct / qs.length) * 100) : 0;
       var passed = pct >= (exam.passPercent || 70);
+      var dokkaiFont = this.state.jpDokkaiSerif ? "font-jp-serif" : "font-jp";
 
       var mins = String(Math.floor(this.state.jpExamTimeLeft / 60)).padStart(2, "0");
       var secs = String(this.state.jpExamTimeLeft % 60).padStart(2, "0");
@@ -3252,27 +3607,27 @@
         examMediaHtml =
           '<div class="academic-card p-4 sm:p-5 space-y-3">' +
             '<div>' +
-              '<span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 block">ĐỀ GỐC & BÀI NGHE (聴解) TỪ GOOGLE DRIVE</span>' +
-              '<h4 class="text-sm font-display font-extrabold text-slate-900">' + (dmE.docs || []).length + ' file PDF đề/đáp án • ' + (dmE.audio || []).length + ' bài nghe</h4>' +
+              '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">問題用紙・聴解音源 • ĐỀ GỐC & FILE NGHE MP3</span>' +
+              '<h4 class="text-sm font-display font-extrabold text-slate-900">' + (dmE.docs || []).length + ' file PDF đề/đáp án • ' + (dmE.audio || []).length + ' track nghe (聴解)</h4>' +
             '</div>' +
             this.renderJpActiveCinemaBox() +
             ((dmE.docs || []).length ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + dmE.docs.map(function (d) { return self.renderJpMediaButton(d, "pdf", ""); }).join("") + '</div>' : "") +
-            ((dmE.audio || []).length ? '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' + dmE.audio.map(function (a, i) { return self.renderJpMediaButton(a, "audio", "BÀI NGHE " + (i + 1)); }).join("") + '</div>' : "") +
+            ((dmE.audio || []).length ? '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' + dmE.audio.map(function (a, i) { return self.renderJpMediaButton(a, "audio", "聴解 TRACK " + (i + 1)); }).join("") + '</div>' : "") +
           '</div>';
       }
 
       return (
         '<div class="space-y-5">' +
           '<!-- Exam Selector Cards -->' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-' + Math.min(Math.max(exams.length, 1), 4) + ' gap-3">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
             exams.map(function (ex) {
               var act = ex.id === exam.id;
               var best = self.state.jpMockBestScores[ex.id] || 0;
               return (
-                '<button type="button" onclick="App.selectJpMockExam(\'' + ex.id + '\')" class="p-4 rounded-2xl border text-left transition space-y-1.5 ' + (act ? "bg-slate-900 border-slate-900 text-white shadow-md" : "bg-white border-slate-200 hover:border-rose-300 text-slate-800") + '">' +
-                  '<div class="flex items-center justify-between">' +
-                    '<span class="text-[10px] font-mono font-extrabold uppercase ' + (act ? "text-amber-300" : "text-rose-600") + '">' + (ex.questions || []).length + ' câu • ' + (ex.durationMinutes || 50) + ' phút</span>' +
-                    (best ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500 text-white">Kỷ lục ' + best + '%</span>' : "") +
+                '<button type="button" onclick="App.selectJpMockExam(\'' + ex.id + '\')" class="p-4 rounded-2xl border text-left transition space-y-1.5 ' + (act ? "bg-slate-900 border-slate-900 text-white shadow-md" : ("bg-white border-slate-200 " + th.borderHover + " text-slate-800")) + '">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="text-[10px] font-mono font-extrabold uppercase ' + (act ? "text-amber-300" : th.textStrong) + '">JLPT ' + lvl + ' • ' + (ex.questions || []).length + ' câu • ' + (ex.durationMinutes || 50) + ' phút</span>' +
+                    (best ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-extrabold bg-emerald-500 text-white shrink-0">Kỷ lục ' + best + '%</span>' : "") +
                   '</div>' +
                   '<p class="text-xs sm:text-sm font-display font-extrabold">' + escJp(ex.title) + '</p>' +
                 '</button>'
@@ -3290,13 +3645,13 @@
                   '<span class="text-[10px] font-normal">' + correct + '/' + qs.length + '</span>' +
                 '</div>' +
                 '<div>' +
-                  '<span class="text-xs font-extrabold uppercase ' + (passed ? "text-emerald-700" : "text-rose-700") + '">' + (passed ? ("🏆 ĐẠT CHUẨN JLPT " + lvl + " (合格 - GOUKAKU)") : "⚡ CHƯA ĐẠT MỐC 70% — HÃY ÔN LẠI CÂU SAI") + '</span>' +
+                  '<span class="text-xs font-extrabold uppercase ' + (passed ? "text-emerald-700" : "text-rose-700") + '">' + (passed ? ("🏆 合格 (GOUKAKU) • ĐẠT CHUẨN JLPT " + lvl) : "⚡ 不合格 • CHƯA ĐẠT MỐC 70% — HÃY ÔN LẠI CÂU SAI") + '</span>' +
                   '<h4 class="text-base font-display font-extrabold text-slate-900">Đúng ' + correct + ' / ' + qs.length + ' câu</h4>' +
                 '</div>' +
               '</div>' +
               '<div class="flex items-center gap-2">' +
                 '<button type="button" onclick="App.state.jpExamFilter=(App.state.jpExamFilter===\'WRONG\'?\'ALL\':\'WRONG\');App.renderJpKeepScroll()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-800">' + (this.state.jpExamFilter === "WRONG" ? "Xem tất cả câu" : "Chỉ xem câu sai") + '</button>' +
-                '<button type="button" onclick="App.resetJpMockExam(\'' + exam.id + '\')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">Thi lại đề này</button>' +
+                '<button type="button" onclick="App.resetJpMockExam(\'' + exam.id + '\')" class="px-4 py-2 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold">Thi lại đề này</button>' +
               '</div>' +
             '</div>'
           ) : "") +
@@ -3307,30 +3662,39 @@
                 var secQs = visibleQs.filter(function (q) { return q.section === sec; });
                 return (
                   '<div class="academic-card p-4 sm:p-6 space-y-4">' +
-                    '<h4 class="text-xs sm:text-sm font-display font-extrabold text-rose-700 uppercase tracking-wider border-b border-slate-100 pb-2.5">' + escJp(sec) + ' (' + secQs.length + ' câu)</h4>' +
+                    '<h4 class="text-xs sm:text-sm font-display font-extrabold ' + th.textStrong + ' uppercase tracking-wider border-b border-slate-100 pb-2.5">' + escJp(sec) + ' (' + secQs.length + ' câu)</h4>' +
                     '<div class="space-y-4">' +
                       secQs.map(function (q) {
                         var ch = self.state.jpExamChoices[q.id];
                         var ok = ch === q.correct;
                         return (
-                          '<div id="jp-ex-' + q.id + '" class="p-4 rounded-2xl border-2 ' + (isSub ? (ok ? "border-emerald-400 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200/80 bg-slate-50/70") + ' space-y-3">' +
-                            (q.passage ? '<div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium">' + escJp(q.passage) + '</div>' : "") +
+                          '<div id="jp-ex-' + q.id + '" class="p-4 rounded-2xl border-2 ' + (isSub ? (ok ? "border-emerald-400 bg-emerald-50/20" : "border-rose-400 bg-rose-50/20") : "border-slate-200/80 bg-[#FFFEFA]") + ' space-y-3">' +
+                            (q.passage ? '<div lang="ja" class="jp-dokkai-sheet p-4 rounded-xl text-xs sm:text-[15px] text-slate-900 whitespace-pre-line ' + dokkaiFont + ' font-medium" style="--jp-dokkai-accent:' + th.dokkaiHex + '">' + escJp(q.passage) + '</div>' : "") +
                             '<div class="flex items-start justify-between gap-2">' +
-                              '<p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-relaxed">' + escJp(q.q) + '</p>' +
-                              '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(q.q.replace(/^問\d+[:.]\s*/, "")) + ', 0.92)\' class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-rose-600 text-xs flex items-center justify-center shrink-0" title="Nghe đọc câu tiếng Nhật"><i class="fa-solid fa-volume-high"></i></button>' +
+                              '<p lang="ja" class="text-xs sm:text-[14.5px] font-jp font-bold text-slate-900 leading-relaxed flex-1">' + escJp(q.q) + '</p>' +
+                              '<button type="button" onclick=\'AudioEngine.speakJapanese(' + JSON.stringify(q.q.replace(/^問\d+[:.]\s*/, "")) + ', 0.92)\' class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 text-xs flex items-center justify-center shrink-0" title="Nghe đọc câu tiếng Nhật"><i class="fa-solid fa-volume-high"></i></button>' +
                             '</div>' +
                             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                               q.options.map(function (opt, oIdx) {
-                                var cls = "bg-white border-slate-200 text-slate-700 hover:border-indigo-400";
-                                if (!isSub && ch === oIdx) cls = "bg-indigo-600 border-indigo-600 text-white font-bold shadow-sm";
-                                else if (isSub) {
-                                  if (oIdx === q.correct) cls = "bg-emerald-100 border-emerald-500 text-emerald-950 font-bold";
-                                  else if (oIdx === ch) cls = "bg-rose-100 border-rose-500 text-rose-900 font-semibold";
+                                var cleanOpt = String(opt || "").replace(/^[1-4A-D][\.\)]\s*/, "");
+                                var cls = "bg-white border-slate-200 text-slate-800 " + th.borderHover;
+                                var ovalCls = "text-slate-400 border-slate-300";
+                                if (!isSub && ch === oIdx) {
+                                  cls = "bg-slate-900 border-slate-900 text-white font-bold shadow-sm";
+                                  ovalCls = "bg-amber-400 text-slate-950 border-amber-400";
+                                } else if (isSub) {
+                                  if (oIdx === q.correct) {
+                                    cls = "bg-emerald-100 border-emerald-500 text-emerald-950 font-bold";
+                                    ovalCls = "bg-emerald-600 text-white border-emerald-600";
+                                  } else if (oIdx === ch) {
+                                    cls = "bg-rose-100 border-rose-500 text-rose-900 font-semibold";
+                                    ovalCls = "bg-rose-600 text-white border-rose-600";
+                                  }
                                 }
-                                return '<button type="button" ' + (isSub ? "disabled" : "") + ' onclick="App.state.jpExamChoices[\'' + q.id + '\']=' + oIdx + ';App.renderJpKeepScroll()" class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition ' + cls + '">' + escJp(opt) + '</button>';
+                                return '<button type="button" ' + (isSub ? "disabled" : "") + ' onclick="App.state.jpExamChoices[\'' + q.id + '\']=' + oIdx + ';App.renderJpKeepScroll()" class="text-left px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-jp transition flex items-center gap-2.5 ' + cls + '"><span class="jp-jlpt-oval ' + ovalCls + '">' + (oIdx + 1) + '</span><span lang="ja" class="min-w-0">' + escJp(cleanOpt) + '</span></button>';
                               }).join("") +
                             '</div>' +
-                            (isSub && q.explain ? '<div class="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong>Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
+                            (isSub && q.explain ? '<div class="p-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 leading-relaxed"><strong>解説 • Giải thích:</strong> ' + escJp(q.explain) + '</div>' : "") +
                           '</div>'
                         );
                       }).join("") +
@@ -3340,38 +3704,38 @@
               }).join("") +
             '</div>' +
 
-            '<!-- Right Sticky JLPT Answer Sheet & Timer -->' +
-            '<aside class="lg:col-span-4 lg:sticky lg:top-20 academic-card p-5 space-y-4 border-2 border-indigo-100">' +
+            '<!-- Right Sticky JLPT Answer Sheet (解答用紙) & Timer -->' +
+            '<aside class="lg:col-span-4 lg:sticky lg:top-20 academic-card p-5 space-y-4 border-2 ' + th.borderSoft + '">' +
               '<div class="flex items-center justify-between border-b border-slate-100 pb-3">' +
                 '<div>' +
-                  '<span class="text-[10px] font-extrabold uppercase text-slate-400 block">THỜI GIAN LÀM BÀI</span>' +
+                  '<span class="text-[10px] font-extrabold uppercase text-slate-400 block">解答用紙 • PHIẾU BẤM GIỜ</span>' +
                   '<span id="jpExamTimerDisplay" class="text-xl font-mono font-black text-slate-900">' + mins + ':' + secs + '</span>' +
                 '</div>' +
                 (!isSub ? (
-                  '<button type="button" onclick="App.toggleJpExamTimer()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ' + (this.state.jpExamTimerRunning ? "bg-amber-100 text-amber-900" : "bg-indigo-50 text-indigo-700") + '">' +
-                    (this.state.jpExamTimerRunning ? "⏸ Tạm dừng" : "▶ Bắt đầu bấm giờ") +
+                  '<button type="button" onclick="App.toggleJpExamTimer()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ' + (this.state.jpExamTimerRunning ? "bg-amber-100 text-amber-900" : th.badgeSoft) + '">' +
+                    (this.state.jpExamTimerRunning ? "⏸ Tạm dừng" : "▶ Bấm giờ thi") +
                   '</button>'
                 ) : "") +
               '</div>' +
 
               '<div class="text-xs text-slate-600 flex justify-between">' +
-                '<span>Đã trả lời: <strong>' + answered + '/' + qs.length + '</strong></span>' +
-                '<span>Đỗ JLPT ' + lvl + ': <strong>≥ ' + (exam.passPercent || 70) + '%</strong></span>' +
+                '<span>Đã điền: <strong>' + answered + '/' + qs.length + '</strong></span>' +
+                '<span>Chuẩn đỗ ' + lvl + ': <strong>≥ ' + (exam.passPercent || 70) + '%</strong></span>' +
               '</div>' +
 
-              '<div class="grid grid-cols-6 gap-1.5">' +
+              '<div class="grid grid-cols-6 gap-1.5 max-h-[42vh] overflow-y-auto pr-0.5">' +
                 qs.map(function (q, idx) {
                   var done = self.state.jpExamChoices[q.id] !== undefined;
                   var ok = self.state.jpExamChoices[q.id] === q.correct;
                   var cls = "bg-slate-100 border-slate-200 text-slate-600";
-                  if (!isSub && done) cls = "bg-indigo-600 border-indigo-600 text-white font-bold";
+                  if (!isSub && done) cls = "bg-slate-900 border-slate-900 text-white font-bold";
                   else if (isSub) cls = ok ? "bg-emerald-500 border-emerald-600 text-white font-bold" : "bg-rose-500 border-rose-600 text-white font-bold";
                   return '<a href="#jp-ex-' + q.id + '" class="h-8 rounded-lg border text-xs font-mono flex items-center justify-center ' + cls + '">' + (idx + 1) + '</a>';
                 }).join("") +
               '</div>' +
 
               (!isSub ? (
-                '<button type="button" onclick="App.submitJpMockExam()" class="w-full py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-md transition"><i class="fa-solid fa-paper-plane mr-1.5"></i>Nộp Bài Thi JLPT ' + lvl + '</button>'
+                '<button type="button" onclick="App.submitJpMockExam()" class="w-full py-3 rounded-2xl ' + th.btnSolid + ' text-xs font-extrabold shadow-md transition"><i class="fa-solid fa-paper-plane mr-1.5"></i>Nộp Phiếu Trả Lời JLPT ' + lvl + '</button>'
               ) : "") +
             '</aside>' +
           '</div>' +
@@ -3513,7 +3877,7 @@
     renderJpLibrary() {
       var self = this;
       var lvl = this.getActiveJpLevel();
-      var accent = lvl === "N1" ? "amber" : (lvl === "N2" ? "violet" : (lvl === "N3" ? "emerald" : (lvl === "N4" ? "indigo" : "rose")));
+      var th = getJpTheme(lvl);
       var groups = this.getJpLibraryGroups();
       var P = this.getActiveJpPractice();
       if (!groups.length) {
@@ -3528,16 +3892,16 @@
           '<div class="academic-card p-4 sm:p-5 space-y-3">' +
             '<div class="flex flex-wrap items-center justify-between gap-2">' +
               '<div>' +
-                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-' + accent + '-600 block">Thư viện tài liệu JLPT ' + lvl + '</span>' +
-                '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' tài liệu · ' + groups.length + ' nhóm · bấm để học & làm bài ngay</h3>' +
+                '<span class="text-[11px] font-extrabold uppercase tracking-wider ' + th.textAccent + ' block">教材書庫 • Thư viện tài liệu JLPT ' + lvl + '</span>' +
+                '<h3 class="text-base font-display font-extrabold text-slate-900">' + total + ' học liệu · ' + groups.length + ' chuyên mục · Bấm để học tương tác hoặc xem PDF gốc</h3>' +
               '</div>' +
               '<div class="flex flex-wrap gap-2">' +
-                (P ? '<button type="button" onclick="App.state.jpExamMode=\'PRACTICE\';App.state.jpPracticeTestId=\'\';App.switchJpSection(\'jlpt\')" class="px-3 py-1.5 rounded-xl bg-' + accent + '-600 hover:bg-' + accent + '-700 text-white text-xs font-extrabold"><i class="fa-solid fa-pen-to-square mr-1"></i>Làm đề luyện thi trực tiếp trên web</button>' : "") +
+                (P ? '<button type="button" onclick="App.state.jpExamMode=\'PRACTICE\';App.state.jpPracticeTestId=\'\';App.switchJpSection(\'jlpt\')" class="px-3.5 py-1.5 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-pen-to-square mr-1"></i>Luyện đề tương tác trên web</button>' : "") +
               '</div>' +
             '</div>' +
             '<div class="relative">' +
               '<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>' +
-              '<input type="text" autocomplete="off" placeholder="Tìm tài liệu (vd: sách giáo khoa, kanji, chương 12, đọc hiểu, đề 3)..." oninput="App.filterJpLibrary(this.value)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-' + accent + '-500 focus:outline-none text-sm" />' +
+              '<input type="text" autocomplete="off" placeholder="Tìm tài liệu (vd: sách giáo khoa, kanji, chương 12, đọc hiểu, đề 3)..." oninput="App.filterJpLibrary(this.value)" class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-slate-500 focus:outline-none text-sm font-jp" />' +
             '</div>' +
           '</div>' +
           this.renderJpActiveCinemaBox() +
@@ -3546,12 +3910,12 @@
             return (
               '<details data-lib-group class="academic-card overflow-hidden group"' + openAttr + '>' +
                 '<summary class="list-none cursor-pointer p-4 flex items-center gap-3 hover:bg-slate-50 transition">' +
-                  '<span class="w-9 h-9 rounded-xl bg-' + accent + '-50 text-' + accent + '-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
+                  '<span class="w-9 h-9 rounded-xl ' + th.badgeSoft + ' flex items-center justify-center text-sm shrink-0"><i class="fa-solid ' + g.icon + '"></i></span>' +
                   '<span class="flex-1 min-w-0">' +
                     '<span class="block text-sm font-display font-extrabold text-slate-900 truncate">' + escJp(g.title) + '</span>' +
                     '<span class="block text-[11px] text-slate-500 truncate">' + escJp(g.desc) + '</span>' +
                   '</span>' +
-                  '<span class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">' + g.items.length + '</span>' +
+                  '<span class="text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">' + g.items.length + '</span>' +
                   '<i class="fa-solid fa-chevron-down text-xs text-slate-400 transition group-open:rotate-180"></i>' +
                 '</summary>' +
                 '<div class="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">' +
@@ -3564,24 +3928,24 @@
                     if (!a) {
                       return (
                         '<button type="button" data-lib-item data-search="' + search + '" onclick=\'' + pdfClick + '\' class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition ' +
-                          (isOpen ? "bg-" + accent + "-600 border-" + accent + "-600 text-white" : "bg-white border-slate-200 hover:border-" + accent + "-300 text-slate-800") + '">' +
-                          '<i class="fa-solid fa-book-open ' + (isOpen ? "text-white" : "text-" + accent + "-500") + ' shrink-0"></i>' +
+                          (isOpen ? (th.badgeSolid + " border-transparent") : ("bg-white border-slate-200 " + th.borderHover + " text-slate-800")) + '">' +
+                          '<i class="fa-solid fa-book-open ' + (isOpen ? "text-white" : th.textAccent) + ' shrink-0"></i>' +
                           '<span class="text-xs font-semibold truncate flex-1">' + escJp(it.title) + '</span>' +
-                          '<span class="text-[10px] font-bold ' + (isOpen ? "text-white/80" : "text-slate-400") + '">Đọc</span>' +
+                          '<span class="text-[10px] font-bold ' + (isOpen ? "text-white/80" : "text-slate-400") + '">PDF</span>' +
                         '</button>'
                       );
                     }
                     var best = a.type === "practice" ? self.state.jpMockBestScores[a.arg] : (a.type === "exam" ? self.state.jpMockBestScores[a.arg] : (a.type === "lesson" && self.state.jpCompletedLessons[a.arg] ? 100 : 0));
                     var meta = a.type === "lesson" ? self.getJpLessonLabel(a.arg, false) : (a.qn ? a.qn + " câu" : "");
                     return (
-                      '<div data-lib-item data-search="' + search + '" class="flex items-stretch rounded-xl border overflow-hidden transition ' + (best >= 80 ? "border-emerald-300 bg-emerald-50/40" : "border-slate-200 bg-white hover:border-" + accent + "-300") + '">' +
+                      '<div data-lib-item data-search="' + search + '" class="flex items-stretch rounded-xl border overflow-hidden transition ' + (best >= 80 ? "border-emerald-300 bg-emerald-50/40" : ("border-slate-200 bg-white " + th.borderHover)) + '">' +
                         '<button type="button" onclick="App.openJpLibraryAction(\'' + a.type + '\',\'' + a.arg + '\',\'' + (a.step || "") + '\')" class="flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2.5 text-left">' +
-                          '<span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ' + (best >= 80 ? "bg-emerald-500 text-white" : "bg-" + accent + "-50 text-" + accent + "-600") + '"><i class="fa-solid ' + (best >= 80 ? "fa-check" : "fa-pen-to-square") + ' text-xs"></i></span>' +
+                          '<span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ' + (best >= 80 ? "bg-emerald-500 text-white" : th.badgeSoft) + '"><i class="fa-solid ' + (best >= 80 ? "fa-check" : "fa-pen-to-square") + ' text-xs"></i></span>' +
                           '<span class="min-w-0 flex-1">' +
                             '<span class="block text-xs font-bold text-slate-900 truncate">' + escJp(it.title) + '</span>' +
                             '<span class="block text-[10.5px] text-slate-500">' + escJp(meta) + (best && a.type !== "lesson" ? ' · cao nhất ' + best + '%' : "") + '</span>' +
                           '</span>' +
-                          '<span class="shrink-0 px-2 py-1 rounded-lg bg-' + accent + '-600 text-white text-[10.5px] font-extrabold">' + escJp(a.label) + '</span>' +
+                          '<span class="shrink-0 px-2 py-1 rounded-lg ' + th.badgeSolid + ' text-[10.5px] font-extrabold">' + escJp(a.label) + '</span>' +
                         '</button>' +
                         (hasDriveDoc ? '<button type="button" onclick=\'' + pdfClick + '\' title="Xem đề/PDF gốc trên Drive" class="w-10 shrink-0 border-l ' + (isOpen ? "bg-rose-500 text-white border-rose-500" : "border-slate-200 text-rose-500 hover:bg-rose-50") + ' flex items-center justify-center"><i class="fa-solid fa-file-pdf text-sm"></i></button>' : "") +
                       '</div>'
@@ -3599,6 +3963,7 @@
     renderJapaneseN5() {
       this.ensureJpState();
       var lvl = this.getActiveJpLevel();
+      var th = getJpTheme(lvl);
       var isN1 = lvl === "N1";
       var isN2 = lvl === "N2";
       var isN3 = lvl === "N3";
@@ -3624,113 +3989,132 @@
       var ringR = 22;
       var ringC = 2 * Math.PI * ringR;
       var ringOff = ringC - (pctLevel / 100) * ringC;
-      var accent = isN1 ? "amber" : (isN2 ? "violet" : (isN3 ? "emerald" : (isN4 ? "indigo" : "rose")));
-      var ringStroke = isN1 ? "#FBBF24" : (isN2 ? "#A78BFA" : (isN3 ? "#34D399" : (isN4 ? "#818CF8" : "#FB7185")));
-      var heroGrad = isN1
-        ? "bg-gradient-to-br from-slate-950 via-amber-950 to-orange-950"
-        : (isN2
-            ? "bg-gradient-to-br from-slate-950 via-violet-950 to-purple-950"
-            : (isN3
-                ? "bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-950"
-                : (isN4 ? "bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950" : "bg-gradient-to-br from-slate-900 via-rose-950 to-indigo-950")));
 
-      var pillarTabs = isN1
-        ? [
-            { id: "kana", badge: "Chuyên Đề & Chặng 2", title: "🎯 Đọc – Nghe & Chuyên Gia N1", desc: "55 Đọc hiểu, 97 MP3, Dịch nói & Mondai" },
-            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 21 Chương N1 (C01 – C21)", desc: "107 Video, 107 Ngữ pháp & 1.603 Từ vựng" },
-            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 07 Chương Chữ Hán N1", desc: "315 Kanji Âm Hán Việt, 覚え方 & 102 Video" },
-            { id: "jlpt", badge: "Chặng 3 • 1.232 Câu", title: "🏆 Thi Thử & 76 Đề Luyện N1", desc: "06 Đề tổng khóa (Audio) + 76 Đề kỹ năng" }
-          ]
-        : isN2
-        ? [
-            { id: "kana", badge: "Mở Rộng & Chặng 2", title: "🎯 Đọc – Nghe & Phỏng Vấn N2", desc: "Đọc hiểu 5 dạng, Chuyên sâu & Kikutan" },
-            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 20 Chương N2 (C01 – C20)", desc: "115 Video, 117 Ngữ pháp & Từ vựng N2" },
-            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Chương Chữ Hán N2", desc: "455 Kanji Âm Hán Việt & 159 Video" },
-            { id: "jlpt", badge: "Chặng 3 • 988 Câu", title: "🏆 Thi Thử & 60 Đề Luyện N2", desc: "4 Đề tổng khóa + 60 Đề kỹ năng" }
-          ]
-        : isN3
-        ? [
-            { id: "kana", badge: "Chuyên Đề Chặng 2", title: "🎯 Đọc – Nghe & Phân Biệt N3", desc: "Đọc hiểu, Mondai 1–5 & Kikutan" },
-            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 20 Chương N3 (C01 – C20)", desc: "128 Video, 130 Ngữ pháp & Mimikara" },
-            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Chương Chữ Hán N3", desc: "390 Kanji Âm Hán Việt & 135 Video" },
-            { id: "jlpt", badge: "Chặng 3 • 1.611 Câu", title: "🏆 Thi Thử & 177 Đề Luyện N3", desc: "3 Đề tổng khóa + 177 Đề kỹ năng" }
-          ]
-        : isN4
-        ? [
-            { id: "kana", badge: "Cẩm Nang N4", title: "⚡ 7 Thể Động Từ & Kính Ngữ", desc: "Bảng chia thể, Livestream & Ôn Kana" },
-            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 25 Bài N4 (Bài 26 – 50)", desc: "Video, Từ vựng, Ngữ pháp & Đọc hiểu" },
-            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Bài Chữ Hán N4", desc: "Âm Hán Việt Bài 26–50 & Từ ghép" },
-            { id: "jlpt", badge: "Sát Hạch N4", title: "🏆 Thi Thử JLPT N4 (" + examCount + " Đề)", desc: "Đề chuẩn Dũng Mori 60 phút" }
-          ]
-        : [
-            { id: "kana", badge: "Bước Khởi Đầu", title: "あア Bảng Chữ Cái Kana", desc: "Hiragana, Katakana & Phản xạ" },
-            { id: "lessons", badge: "Trọng Tâm (" + doneLessons + "/" + totalLessonsInLevel + ")", title: "📚 25 Bài N5 (Bài 01 – 25)", desc: "Từ vựng, Ngữ pháp, Kaiwa & Đặt câu" },
-            { id: "kanji", badge: "Chữ Hán (" + masteredKanjiCount + "/" + totalKanjiCount + ")", title: "🉐 " + kanjiChapCount + " Bài Chữ Hán N5", desc: "Âm Hán Việt, Kun/On & Từ ghép" },
-            { id: "jlpt", badge: "Sát Hạch N5", title: "🏆 Thi Thử JLPT N5 (" + examCount + " Đề)", desc: "Đề chuẩn Dũng Mori có bấm giờ" }
-          ];
+      var nextRec = this.getNextRecommendedJpLesson(lvl);
+      var nextRecLabel = nextRec ? this.getJpLessonLabel(nextRec.lesson, false) : (isChap ? "Chương 1" : "Bài 1");
+      var authUser = typeof this.getAuthenticatedUser === "function" ? this.getAuthenticatedUser() : null;
+
       var libCount = this.getJpLibraryGroups().reduce(function (s, g) { return s + g.items.length; }, 0);
-      pillarTabs.push({ id: "library", badge: "Tài liệu (" + libCount + ")", title: "📖 Thư viện tài liệu " + lvl, desc: "Sách giáo trình, PDF & đề luyện thi" });
+      var pillarTabs = [
+        {
+          id: "lessons",
+          jpTag: "本課",
+          badge: doneLessons + "/" + totalLessonsInLevel + (isChap ? " Chương" : " Bài"),
+          title: isN1 ? "1. Lộ trình 21 Chương N1" : (isChap ? ("1. Lộ trình 20 Chương " + lvl) : ("1. Lộ trình 25 Bài " + lvl)),
+          desc: isN1 ? "107 Ngữ pháp • 1.603 Từ vựng" : (isN2 ? "117 Ngữ pháp • Từ vựng & Đọc" : (isN3 ? "130 Ngữ pháp • Mimikara" : "Video • Từ vựng • Ngữ pháp • Thi"))
+        },
+        {
+          id: "kanji",
+          jpTag: "漢字",
+          badge: masteredKanjiCount + "/" + totalKanjiCount + " Kanji",
+          title: "2. Sổ tay Chữ Hán (" + kanjiChapCount + (isChap ? " chương)" : " bài)"),
+          desc: "Ô luyện Genkō • Âm Hán Việt • Phản xạ"
+        },
+        isN1
+          ? { id: "kana", jpTag: "専科", badge: "Chặng 2 • Thượng cấp", title: "3. Đọc – Nghe & Chuyên gia", desc: "55 Đọc hiểu • 97 MP3 • Dịch nói" }
+          : isN2
+          ? { id: "kana", jpTag: "専科", badge: "Chặng 2 • Chuyên sâu", title: "3. Đọc – Nghe & Phỏng vấn", desc: "Đọc hiểu 5 dạng • Kikutan • Chuyên sâu" }
+          : isN3
+          ? { id: "kana", jpTag: "専科", badge: "Chặng 2 • Thực chiến", title: "3. Đọc – Nghe & Phân biệt", desc: "Đọc hiểu • Nghe Mondai • Kikutan" }
+          : isN4
+          ? { id: "kana", jpTag: "活用", badge: "Cẩm nang N4", title: "3. 7 Thể động từ & Kính ngữ", desc: "Bảng chia thể • Livestream • Kana" }
+          : { id: "kana", jpTag: "仮名", badge: "Nhập môn", title: "3. Bảng chữ cái Kana", desc: "Hiragana • Katakana • Luyện gõ" },
+        {
+          id: "jlpt",
+          jpTag: "模試",
+          badge: isN1 ? "82 Đề • 1.232 Câu" : (isN2 ? "64 Đề • 988 Câu" : (isN3 ? "180 Đề • 1.611 Câu" : (examCount + " Đề chuẩn"))),
+          title: "4. Phòng thi JLPT " + lvl,
+          desc: (isN1 || isN2 || isN3 || isN4) ? "Đề tổng khóa bấm giờ & Đề kỹ năng" : "Thi thử bấm giờ & Giải thích chi tiết"
+        },
+        {
+          id: "library",
+          jpTag: "書庫",
+          badge: libCount + " Học liệu",
+          title: "5. Giáo trình & Đề gốc",
+          desc: "Sách PDF Dũng Mori & Đề luyện thi",
+          spanCls: "col-span-2 sm:col-span-4 lg:col-span-1"
+        }
+      ];
+
+      var levelPills = [
+        { code: "N5", jp: "初級Ⅰ", done: doneN5, total: 25, actCls: JP_LEVEL_THEME.N5.lvlBtnAct },
+        { code: "N4", jp: "初級Ⅱ", done: doneN4, total: 25, actCls: JP_LEVEL_THEME.N4.lvlBtnAct },
+        { code: "N3", jp: "中級", done: doneN3, total: 20, actCls: JP_LEVEL_THEME.N3.lvlBtnAct },
+        { code: "N2", jp: "準上級", done: doneN2, total: 20, actCls: JP_LEVEL_THEME.N2.lvlBtnAct },
+        { code: "N1", jp: "最上級", done: doneN1, total: 21, actCls: JP_LEVEL_THEME.N1.lvlBtnAct }
+      ];
 
       return (
         '<div class="space-y-5 view-animate">' +
           '<input id="jpLocalFolderInput" type="file" webkitdirectory multiple class="hidden" onchange="App.handleJpLocalFolderFiles(this.files)" />' +
 
-          '<!-- 1. ARCHITECTURAL JAPANESE N5 · N4 · N3 · N2 · N1 COMMAND HEADER -->' +
+          '<!-- 1. SENSEI STUDIO JAPANESE N5–N1 COMMAND HEADER -->' +
           '<section class="academic-card overflow-hidden border-slate-200/90">' +
-            '<div class="' + heroGrad + ' text-white p-5 sm:p-6 relative overflow-hidden">' +
-              '<div class="absolute -right-10 -top-10 w-56 h-56 rounded-full ' + (isN1 ? "bg-amber-500/20" : (isN2 ? "bg-violet-500/20" : (isN3 ? "bg-emerald-500/20" : (isN4 ? "bg-indigo-500/20" : "bg-rose-500/15")))) + ' blur-3xl pointer-events-none"></div>' +
+            '<div class="' + th.heroGrad + ' jp-hero-pattern text-white p-4 sm:p-6 relative overflow-hidden">' +
+              '<div class="absolute -right-12 -top-12 w-60 h-60 rounded-full ' + th.heroGlow + ' blur-3xl pointer-events-none"></div>' +
               '<div class="relative z-10 space-y-4">' +
-                '<!-- Top Level Switcher Bar (N5 <-> N4 <-> N3 <-> N2 <-> N1) -->' +
-                '<div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-white/10">' +
-                  '<div class="inline-flex flex-wrap items-center rounded-2xl bg-black/30 border border-white/15 p-1 gap-1">' +
-                    '<button type="button" onclick="App.switchJpLevel(\'N5\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (lvl === "N5" ? "bg-rose-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
-                      '<span>🌸 JLPT N5</span>' +
-                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (lvl === "N5" ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN5 + '/25</span>' +
-                    '</button>' +
-                    '<button type="button" onclick="App.switchJpLevel(\'N4\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (lvl === "N4" ? "bg-indigo-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
-                      '<span>⚡ JLPT N4</span>' +
-                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (lvl === "N4" ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN4 + '/25</span>' +
-                    '</button>' +
-                    '<button type="button" onclick="App.switchJpLevel(\'N3\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (lvl === "N3" ? "bg-emerald-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
-                      '<span>🏯 JLPT N3</span>' +
-                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (lvl === "N3" ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN3 + '/20</span>' +
-                    '</button>' +
-                    '<button type="button" onclick="App.switchJpLevel(\'N2\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (lvl === "N2" ? "bg-violet-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
-                      '<span>👑 JLPT N2</span>' +
-                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (lvl === "N2" ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN2 + '/20</span>' +
-                    '</button>' +
-                    '<button type="button" onclick="App.switchJpLevel(\'N1\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (lvl === "N1" ? "bg-amber-600 text-white shadow-sm" : "text-slate-300 hover:text-white") + '">' +
-                      '<span>🐉 JLPT N1 (Chương 01–21)</span>' +
-                      '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (lvl === "N1" ? "bg-white/20 text-white" : "bg-white/10 text-slate-300") + '">' + doneN1 + '/21</span>' +
+                '<!-- Top 5-Level Segmented Bar & Cloud Sync Indicator -->' +
+                '<div class="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-white/10">' +
+                  '<div class="inline-flex flex-wrap items-center rounded-2xl bg-black/35 border border-white/15 p-1 gap-1">' +
+                    levelPills.map(function (lp) {
+                      var isAct = lvl === lp.code;
+                      return (
+                        '<button type="button" onclick="App.switchJpLevel(\'' + lp.code + '\')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (isAct ? lp.actCls : "text-slate-300 hover:text-white hover:bg-white/5") + '">' +
+                          '<span class="font-mono">' + lp.code + '</span>' +
+                          '<span lang="ja" class="hidden md:inline text-[10px] font-jp opacity-85">' + lp.jp + '</span>' +
+                          '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (isAct ? "bg-black/25 text-white" : "bg-white/10 text-slate-300") + '">' + lp.done + '/' + lp.total + '</span>' +
+                        '</button>'
+                      );
+                    }).join("") +
+                  '</div>' +
+
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    (authUser ? (
+                      '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-semibold text-emerald-200" title="Tiến độ bài học, Kanji và điểm thi JLPT được lưu tự động vào tài khoản">' +
+                        '<i class="fa-solid fa-cloud-arrow-up text-emerald-300 text-[10px]"></i>' +
+                        '<span class="truncate max-w-[180px]">Đã lưu đám mây: ' + escJp(authUser.fullName || authUser.email) + '</span>' +
+                      '</span>'
+                    ) : "") +
+                    '<button type="button" onclick="App.toggleJpRomaji()" class="px-2.5 py-1 rounded-full border text-[11px] font-extrabold transition ' + (this.state.jpShowRomaji ? "bg-amber-400 border-amber-300 text-slate-950" : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200") + '" title="Bật Romaji khi mới làm quen; tắt đi khi muốn rèn phản xạ đọc mặt chữ Nhật thuần túy">' +
+                      '<span>あ/A Romaji: ' + (this.state.jpShowRomaji ? "BẬT" : "TẮT") + '</span>' +
                     '</button>' +
                   '</div>' +
-                  '<span class="text-[11px] text-slate-300 font-medium"><i class="fa-solid fa-volume-high text-amber-300 mr-1"></i>Tích hợp Loa bản xứ & Chấm phát âm Mic Tiếng Nhật (ja-JP)</span>' +
                 '</div>' +
 
+                '<!-- Middle Sensei Title, Quick Resume & Mastery Ring -->' +
                 '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
-                  '<div class="space-y-1 max-w-2xl">' +
-                    '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ' + (isN1 ? "bg-amber-400/20 border-amber-300/30 text-amber-200" : (isN2 ? "bg-violet-400/20 border-violet-300/30 text-violet-200" : (isN3 ? "bg-emerald-400/20 border-emerald-300/30 text-emerald-200" : (isN4 ? "bg-indigo-400/20 border-indigo-300/30 text-indigo-200" : "bg-rose-400/20 border-rose-300/30 text-rose-200")))) + ' border text-[11px] font-extrabold">' +
-                      '<span>🇯🇵 CẤP ĐỘ ĐANG HỌC: JLPT ' + lvl + ' • ' + (isN1 ? "ĐỈNH CAO THƯỢNG CẤP HỌC THUẬT & NGHỊ LUẬN DŨNG MORI" : (isN2 ? "LỘ TRÌNH THƯỢNG TRUNG CẤP & THƯƠNG MẠI DŨNG MORI" : (isN3 ? "LỘ TRÌNH 180 NGÀY TRUNG CẤP DŨNG MORI × MIMIKARA" : ("GIÁO TRÌNH DŨNG MORI × MINNA " + (isN4 ? "II" : "I"))))) + '</span>' +
-                    '</span>' +
-                    '<h1 class="text-lg sm:text-2xl font-display font-extrabold tracking-tight text-white">' + escJp(jp.title) + '</h1>' +
+                  '<div class="space-y-1.5 max-w-2xl">' +
+                    '<div class="flex flex-wrap items-center gap-2">' +
+                      '<span lang="ja" class="jp-hanko-seal px-2 py-0.5 text-[10.5px] bg-white/10 text-amber-300 border-amber-300/60">日本語能力試験</span>' +
+                      '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ' + th.heroBadge + ' border text-[11px] font-extrabold">' +
+                        '<span>JLPT ' + lvl + ' (' + th.jpRank + ') • ' + th.viRank + '</span>' +
+                      '</span>' +
+                    '</div>' +
+                    '<h1 class="text-lg sm:text-2xl font-display font-extrabold tracking-tight text-white leading-snug">' + escJp(jp.title) + '</h1>' +
+                    '<p class="text-[11.5px] text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">' +
+                      '<span><i class="fa-solid fa-volume-high text-amber-300 mr-1"></i>Phát âm chuẩn Tokyo (ja-JP)</span>' +
+                      '<span><i class="fa-solid fa-microphone text-rose-300 mr-1"></i>AI chấm phát âm Shadowing</span>' +
+                      '<span><i class="fa-solid fa-rotate text-emerald-300 mr-1"></i>Tự động gom lỗi vào Sổ tay câu sai</span>' +
+                    '</p>' +
                   '</div>' +
 
                   '<div class="flex flex-wrap items-center gap-2.5 shrink-0">' +
-                    '<button type="button" onclick="App.toggleJpRomaji()" class="px-3 py-2 rounded-xl border text-xs font-extrabold transition ' + (this.state.jpShowRomaji ? "bg-amber-400 border-amber-300 text-slate-950" : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200") + '" title="Bật Romaji khi mới học; tắt đi khi đã thuộc mặt chữ Hiragana">' +
-                      '<span>あ/A Romaji: ' + (this.state.jpShowRomaji ? "BẬT" : "TẮT") + '</span>' +
+                    '<button type="button" onclick="App.resumeNextJpLesson()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 text-xs font-display font-extrabold shadow-md transition inline-flex items-center gap-2">' +
+                      '<i class="fa-solid fa-play text-[10px]"></i>' +
+                      '<span>Học tiếp ' + escJp(nextRecLabel) + '</span>' +
                     '</button>' +
 
-                    '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-white/10 border border-white/15">' +
-                      '<div class="relative w-12 h-12 flex items-center justify-center shrink-0">' +
-                        '<svg class="w-12 h-12 -rotate-90" viewBox="0 0 52 52">' +
-                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="rgba(255,255,255,0.15)" stroke-width="4.5" fill="none"></circle>' +
-                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="' + ringStroke + '" stroke-width="4.5" stroke-linecap="round" fill="none" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOff.toFixed(1) + '"></circle>' +
+                    '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-black/25 border border-white/15">' +
+                      '<div class="relative w-11 h-11 flex items-center justify-center shrink-0">' +
+                        '<svg class="w-11 h-11 -rotate-90" viewBox="0 0 52 52">' +
+                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="rgba(255,255,255,0.14)" stroke-width="4.5" fill="none"></circle>' +
+                          '<circle cx="26" cy="26" r="' + ringR + '" stroke="' + th.ringStroke + '" stroke-width="4.5" stroke-linecap="round" fill="none" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOff.toFixed(1) + '"></circle>' +
                         '</svg>' +
-                        '<span class="absolute font-mono font-extrabold text-[11px] text-' + accent + '-200">' + pctLevel + '%</span>' +
+                        '<span class="absolute font-mono font-extrabold text-[10.5px] ' + th.textLight + '">' + pctLevel + '%</span>' +
                       '</div>' +
                       '<div>' +
                         '<span class="text-xs font-display font-extrabold text-white block">' + doneLessons + '/' + totalLessonsInLevel + (isChap ? ' Chương ' : ' Bài ') + lvl + '</span>' +
-                        '<span class="text-[10px] text-' + accent + '-200 font-semibold block">' + masteredKanjiCount + '/' + totalKanjiCount + ' Kanji ' + lvl + '</span>' +
+                        '<span class="text-[10.5px] ' + th.textLight + ' font-semibold block">' + masteredKanjiCount + '/' + totalKanjiCount + ' Chữ Hán</span>' +
                       '</div>' +
                     '</div>' +
                   '</div>' +
@@ -3738,15 +4122,18 @@
               '</div>' +
             '</div>' +
 
-            '<!-- 5 Logical Pillar Navigation Tabs -->' +
-            '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
+            '<!-- 5 Pedagogical Pillar Dock -->' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
               pillarTabs.map(function (t) {
                 var act = sec === t.id;
                 return (
-                  '<button type="button" onclick="App.switchJpSection(\'' + t.id + '\')" class="p-4 text-left transition relative space-y-0.5 ' + (act ? ("bg-" + accent + "-50/70") : "hover:bg-slate-50") + '">' +
-                    (act ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-' + accent + '-600"></span>' : "") +
-                    '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (act ? ("text-" + accent + "-700") : "text-slate-400") + ' block">' + t.badge + '</span>' +
-                    '<span class="text-xs sm:text-sm font-display font-extrabold text-slate-900 block truncate">' + t.title + '</span>' +
+                  '<button type="button" onclick="App.switchJpSection(\'' + t.id + '\')" class="p-3.5 sm:p-4 text-left transition relative space-y-1 ' + (t.spanCls || "") + ' ' + (act ? th.tabActBg : "hover:bg-slate-50") + '">' +
+                    (act ? '<span class="absolute inset-x-0 bottom-0 h-[3px] ' + th.tabActBar + '"></span>' : "") +
+                    '<div class="flex items-center justify-between gap-1.5">' +
+                      '<span lang="ja" class="px-1.5 py-0.5 rounded text-[10px] font-jp font-black ' + (act ? th.badgeSolid : "bg-slate-100 text-slate-600") + '">' + t.jpTag + '</span>' +
+                      '<span class="text-[10px] font-mono font-extrabold truncate ' + (act ? th.textStrong : "text-slate-400") + '">' + t.badge + '</span>' +
+                    '</div>' +
+                    '<span class="text-xs sm:text-[13px] font-display font-extrabold text-slate-900 block truncate">' + t.title + '</span>' +
                     '<span class="text-[11px] text-slate-500 block truncate">' + t.desc + '</span>' +
                   '</button>'
                 );
