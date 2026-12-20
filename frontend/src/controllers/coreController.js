@@ -1529,7 +1529,7 @@ window.App = {
     const titles = {
       dashboard: "Tổng Quan Học Tập",
       roadmap48: "Lộ Trình 48 Ngày Lấy Gốc",
-      japanese_n5: "Tiếng Nhật JLPT N5 & N4 — Lộ Trình Dũng Mori",
+      japanese_n5: "Tiếng Nhật JLPT N5 · N4 · N3 — Lộ Trình Dũng Mori",
       it_esp_2: "Tiếng Anh Chuyên Ngành CNTT 2 (Coming Soon)",
       archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
       it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
@@ -2374,29 +2374,33 @@ window.App = {
               </div>
             `}
 
-            <!-- Japanese JLPT N5 & N4 (Dũng Mori) Spotlight Card -->
-            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-indigo-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Japanese JLPT N5 · N4 · N3 (Dũng Mori) Spotlight Card -->
+            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="flex items-start gap-3.5">
-                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 to-indigo-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
+                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 via-indigo-600 to-emerald-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
                   あ
                 </span>
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 & N4 — Lộ Trình Chuẩn Dũng Mori</h3>
+                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 · N4 · N3 — Lộ Trình Chuẩn Dũng Mori</h3>
                     <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">N5: ${this.getJpCompletedCount ? this.getJpCompletedCount("N5") : 0}/25</span>
-                    <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">Mới • N4: ${this.getJpCompletedCount ? this.getJpCompletedCount("N4") : 0}/25</span>
+                    <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">N4: ${this.getJpCompletedCount ? this.getJpCompletedCount("N4") : 0}/25</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mới • N3: ${this.getJpCompletedCount ? this.getJpCompletedCount("N3") : 0}/20</span>
                   </div>
                   <p class="text-xs text-slate-600 leading-relaxed">
-                    Trọn bộ <strong>50 Bài Minna I & II × Dũng Mori (N5 & N4)</strong>, Bảng Kana & Cẩm nang 7 Thể Động từ/Kính ngữ N4, <strong>45 Bài Chữ Hán (~340 Kanji Âm Hán Việt)</strong>, chấm Mic Tiếng Nhật và <strong>6 Đề Thi Thử JLPT N5 – N4</strong>.
+                    Trọn bộ <strong>N5 – N4 (50 Bài Minna I & II)</strong> và <strong>JLPT N3 (20 Chương Ngữ pháp & 880 Từ vựng Mimikara, Đọc – Nghe Mondai 1–5, Kikutan)</strong>, <strong>~730 Kanji Âm Hán Việt</strong>, hơn <strong>210 Đề Luyện Kỹ Năng</strong> và <strong>9 Đề Thi Thử JLPT N5 – N4 – N3</strong>.
                   </p>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0 self-start sm:self-center" onclick="event.stopPropagation()">
-                <button type="button" onclick="App.switchTab('japanese_n5');App.switchJpLevel('N5')" class="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-extrabold shadow-sm transition">
-                  Học N5
+              <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center" onclick="event.stopPropagation()">
+                <button type="button" onclick="App.openJpLevel('N5')" class="px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-extrabold shadow-sm transition">
+                  N5
                 </button>
-                <button type="button" onclick="App.switchTab('japanese_n5');App.switchJpLevel('N4')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1 transition">
-                  <span>Học N4</span>
+                <button type="button" onclick="App.openJpLevel('N4')" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm transition">
+                  N4
+                </button>
+                <button type="button" onclick="App.openJpLevel('N3')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1 transition">
+                  <span>Học N3</span>
                   <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </button>
               </div>
