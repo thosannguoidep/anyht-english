@@ -570,6 +570,7 @@ Object.assign(window.App, {
       { id: "japanese_n4", label: "Tiếng Nhật N4", count: allItems.filter(x => x.source === "japanese_n4").length },
       { id: "japanese_n3", label: "Tiếng Nhật N3", count: allItems.filter(x => x.source === "japanese_n3").length },
       { id: "japanese_n2", label: "Tiếng Nhật N2", count: allItems.filter(x => x.source === "japanese_n2").length },
+      { id: "japanese_n1", label: "Tiếng Nhật N1", count: allItems.filter(x => x.source === "japanese_n1").length },
       { id: "tacn1", label: "Ôn Thi TACN 1", count: allItems.filter(x => x.source === "tacn1").length },
       { id: "mock_exam", label: "Thi Thử 70 Câu", count: allItems.filter(x => x.source === "mock_exam").length },
       { id: "it_esp", label: "Tiếng Anh CNTT", count: allItems.filter(x => x.source === "it_esp").length }

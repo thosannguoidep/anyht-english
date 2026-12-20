@@ -2374,22 +2374,23 @@ window.App = {
               </div>
             `}
 
-            <!-- Japanese JLPT N5 · N4 · N3 · N2 (Dũng Mori) Spotlight Card -->
-            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-violet-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Japanese JLPT N5 · N4 · N3 · N2 · N1 (Dũng Mori) Spotlight Card -->
+            <div onclick="App.switchTab('japanese_n5')" class="academic-card academic-card-interactive p-5 sm:p-6 cursor-pointer border-rose-200/80 bg-gradient-to-br from-white via-rose-50/30 to-amber-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div class="flex items-start gap-3.5">
-                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 via-emerald-600 to-violet-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
+                <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-600 via-violet-600 to-amber-500 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
                   あ
                 </span>
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 · N4 · N3 · N2 — Lộ Trình Chuẩn Dũng Mori</h3>
+                    <h3 class="text-sm sm:text-base font-display font-extrabold text-slate-900">Tiếng Nhật JLPT N5 · N4 · N3 · N2 · N1 — Trọn Bộ 5 Cấp Độ Dũng Mori</h3>
                     <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold">N5: ${this.getJpCompletedCount ? this.getJpCompletedCount("N5") : 0}/25</span>
                     <span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">N4: ${this.getJpCompletedCount ? this.getJpCompletedCount("N4") : 0}/25</span>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">N3: ${this.getJpCompletedCount ? this.getJpCompletedCount("N3") : 0}/20</span>
-                    <span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10px] font-extrabold">Mới • N2: ${this.getJpCompletedCount ? this.getJpCompletedCount("N2") : 0}/20</span>
+                    <span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10px] font-extrabold">N2: ${this.getJpCompletedCount ? this.getJpCompletedCount("N2") : 0}/20</span>
+                    <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">Đỉnh cao • N1: ${this.getJpCompletedCount ? this.getJpCompletedCount("N1") : 0}/21</span>
                   </div>
                   <p class="text-xs text-slate-600 leading-relaxed">
-                    Trọn bộ <strong>N5 – N4 (50 Bài Minna I & II)</strong>, <strong>JLPT N3 & N2 (40 Chương Ngữ pháp & Từ vựng, Góc chuyên sâu, Phỏng vấn, Đọc – Nghe & Kikutan)</strong>, <strong>~1.185 Kanji Âm Hán Việt</strong>, hơn <strong>270 Đề Luyện Kỹ Năng</strong> và <strong>13 Đề Thi Thử JLPT N5 → N2</strong>.
+                    Hoàn chỉnh trọn bộ 5 cấp <strong>N5 → N1 (111 Bài & Chương Ngữ pháp – Từ vựng)</strong>, <strong>Góc Chuyên Gia, Dịch Nói, Phỏng Vấn, Đọc Hiểu 5 Dạng & Nghe Thực Chiến</strong>, <strong>1.500 Kanji Âm Hán Việt</strong>, hơn <strong>345 Đề Kỹ Năng</strong> và <strong>19 Đề Thi Thử JLPT N5 → N1</strong>.
                   </p>
                 </div>
               </div>
@@ -2403,8 +2404,11 @@ window.App = {
                 <button type="button" onclick="App.openJpLevel('N3')" class="px-2.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-display font-extrabold shadow-sm transition">
                   N3
                 </button>
-                <button type="button" onclick="App.openJpLevel('N2')" class="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1 transition">
-                  <span>Học N2</span>
+                <button type="button" onclick="App.openJpLevel('N2')" class="px-2.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-display font-extrabold shadow-sm transition">
+                  N2
+                </button>
+                <button type="button" onclick="App.openJpLevel('N1')" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1 transition">
+                  <span>Học N1</span>
                   <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </button>
               </div>
