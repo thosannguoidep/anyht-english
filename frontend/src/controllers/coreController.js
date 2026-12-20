@@ -11,6 +11,9 @@ window.App = {
     roadmapVocabSearch: "",
     selectedComponent: "cpu",
     mobileSidebarOpen: false,
+    desktopSidebarCollapsed: false,
+    jpSidebarExpanded: false,
+    sidebarCloudExpanded: false,
 
     // Lộ trình 48 Ngày
     activeRoadmapPhase: "phase1",
@@ -220,6 +223,13 @@ window.App = {
     });
     this.ensureShuffledOrder(`day${nextDay}`);
 
+    try {
+      this.state.desktopSidebarCollapsed = localStorage.getItem("anyht_sidebar_collapsed") === "1";
+      this.state.sidebarCloudExpanded = localStorage.getItem("anyht_sidebar_cloud_open") === "1";
+    } catch (e) {}
+    this.syncDesktopSidebarDOM();
+    this.syncJpSidebarAccordion();
+
     this.updateSidebarStats();
     if (typeof this.bindKeyboardShortcuts === "function") {
       this.bindKeyboardShortcuts();
@@ -338,6 +348,89 @@ window.App = {
       if (!this.state.completedRoadmapDays[d]) return d;
     }
     return 48;
+  },
+
+  toggleSidebar() {
+    const isDesktop = typeof window !== "undefined" && (Number(window.innerWidth) || 1280) >= 1024;
+    if (isDesktop) {
+      this.toggleDesktopSidebar();
+    } else {
+      this.toggleMobileSidebar();
+    }
+  },
+
+  toggleDesktopSidebar(forceCollapsed) {
+    this.state.desktopSidebarCollapsed = typeof forceCollapsed === "boolean"
+      ? forceCollapsed
+      : !this.state.desktopSidebarCollapsed;
+    try {
+      localStorage.setItem("anyht_sidebar_collapsed", this.state.desktopSidebarCollapsed ? "1" : "0");
+    } catch (e) {}
+    this.syncDesktopSidebarDOM();
+  },
+
+  syncDesktopSidebarDOM() {
+    const sidebar = document.getElementById("appSidebar");
+    const expandTab = document.getElementById("desktopSidebarExpandTab");
+    const toggleBtn = document.getElementById("headerSidebarToggleBtn");
+    const toggleIcon = document.getElementById("headerSidebarToggleIcon");
+    const collapsed = Boolean(this.state.desktopSidebarCollapsed);
+
+    if (sidebar) {
+      sidebar.classList.toggle("is-desktop-collapsed", collapsed);
+    }
+    if (expandTab) {
+      expandTab.className = collapsed
+        ? "hidden lg:inline-flex fixed left-0 top-20 z-30 pl-2 pr-3 py-2 rounded-r-2xl bg-white/95 hover:bg-indigo-600 text-slate-700 hover:text-white border border-l-0 border-slate-200/90 shadow-md text-xs font-extrabold transition items-center gap-1.5"
+        : "hidden";
+    }
+    if (toggleBtn) {
+      toggleBtn.classList.toggle("bg-indigo-50", collapsed);
+      toggleBtn.classList.toggle("border-indigo-200", collapsed);
+      toggleBtn.classList.toggle("text-indigo-700", collapsed);
+    }
+    if (toggleIcon) {
+      toggleIcon.className = collapsed
+        ? "fa-solid fa-indent text-sm"
+        : "fa-solid fa-bars-staggered text-sm";
+    }
+  },
+
+  toggleJpSidebarMenu(forceOpen) {
+    this.state.jpSidebarExpanded = typeof forceOpen === "boolean"
+      ? forceOpen
+      : !this.state.jpSidebarExpanded;
+    this.syncJpSidebarAccordion();
+  },
+
+  onJpSidebarClick() {
+    if (this.state.activeTab === "japanese_n5") {
+      this.toggleJpSidebarMenu();
+      return;
+    }
+    this.state.jpSidebarExpanded = true;
+    this.syncJpSidebarAccordion();
+    this.switchTab("japanese_n5");
+  },
+
+  syncJpSidebarAccordion() {
+    const wrap = document.getElementById("jpSidebarSubmenuWrap");
+    const chev = document.getElementById("jpSidebarChevronIcon");
+    const isOpen = Boolean(this.state.jpSidebarExpanded);
+    if (wrap) {
+      wrap.classList.toggle("is-open", isOpen);
+    }
+    if (chev) {
+      chev.classList.toggle("rotate-180", isOpen);
+    }
+  },
+
+  toggleSidebarCloudCard() {
+    this.state.sidebarCloudExpanded = !this.state.sidebarCloudExpanded;
+    try {
+      localStorage.setItem("anyht_sidebar_cloud_open", this.state.sidebarCloudExpanded ? "1" : "0");
+    } catch (e) {}
+    this.updateSidebarStats();
   },
 
   toggleMobileSidebar() {
@@ -1615,56 +1708,72 @@ window.App = {
         espIds.reduce((sum, id) => sum + this.calculateUnitMetrics(id).overallPercent, 0) / espIds.length
       );
 
+      const cloudOpen = Boolean(this.state.sidebarCloudExpanded);
       unitProgressEl.innerHTML = `
-        <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tiến độ đám mây</span>
-            ${
-              authUser
-                ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"><i class="fa-solid fa-cloud-check mr-1"></i>Đã bật</span>`
-                : `<button type="button" onclick="window.AuthSystem && window.AuthSystem.openModal('login')" class="text-[10px] font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-full transition"><i class="fa-solid fa-lock mr-1"></i>Đăng nhập</button>`
-            }
+        <div class="p-2.5 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-2">
+          <div
+            role="button"
+            tabindex="0"
+            onclick="App.toggleSidebarCloudCard()"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.toggleSidebarCloudCard();}"
+            class="flex items-center justify-between gap-2 cursor-pointer select-none"
+            title="Nhấp để thu gọn hoặc mở rộng bảng Tiến độ đám mây"
+          >
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud text-[10px] ${authUser ? "text-emerald-500" : "text-slate-400"}"></i>
+              <span>Tiến độ đám mây</span>
+            </span>
+            <span class="flex items-center gap-1.5">
+              ${
+                authUser
+                  ? `<span class="text-[9.5px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">Đã bật</span>`
+                  : `<span onclick="event.stopPropagation(); window.AuthSystem && window.AuthSystem.openModal('login')" class="text-[9.5px] font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full transition">Đăng nhập</span>`
+              }
+              <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 transition-transform duration-200 ${cloudOpen ? "rotate-180" : ""}"></i>
+            </span>
           </div>
 
-          <div class="space-y-1.5 cursor-pointer group" onclick="App.switchTab('roadmap48')">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700 group-hover:text-emerald-700 transition">48 Ngày Tiếng Anh</span>
-              <span class="font-mono font-bold text-emerald-600">${done48Count}/48 (${p48}%)</span>
-            </div>
-            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${p48}%"></div>
-            </div>
-          </div>
-
-          <div class="space-y-1.5 cursor-pointer group" onclick="App.switchTab('japanese_n5')">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700 group-hover:text-rose-700 transition">Tiếng Nhật N5–N1</span>
-              <span class="font-mono font-bold text-rose-600">${doneJpCount}/${totalJpCount} (${pJp}%)</span>
-            </div>
-            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-rose-500 via-violet-500 to-amber-500 rounded-full transition-all duration-300" style="width: ${pJp}%"></div>
-            </div>
-          </div>
-
-          <div class="space-y-1 cursor-pointer group" onclick="App.switchTab('it_esp_2')">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700 group-hover:text-cyan-700 transition">Tiếng Anh CNTT 2</span>
-              <span class="text-[10px] font-extrabold text-cyan-700 bg-cyan-50 border border-cyan-200 px-1.5 py-0.2 rounded-full">Coming Soon</span>
-            </div>
-          </div>
-
-          ${showArchive ? `
-            <div class="space-y-1.5 cursor-pointer group pt-1 border-t border-slate-200/60" onclick="App.switchTab('archive')">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-slate-500 group-hover:text-slate-800 transition"><i class="fa-solid fa-box-archive text-[10px] mr-1"></i>Lưu trữ: CNTT 1</span>
-                ${
-                  espUnlocked
-                    ? `<span class="font-mono font-bold text-slate-600">${espAvg}%</span>`
-                    : `<span class="text-[10px] font-bold text-slate-500">Lưu trữ</span>`
-                }
+          ${cloudOpen ? `
+            <div class="space-y-2 pt-0.5">
+              <div class="space-y-1 cursor-pointer group" onclick="App.switchTab('roadmap48')">
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span class="font-semibold text-slate-700 group-hover:text-emerald-700 transition">48 Ngày Tiếng Anh</span>
+                  <span class="font-mono font-bold text-emerald-600">${done48Count}/48 (${p48}%)</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${p48}%"></div>
+                </div>
               </div>
+
+              <div class="space-y-1 cursor-pointer group" onclick="App.switchTab('japanese_n5')">
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span class="font-semibold text-slate-700 group-hover:text-rose-700 transition">Tiếng Nhật N5–N1</span>
+                  <span class="font-mono font-bold text-rose-600">${doneJpCount}/${totalJpCount} (${pJp}%)</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-rose-500 via-violet-500 to-amber-500 rounded-full transition-all duration-300" style="width: ${pJp}%"></div>
+                </div>
+              </div>
+
+              ${showArchive ? `
+                <div class="flex items-center justify-between text-[11.5px] cursor-pointer group pt-1 border-t border-slate-200/60" onclick="App.switchTab('archive')">
+                  <span class="font-medium text-slate-500 group-hover:text-slate-800 transition"><i class="fa-solid fa-box-archive text-[10px] mr-1"></i>Lưu trữ: CNTT 1</span>
+                  <span class="font-mono font-bold text-slate-600">${espUnlocked ? `${espAvg}%` : "Lưu trữ"}</span>
+                </div>
+              ` : ""}
             </div>
-          ` : ""}
+          ` : `
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-0.5">
+              <button type="button" onclick="App.switchTab('roadmap48')" class="px-2 py-1 rounded-lg bg-white border border-slate-200/80 hover:border-emerald-300 flex items-center justify-between">
+                <span class="font-semibold text-slate-600">🇬🇧 Anh</span>
+                <span class="font-mono font-bold text-emerald-600">${done48Count}/48</span>
+              </button>
+              <button type="button" onclick="App.switchTab('japanese_n5')" class="px-2 py-1 rounded-lg bg-white border border-slate-200/80 hover:border-rose-300 flex items-center justify-between">
+                <span class="font-semibold text-slate-600">🇯🇵 Nhật</span>
+                <span class="font-mono font-bold text-rose-600">${doneJpCount}/${totalJpCount}</span>
+              </button>
+            </div>
+          `}
         </div>
       `;
     }
@@ -1860,6 +1969,9 @@ window.App = {
     }
 
     this.state.activeTab = tab;
+    const isJpContext = tab === "japanese_n5" || (tab === "ai_speaking" && window.AiSpeakingCoach && window.AiSpeakingCoach.lang === "ja");
+    this.state.jpSidebarExpanded = isJpContext;
+    this.syncJpSidebarAccordion();
     if (tab !== "tacn1_final") {
       this.stopTacn1FinalTimer?.(true);
       this.stopTacn1Audio?.();

@@ -633,21 +633,34 @@
       if (b2) b2.textContent = n2 + "/" + ((window.JapaneseN2Data && window.JapaneseN2Data.lessons.length) || 20);
       if (b1) b1.textContent = n1 + "/" + ((window.JapaneseN1Data && window.JapaneseN1Data.lessons.length) || 21);
       var onJp = this.state.activeTab === "japanese_n5";
+      var onJpAi = this.state.activeTab === "ai_speaking" && window.AiSpeakingCoach && window.AiSpeakingCoach.lang === "ja";
       var lvl = this.getActiveJpLevel();
       var sideCfg = [
-        ["jpSideN5", "N5", "font-bold text-rose-700 bg-rose-50"],
-        ["jpSideN4", "N4", "font-bold text-indigo-700 bg-indigo-50"],
-        ["jpSideN3", "N3", "font-bold text-emerald-700 bg-emerald-50"],
-        ["jpSideN2", "N2", "font-bold text-violet-700 bg-violet-50"],
-        ["jpSideN1", "N1", "font-bold text-amber-800 bg-amber-50"]
+        ["jpSideN5", "N5", "font-bold text-rose-800 bg-rose-50/90 ring-1 ring-rose-200/80", "text-rose-700 font-extrabold"],
+        ["jpSideN4", "N4", "font-bold text-indigo-800 bg-indigo-50/90 ring-1 ring-indigo-200/80", "text-indigo-700 font-extrabold"],
+        ["jpSideN3", "N3", "font-bold text-emerald-800 bg-emerald-50/90 ring-1 ring-emerald-200/80", "text-emerald-700 font-extrabold"],
+        ["jpSideN2", "N2", "font-bold text-violet-800 bg-violet-50/90 ring-1 ring-violet-200/80", "text-violet-700 font-extrabold"],
+        ["jpSideN1", "N1", "font-bold text-amber-900 bg-amber-50/90 ring-1 ring-amber-200/80", "text-amber-800 font-extrabold"]
       ];
-      sideCfg.forEach(function (cfg) {
+      sideCfg.forEach(function (cfg, idx) {
         var el = document.getElementById(cfg[0]);
         if (!el) return;
         var act = onJp && lvl === cfg[1];
-        el.className = "jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] transition " +
-          (act ? cfg[2] : "font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50");
+        el.className = "jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] transition " +
+          (act ? cfg[2] : "font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50");
+        var badgeEl = [b5, b4, b3, b2, b1][idx];
+        if (badgeEl) {
+          badgeEl.className = "text-[10px] font-mono shrink-0 " + (act ? cfg[3] : "font-bold text-slate-400");
+        }
       });
+      var aiEl = document.getElementById("jpSideAi");
+      if (aiEl) {
+        aiEl.className = "jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-bold transition " +
+          (onJpAi ? "text-white bg-rose-600 shadow-sm" : "text-rose-700 bg-rose-50/50 hover:bg-rose-100/70");
+      }
+      if (typeof this.syncJpSidebarAccordion === "function") {
+        this.syncJpSidebarAccordion();
+      }
     },
 
     saveJpProgress(skipCloudSync) {

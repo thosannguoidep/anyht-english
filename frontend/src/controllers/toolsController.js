@@ -27,6 +27,11 @@ Object.assign(window.App, {
     this._srsShortcutsBound = true;
 
     window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "b" || e.key === "B")) {
+        e.preventDefault();
+        if (typeof this.toggleSidebar === "function") this.toggleSidebar();
+        return;
+      }
       if (this.state.activeTab !== "srs") return;
       this.ensureSrsState();
 

@@ -49,14 +49,16 @@
   <!-- TOP NAVIGATION BAR -->
   <header class="h-14 sm:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 lg:px-6 flex items-center justify-between sticky top-0 z-40">
     <div class="flex items-center gap-2 sm:gap-5 min-w-0">
-      <!-- Mobile Drawer Toggle -->
+      <!-- Unified Sidebar Toggle (Mobile Drawer + Desktop Collapse/Expand) -->
       <button
+        id="headerSidebarToggleBtn"
         type="button"
-        onclick="App.toggleMobileSidebar()"
-        class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white active:bg-slate-100 text-slate-700 flex items-center justify-center transition shrink-0"
-        aria-label="Mở danh mục điều hướng"
+        onclick="App.toggleSidebar()"
+        title="Đóng / Mở thanh điều hướng bên trái (Ctrl + B)"
+        class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 flex items-center justify-center transition shrink-0"
+        aria-label="Đóng mở danh mục điều hướng"
       >
-        <i class="fa-solid fa-bars text-sm"></i>
+        <i id="headerSidebarToggleIcon" class="fa-solid fa-bars-staggered text-sm"></i>
       </button>
 
       <!-- Brand Logo -->
@@ -127,12 +129,24 @@
   <!-- MAIN WORKSPACE -->
   <div class="flex-1 flex max-w-[1480px] w-full mx-auto relative">
 
+    <!-- FLOATING RE-OPEN PILL ON DESKTOP WHEN SIDEBAR IS COLLAPSED -->
+    <button
+      id="desktopSidebarExpandTab"
+      type="button"
+      onclick="App.toggleDesktopSidebar(false)"
+      title="Mở lại thanh điều hướng (Ctrl + B)"
+      class="hidden fixed left-0 top-20 z-30 pl-2 pr-3 py-2 rounded-r-2xl bg-white/95 hover:bg-indigo-600 text-slate-700 hover:text-white border border-l-0 border-slate-200/90 shadow-md text-xs font-extrabold transition items-center gap-1.5"
+    >
+      <i class="fa-solid fa-angles-right text-[11px]"></i>
+      <span>Menu</span>
+    </button>
+
     <!-- LEFT NAVIGATION SIDEBAR -->
     <aside
       id="appSidebar"
-      class="fixed inset-y-0 left-0 z-50 w-[284px] max-w-[84vw] h-[100dvh] bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] transition-transform duration-200 ease-out overflow-y-auto overscroll-contain pb-safe"
+      class="sidebar-scroll fixed inset-y-0 left-0 z-50 w-[278px] max-w-[84vw] h-[100dvh] bg-white border-r border-slate-200/80 shrink-0 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] transition-transform duration-200 ease-out overflow-y-auto overscroll-contain pb-safe"
     >
-      <div class="p-4 space-y-5">
+      <div class="p-3.5 space-y-4">
         <!-- Mobile Drawer Header -->
         <div class="flex items-center justify-between lg:hidden pb-3 border-b border-slate-100">
           <div class="flex items-center gap-2">
@@ -161,12 +175,23 @@
         <div id="mobileAttendanceMount" class="md:hidden"></div>
 
         <!-- Primary Navigation -->
-        <div class="space-y-5" id="sidebarNav">
+        <div class="space-y-4" id="sidebarNav">
           <div>
-            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Lộ trình cốt lõi</p>
+            <div class="px-2.5 mb-1.5 flex items-center justify-between">
+              <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Lộ trình cốt lõi</p>
+              <button
+                type="button"
+                onclick="App.toggleDesktopSidebar(true)"
+                title="Thu gọn thanh điều hướng (Ctrl + B)"
+                class="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10.5px] font-semibold text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+              >
+                <i class="fa-solid fa-angles-left text-[9px]"></i>
+                <span>Ẩn thanh</span>
+              </button>
+            </div>
             <nav class="space-y-1">
-              <button type="button" onclick="App.switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-compass"></i>
                   </span>
@@ -174,71 +199,115 @@
                 </span>
               </button>
 
-              <button type="button" onclick="App.switchTab('roadmap48')" data-tab="roadmap48" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('roadmap48')" data-tab="roadmap48" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-layer-group"></i>
                   </span>
                   <span class="truncate">48 Ngày Lấy Gốc</span>
                 </span>
-                <span id="roadmap48Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0/48</span>
+                <span id="roadmap48Badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0/48</span>
               </button>
 
-              <div class="space-y-0.5">
-                <button type="button" onclick="App.switchTab('japanese_n5')" data-tab="japanese_n5" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                  <span class="flex items-center gap-3 min-w-0">
-                    <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-black text-xs shrink-0">
+              <!-- Collapsible Japanese JLPT N5–N1 Accordion Group -->
+              <div>
+                <button type="button" onclick="App.onJpSidebarClick()" data-tab="japanese_n5" class="nav-btn nav-btn-jp w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                  <span class="flex items-center gap-2.5 min-w-0">
+                    <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-jp font-black text-xs shrink-0">
                       あ
                     </span>
-                    <span class="truncate">Tiếng Nhật</span>
+                    <span class="truncate">Tiếng Nhật JLPT</span>
                   </span>
-                  <span id="japaneseN5Badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 shrink-0">0/111</span>
+                  <span class="flex items-center gap-1 shrink-0">
+                    <span id="japaneseN5Badge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80">0/111</span>
+                    <span
+                      id="jpSidebarChevronBtn"
+                      role="button"
+                      tabindex="0"
+                      title="Đóng / Mở danh sách cấp độ N5–N1"
+                      onclick="event.stopPropagation(); App.toggleJpSidebarMenu()"
+                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();App.toggleJpSidebarMenu();}"
+                      class="w-6 h-6 rounded-lg hover:bg-rose-100/80 text-slate-400 hover:text-rose-700 flex items-center justify-center transition"
+                    >
+                      <i id="jpSidebarChevronIcon" class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
+                    </span>
+                  </span>
                 </button>
-                <div class="ml-[1.35rem] pl-4 border-l border-slate-200/90 space-y-0.5">
-                  <button type="button" id="jpSideN5" onclick="App.openJpLevel('N5')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
-                    <span class="truncate">N5 · Bài 1–25</span>
-                    <span id="jpN5Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/25</span>
-                  </button>
-                  <button type="button" id="jpSideN4" onclick="App.openJpLevel('N4')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
-                    <span class="truncate">N4 · Bài 26–50</span>
-                    <span id="jpN4Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/25</span>
-                  </button>
-                  <button type="button" id="jpSideN3" onclick="App.openJpLevel('N3')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
-                    <span class="truncate">N3 · Chương 1–20</span>
-                    <span id="jpN3Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/20</span>
-                  </button>
-                  <button type="button" id="jpSideN2" onclick="App.openJpLevel('N2')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
-                    <span class="truncate">N2 · Chương 1–20</span>
-                    <span id="jpN2Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/20</span>
-                  </button>
-                  <button type="button" id="jpSideN1" onclick="App.openJpLevel('N1')" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition">
-                    <span class="truncate">N1 · Chương 1–21</span>
-                    <span id="jpN1Badge" class="text-[10.5px] font-mono font-bold text-slate-400">0/21</span>
-                  </button>
-                  <button type="button" id="jpSideAi" onclick="App.openJpAiSpeaking && App.openJpAiSpeaking()" class="jp-side-sub w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[12.5px] font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50/70 transition">
-                    <span class="truncate"><i class="fa-solid fa-microphone-lines text-[11px] mr-1"></i>Luyện Nói Nhật AI</span>
-                    <span id="jpSideAiBadge" class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Key</span>
-                  </button>
+
+                <div id="jpSidebarSubmenuWrap" class="jp-submenu-collapse">
+                  <div class="jp-submenu-inner">
+                    <div class="mt-1 ml-3.5 pl-2.5 pr-0.5 py-1 border-l-2 border-slate-200/90 space-y-0.5">
+                      <button type="button" id="jpSideN5" onclick="App.openJpLevel('N5')" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 text-center py-0.5 rounded text-[10px] font-mono font-extrabold bg-rose-100 text-rose-700 shrink-0">N5</span>
+                          <span class="truncate">Bài 1–25</span>
+                        </span>
+                        <span id="jpN5Badge" class="text-[10px] font-mono font-bold text-slate-400 shrink-0">0/25</span>
+                      </button>
+
+                      <button type="button" id="jpSideN4" onclick="App.openJpLevel('N4')" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 text-center py-0.5 rounded text-[10px] font-mono font-extrabold bg-indigo-100 text-indigo-700 shrink-0">N4</span>
+                          <span class="truncate">Bài 26–50</span>
+                        </span>
+                        <span id="jpN4Badge" class="text-[10px] font-mono font-bold text-slate-400 shrink-0">0/25</span>
+                      </button>
+
+                      <button type="button" id="jpSideN3" onclick="App.openJpLevel('N3')" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 text-center py-0.5 rounded text-[10px] font-mono font-extrabold bg-emerald-100 text-emerald-700 shrink-0">N3</span>
+                          <span class="truncate">Chương 1–20</span>
+                        </span>
+                        <span id="jpN3Badge" class="text-[10px] font-mono font-bold text-slate-400 shrink-0">0/20</span>
+                      </button>
+
+                      <button type="button" id="jpSideN2" onclick="App.openJpLevel('N2')" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 text-center py-0.5 rounded text-[10px] font-mono font-extrabold bg-violet-100 text-violet-700 shrink-0">N2</span>
+                          <span class="truncate">Chương 1–20</span>
+                        </span>
+                        <span id="jpN2Badge" class="text-[10px] font-mono font-bold text-slate-400 shrink-0">0/20</span>
+                      </button>
+
+                      <button type="button" id="jpSideN1" onclick="App.openJpLevel('N1')" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-6 text-center py-0.5 rounded text-[10px] font-mono font-extrabold bg-amber-100 text-amber-800 shrink-0">N1</span>
+                          <span class="truncate">Chương 1–21</span>
+                        </span>
+                        <span id="jpN1Badge" class="text-[10px] font-mono font-bold text-slate-400 shrink-0">0/21</span>
+                      </button>
+
+                      <div class="pt-1 mt-1 border-t border-slate-100">
+                        <button type="button" id="jpSideAi" onclick="App.openJpAiSpeaking && App.openJpAiSpeaking()" class="jp-side-sub w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[12px] font-bold text-rose-700 bg-rose-50/50 hover:bg-rose-100/70 transition">
+                          <span class="flex items-center gap-1.5 min-w-0">
+                            <i class="fa-solid fa-microphone-lines text-[11px] text-rose-600 shrink-0"></i>
+                            <span class="truncate">Kaiwa Nhật AI</span>
+                          </span>
+                          <span id="jpSideAiBadge" class="text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0">Key</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <button type="button" onclick="App.switchTab('it_esp_2')" data-tab="it_esp_2" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('it_esp_2')" data-tab="it_esp_2" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-rocket"></i>
                   </span>
                   <span class="truncate">Tiếng Anh CNTT 2</span>
                 </span>
-                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/90 shrink-0">Coming Soon</span>
+                <span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/90 shrink-0">Sắp mở</span>
               </button>
             </nav>
           </div>
 
           <div>
-            <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Kỹ năng & Ghi nhớ</p>
+            <p class="px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Kỹ năng & Ghi nhớ</p>
             <nav class="space-y-1">
-              <button type="button" onclick="App.switchTab('ai_speaking')" data-tab="ai_speaking" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('ai_speaking')" data-tab="ai_speaking" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-microphone-lines"></i>
                   </span>
@@ -247,24 +316,24 @@
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/80 shrink-0">EN·JP</span>
               </button>
 
-              <button type="button" onclick="App.switchTab('srs')" data-tab="srs" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('srs')" data-tab="srs" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-bolt-lightning"></i>
                   </span>
                   <span class="truncate">Flashcard Nhớ Lâu</span>
                 </span>
-                <span id="srsBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 shrink-0">0</span>
+                <span id="srsBadge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 shrink-0">0</span>
               </button>
 
-              <button type="button" onclick="App.switchTab('mistake_bank')" data-tab="mistake_bank" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 transition">
-                <span class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.switchTab('mistake_bank')" data-tab="mistake_bank" class="nav-btn w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] font-semibold text-slate-600 transition">
+                <span class="flex items-center gap-2.5 min-w-0">
                   <span class="nav-icon-wrap w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs shrink-0">
                     <i class="fa-solid fa-rotate"></i>
                   </span>
                   <span class="truncate">Ôn Tập Câu Sai</span>
                 </span>
-                <span id="mistakeBankBadge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0</span>
+                <span id="mistakeBankBadge" class="text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">0</span>
               </button>
             </nav>
           </div>
