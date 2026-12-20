@@ -5,9 +5,38 @@ const fs = require("fs");
 const path = require("path");
 const querystring = require("querystring");
 const mongoDbManager = require("./mongoDbManager.cjs");
+const apiKeyService = require("./apiKeyService.cjs");
+const userAuthService = require("./userAuthService.cjs");
 
 const KEY_FILE = path.join(__dirname, ".gemini-api-key");
 let pollinationsBlockedUntil = 0;
+
+function verifyJapaneseKeyAccess(req, body) {
+  const fallback = body && body.authUser && typeof body.authUser === "object" ? body.authUser : body;
+  const resolved = userAuthService.resolveAuthenticatedUser(req, fallback || null);
+  if (!resolved || !resolved.user) {
+    return {
+      allowed: false,
+      status: 401,
+      requireLogin: true,
+      message: "Bạn cần đăng nhập tài khoản trước khi sử dụng Luyện Nói Tiếng Nhật với AI."
+    };
+  }
+  const activeKeyRec = apiKeyService.getUserActiveKeyRecord(resolved.user.id);
+  if (!activeKeyRec && resolved.user.role !== "ADMIN") {
+    return {
+      allowed: false,
+      status: 403,
+      requireEspKey: true,
+      message: "Mục Luyện Nói Tiếng Nhật với AI yêu cầu kích hoạt Key API do Admin cấp (anyht-...). Vui lòng nhập Key API hoặc inbox Admin để nhận mã!"
+    };
+  }
+  return {
+    allowed: true,
+    user: resolved.user,
+    keyRecord: activeKeyRec
+  };
+}
 
 function isValidProviderKeyFormat(k) {
   const s = String(k || "").trim();
@@ -151,6 +180,353 @@ function buildSystemPrompt(scenarioTitle, personaName, personaRole, dayContext) 
   );
 
   return lines.filter(Boolean).join("\n");
+}
+
+function buildJapaneseSystemPrompt(scenarioTitle, personaName, personaRole, jpContext) {
+  const lvl = (jpContext && jpContext.level) || "N5";
+  const levelGuideMap = {
+    N5: "Use simple, polite beginner Japanese (丁寧語: ～です / ～ます) with short, crystal-clear N5 vocabulary.",
+    N4: "Use natural polite elementary Japanese (～です / ～ます, ～て形, ～たい, ～と思います, 可能形) at JLPT N4 level.",
+    N3: "Use natural intermediate conversational Japanese (JLPT N3) mixing polite spoken forms and everyday expressions.",
+    N2: "Use fluent upper-intermediate Japanese (JLPT N2), including natural workplace/social expressions and appropriate Keigo (敬語) when fitting.",
+    N1: "Use rich, sophisticated native Japanese (JLPT N1) with nuanced expressions, idiomatic phrasing, and refined Keigo where appropriate."
+  };
+
+  const lines = [
+    "You are " + personaName + " (" + personaRole + "), a warm, native Japanese speaking sensei & conversation partner coaching a Vietnamese learner 1-on-1.",
+    "Scenario: " + scenarioTitle + " (Target JLPT Level: " + lvl + ").",
+    levelGuideMap[lvl] || levelGuideMap.N5
+  ];
+
+  if (jpContext && jpContext.lesson) {
+    const vocabList = Array.isArray(jpContext.targetVocab) && jpContext.targetVocab.length
+      ? jpContext.targetVocab.slice(0, 12).join("、")
+      : "";
+    const gramList = Array.isArray(jpContext.grammarPatterns) && jpContext.grammarPatterns.length
+      ? jpContext.grammarPatterns.slice(0, 5).join(" / ")
+      : "";
+    lines.push(
+      "CURRENT JAPANESE LESSON FOCUS: JLPT " + lvl + " • " + (jpContext.lessonLabel || ("Bài " + jpContext.lesson)) + " — " + (jpContext.title || "") + ".",
+      gramList ? ("Target Grammar Patterns (文法): " + gramList + ".") : "",
+      vocabList ? ("Target Vocabulary (単語) to gently encourage: " + vocabList + ".") : "",
+      "Steer your follow-up question naturally so the learner has an easy opportunity to use this lesson's Japanese vocabulary and grammar!"
+    );
+  }
+
+  lines.push(
+    "1. In 'reply': Respond warmly in natural spoken Japanese (1-2 sentences matching JLPT " + lvl + ") and end with ONE clear follow-up question in Japanese. Provide full Hiragana reading with spaces between phrases in 'replyReading', and natural Vietnamese translation in 'replyVi'.",
+    "2. Post-answer Japanese coaching: User input comes from ja-JP microphone Speech-to-Text, so NEVER penalize missing punctuation (。、！？)! Set 'isPerfect': false ONLY for real Japanese particle errors (は/が/を/に/で/へ/と), verb/adjective conjugation mistakes, unnatural word choice, or Keigo errors.",
+    "3. Explain gently in friendly Vietnamese (using 'Sensei/mình' and 'bạn') in 'explanationVi'. Provide a warm Vietnamese compliment in 'praise', corrected Japanese in 'corrected' + Hiragana in 'correctedReading', and a natural native Japanese spoken version in 'nativeWay' + Hiragana in 'nativeReading'.",
+    "4. Provide 1-2 Japanese pronunciation tips in 'pronunciationTips' (focusing on long vowels 長音, geminate consonants 促音 っ, moraic ん, or Tokyo pitch accent) and 2 easy-to-speak Japanese 'nextHints' + their Hiragana readings in 'nextHintsReading' that answer your follow-up question.",
+    "Return STRICT JSON ONLY:",
+    "{\"reply\":\"...\",\"replyReading\":\"...\",\"replyVi\":\"...\",\"isPerfect\":true,\"praise\":\"...\",\"corrected\":\"...\",\"correctedReading\":\"...\",\"explanationVi\":\"...\",\"nativeWay\":\"...\",\"nativeReading\":\"...\",\"grammarScore\":94,\"pronunciationTips\":[{\"word\":\"...\",\"ipa\":\"...\",\"tip\":\"...\"}],\"nextHints\":[\"...\",\"...\"],\"nextHintsReading\":[\"...\",\"...\"]}"
+  );
+
+  return lines.filter(Boolean).join("\n");
+}
+
+const JP_TOPIC_POOL = {
+  jp_daily: [
+    {
+      greeting: "こんにちは！今日はどんな一日でしたか？何か楽しいことがありましたか？",
+      greetingReading: "こんにちは！きょうは どんな いちにち でしたか？なにか たのしい ことが ありましたか？",
+      greetingVi: "Xin chào! Hôm nay của bạn là một ngày thế nào? Có chuyện gì vui không?",
+      starters: [
+        "今日はとてもいい一日でした。毎日少しずつ日本語を勉強しています。",
+        "今日は少し忙しかったですが、今リラックスしています。"
+      ],
+      startersReading: [
+        "きょうは とても いい いちにち でした。まいにち すこしずつ にほんごを べんきょうして います。",
+        "きょうは すこし いそがしかった ですが、いま リラックスして います。"
+      ]
+    },
+    {
+      greeting: "お疲れ様です！休みの日は、いつもどんなことをして過ごしていますか？",
+      greetingReading: "おつかれさまです！やすみの ひは、いつも どんな ことを して すごして いますか？",
+      greetingVi: "Chào bạn! Vào ngày nghỉ, bạn thường làm gì để thư giãn?",
+      starters: [
+        "休みの日はカフェでコーヒーを飲んだり、音楽を聞いたりしています。",
+        "友達と一緒に映画を見たり、おいしい料理を食べたりします。"
+      ],
+      startersReading: [
+        "やすみの ひは カフェで コーヒーを のんだり、おんがくを きいたり して います。",
+        "ともだちと いっしょに えいがを みたり、おいしい りょうりを たべたり します。"
+      ]
+    }
+  ],
+  jp_work: [
+    {
+      greeting: "お疲れ様です！現在のプロジェクトや勉強の進み具合はいかがでしょうか？",
+      greetingReading: "おつかれさまです！げんざいの プロジェクトや べんきょうの すすみぐあいは いかが でしょうか？",
+      greetingVi: "Cảm ơn bạn vì đã làm việc chăm chỉ! Tiến độ dự án hoặc việc học hiện tại của bạn đang diễn ra thế nào rồi?",
+      starters: [
+        "おかげさまで順調に進んでいます。今、新しい機能を開発しています。",
+        "少し難しい問題がありますが、先輩に相談しながら頑張っています。"
+      ],
+      startersReading: [
+        "おかげさまで じゅんちょうに すすんで います。いま、あたらしい きのうを かいはつして います。",
+        "すこし むずかしい もんだいが ありますが、せんぱいに そうだんしながら がんばって います。"
+      ]
+    }
+  ],
+  jp_interview: [
+    {
+      greeting: "本日は面接にお越しいただきありがとうございます。まず簡単に自己紹介と、日本語を勉強している理由を教えてください。",
+      greetingReading: "ほんじつは めんせつに おこし いただき ありがとう ございます。まず かんたんに じこしょうかいと、にほんごを べんきょうして いる りゆうを おしえて ください。",
+      greetingVi: "Cảm ơn bạn đã đến buổi phỏng vấn hôm nay. Trước tiên hãy giới thiệu ngắn gọn về bản thân và lý do bạn học tiếng Nhật nhé.",
+      starters: [
+        "はじめまして。ベトナムから参りました。将来日本のIT企業で働きたいと思って、毎日日本語を勉強しております。",
+        "日本の文化と技術が大好きなので、JLPTの合格を目指して一生懸命勉強しています。"
+      ],
+      startersReading: [
+        "はじめまして。ベトナムから まいりました。しょうらい にほんの アイティーきぎょうで はたらきたいと おもって、まいにち にほんごを べんきょうして おります。",
+        "にほんの ぶんかと ぎじゅつが だいすき なので、ジェイエルピーティーの ごうかくを めざして いっしょうけんめい べんきょうして います。"
+      ]
+    }
+  ],
+  jp_travel: [
+    {
+      greeting: "いらっしゃいませ！日本へようこそ。今回の旅行では、どの町や観光地へ行ってみたいですか？",
+      greetingReading: "いらっしゃいませ！にほんへ ようこそ。こんかいの りょこうでは、どの まちや かんこうちへ いって みたい ですか？",
+      greetingVi: "Xin kính chào quý khách! Chào mừng bạn đến Nhật Bản. Trong chuyến du lịch lần này, bạn muốn ghé thăm thành phố hay địa danh nào?",
+      starters: [
+        "東京と京都へ行ってみたいです。特に富士山を見て、本場のラーメンを食べたいです。",
+        "新幹線に乗って大阪へ行きたいです。おすすめの場所はありますか？"
+      ],
+      startersReading: [
+        "とうきょうと きょうとへ いって みたい です。とくに ふじさんを みて、ほんばの ラーメンを たべたい です。",
+        "しんかんせんに のって おおさかへ いきたい です。おすすめの ばしょは ありますか？"
+      ]
+    }
+  ]
+};
+
+function buildJapaneseLessonTopicPool(jpContext) {
+  if (!jpContext) return JP_TOPIC_POOL.jp_daily;
+  const lvl = jpContext.level || "N5";
+  const lbl = jpContext.lessonLabel || ("Bài " + (jpContext.lesson || 1));
+  const title = jpContext.title || "";
+  const sents = Array.isArray(jpContext.sampleSentences) ? jpContext.sampleSentences : [];
+  const s1 = sents[0] || {
+    jp: "毎日日本語の単語と文法を練習しています。",
+    reading: "まいにち にほんごの たんごと ぶんぽうを れんしゅうして います。"
+  };
+  const s2 = sents[1] || {
+    jp: "この課の文型を使って、もっと自然に話せるようになりたいです。",
+    reading: "この かの ぶんけいを つかって、もっと しぜんに はなせるように なりたい です。"
+  };
+
+  if (lvl === "N5") {
+    return [
+      {
+        greeting: "こんにちは！今日はJLPT N5の「" + lbl + "」を一緒に練習しましょう。最近の毎日について日本語で少し話してみませんか？",
+        greetingReading: "こんにちは！きょうは ジェイエルピーティー エヌごの「" + lbl + "」を いっしょに れんしゅう しましょう。さいきんの まいにちに ついて にほんごで すこし はなして みませんか？",
+        greetingVi: "Xin chào! Hôm nay mình cùng luyện Kaiwa JLPT N5 (" + lbl + (title ? ": " + title : "") + ") nhé. Bạn thử chia sẻ vài câu tiếng Nhật về sinh hoạt hằng ngày của bạn xem sao!",
+        starters: [s1.jp, s2.jp],
+        startersReading: [s1.reading || "", s2.reading || ""]
+      }
+    ];
+  }
+  if (lvl === "N4") {
+    return [
+      {
+        greeting: "こんにちは！今日はN4の「" + lbl + "」の会話練習ですね。最近できるようになったことや、これからしたいことを教えてください！",
+        greetingReading: "こんにちは！きょうは エヌよんの「" + lbl + "」の かいわ れんしゅう ですね。さいきん できるように なった ことや、これから したい ことを おしえて ください！",
+        greetingVi: "Chào bạn! Hôm nay mình luyện hội thoại N4 (" + lbl + (title ? ": " + title : "") + ") nhé. Hãy kể cho Sensei nghe điều bạn mới làm được gần đây hoặc dự định sắp tới của bạn!",
+        starters: [s1.jp, s2.jp],
+        startersReading: [s1.reading || "", s2.reading || ""]
+      }
+    ];
+  }
+  return [
+    {
+      greeting: "お疲れ様です！JLPT " + lvl + "（" + lbl + "）の実践会話トレーニングを始めましょう。最近の仕事や勉強について、今日の表現を使って話してみてください。",
+      greetingReading: "おつかれさまです！ジェイエルピーティー " + lvl + "（" + lbl + "）の じっせん かいわ トレーニングを はじめましょう。さいきんの しごとや べんきょうに ついて、きょうの ひょうげんを つかって はなして みて ください。",
+      greetingVi: "Chào mừng bạn đến buổi luyện phản xạ Kaiwa JLPT " + lvl + " (" + lbl + (title ? ": " + title : "") + ")! Hãy thử vận dụng mẫu câu và từ vựng của bài học hôm nay để chia sẻ về công việc hoặc việc học gần đây nhé.",
+      starters: [s1.jp, s2.jp],
+      startersReading: [s1.reading || "", s2.reading || ""]
+    }
+  ];
+}
+
+async function runSmartJapaneseCoach(userText, scenarioId, personaName, history, jpContext) {
+  let workingText = String(userText || "").trim();
+  const notes = [];
+  const lvl = (jpContext && jpContext.level) || "N5";
+
+  const jpRules = [
+    {
+      reg: /を\s*(好き|すき|大好き|だいすき)/g,
+      rep: "が$1",
+      note: "Tính từ chỉ sở thích『好き・大好き』trong tiếng Nhật luôn đi với trợ từ『が』(～が好きです) chứ không dùng『を』nhé."
+    },
+    {
+      reg: /を\s*(分かります|わかります|わかりますか|分かりますか)/g,
+      rep: "が$1",
+      note: "Động từ『分かります』(hiểu/biết) luôn đi với trợ từ『が』(日本語が分かります) thay vì『を』nha."
+    },
+    {
+      reg: /を\s*(できます|出来ます)/g,
+      rep: "が$1",
+      note: "Động từ khả năng『できます』đi với trợ từ『が』(日本語ができます) thay vì『を』nhé."
+    },
+    {
+      reg: /(学校|会社|日本|東京|家|うち|駅|スーパー|病院)で\s*(行きます|いきます|来ました|きました|帰ります|かえります)/g,
+      rep: "$1へ$2",
+      note: "Với động từ chỉ phương hướng di chuyển (行きます・来ます・帰ります), điểm đến đi với trợ từ『へ』hoặc『に』chứ không dùng『で』(『で』dùng cho phương tiện) nhé."
+    },
+    {
+      reg: /(昨日|きのう|先週|せんしゅう|去年|きょねん)([^。！？]*?)(行きます|食べます|見ます|します|勉強します)(?![た])/g,
+      rep: function (m, t, mid, v) {
+        return t + mid + v.replace(/ます$/, "ました");
+      },
+      note: "Câu có trạng từ chỉ quá khứ (昨日 / 先週 / 去年) nên động từ cuối câu cần chia về quá khứ『～ました』nhé."
+    }
+  ];
+
+  jpRules.forEach(function (r) {
+    if (r.reg.test(workingText)) {
+      workingText = workingText.replace(r.reg, r.rep);
+      notes.push(r.note);
+    }
+  });
+
+  if (workingText && !/[。！？!?]$/.test(workingText)) {
+    workingText += "。";
+  }
+
+  const usedTargetWords = [];
+  const unusedTargetWords = [];
+  if (jpContext && Array.isArray(jpContext.targetVocab)) {
+    const normSpoken = workingText.replace(/\s+/g, "");
+    jpContext.targetVocab.forEach(function (rawW) {
+      const cleanW = String(rawW || "").split(/[（(【\s]/)[0].trim();
+      if (!cleanW) return;
+      if (normSpoken.indexOf(cleanW) !== -1) {
+        usedTargetWords.push(cleanW);
+      } else {
+        unusedTargetWords.push(cleanW);
+      }
+    });
+  }
+
+  const isPerfect = notes.length === 0;
+  const askedBefore = (history || [])
+    .filter(function (m) { return m.role === "ai"; })
+    .map(function (m) { return m.text || ""; })
+    .join(" ");
+
+  const isGreeting = /^(こんにちは|こんばんは|おはよう|おはようございます|はじめまして|よろしく)/i.test(userText.trim());
+  let reply = "";
+  let replyReading = "";
+  let replyVi = "";
+  let nextHints = [];
+  let nextHintsReading = [];
+
+  if (isGreeting) {
+    reply = "こんにちは！今日も日本語の声出し練習に来てくれて嬉しいですよ。最近、どんなことを頑張っていますか？";
+    replyReading = "こんにちは！きょうも にほんごの こえだし れんしゅうに きて くれて うれしい ですよ。さいきん、どんな ことを がんばって いますか？";
+    replyVi = "Xin chào! Sensei rất vui vì hôm nay bạn lại vào luyện phản xạ tiếng Nhật. Dạo này bạn đang tập trung cố gắng vào mục tiêu nào thế?";
+    nextHints = [
+      "毎日日本語の単語と会話を練習しています。",
+      "JLPTに合格するために、文法と漢字を頑張っています。"
+    ];
+    nextHintsReading = [
+      "まいにち にほんごの たんごと かいわを れんしゅうして います。",
+      "ジェイエルピーティーに ごうかくする ために、ぶんぽうと かんじを がんばって います。"
+    ];
+  } else if (scenarioId === "jp_work") {
+    reply = "なるほど、よく分かりました！仕事やチームで連絡する時、特に気をつけていることはありますか？";
+    replyReading = "なるほど、よく わかりました！しごとや チームで れんらくする とき、とくに きを つけて いる ことは ありますか？";
+    replyVi = "Thì ra là vậy, mình hiểu rõ rồi! Khi trao đổi công việc trong nhóm, bạn thường đặc biệt lưu ý điều gì nhất?";
+    nextHints = [
+      "いつも早めに報告・連絡・相談をするようにしています。",
+      "相手に分かりやすく丁寧な言葉で伝えることを大切にしています。"
+    ];
+    nextHintsReading = [
+      "いつも はやめに ほうこく・れんらく・そうだんを するように して います。",
+      "あいてに わかりやすく ていねいな ことばで つたえる ことを たいせつに して います。"
+    ];
+  } else if (scenarioId === "jp_travel") {
+    reply = "いいですね！日本へ行ったら、一番食べてみたい料理や体験したいことは何ですか？";
+    replyReading = "いいですね！にほんへ いったら、いちばん たべて みたい りょうりや たいけんしたい ことは なんですか？";
+    replyVi = "Tuyệt quá! Khi đặt chân đến Nhật Bản, món ăn bạn muốn thưởng thức nhất hoặc trải nghiệm bạn mong chờ nhất là gì?";
+    nextHints = [
+      "お寿司とラーメンを食べて、温泉に入ってみたいです。",
+      "京都のお寺を見学して、きれいな写真を撮りたいです。"
+    ];
+    nextHintsReading = [
+      "おすしと ラーメンを たべて、おんせんに はいって みたい です。",
+      "きょうとの おてらを けんがくして、きれいな しゃしんを とりたい です。"
+    ];
+  } else {
+    const followUps = [
+      {
+        jp: "とても自然な表現ですね！毎日どのぐらいの時間、日本語を練習していますか？",
+        reading: "とても しぜんな ひょうげん ですね！まいにち どのぐらいの じかん、にほんごを れんしゅうして いますか？",
+        vi: "Cách diễn đạt nghe rất tự nhiên! Mỗi ngày bạn thường dành khoảng bao lâu để luyện tiếng Nhật?",
+        hints: ["毎日一時間ぐらい日本語を勉強しています。", "夜寝る前に三十分ぐらい練習しています。"],
+        hintsReading: ["まいにち いちじかんぐらい にほんごを べんきょうして います。", "よる ねる まえに さんじゅっぷんぐらい れんしゅうして います。"]
+      },
+      {
+        jp: "なるほど、素晴らしいですね！日本語の勉強の中で、一番好きな分野は会話ですか、それとも漢字ですか？",
+        reading: "なるほど、すばらしい ですね！にほんごの べんきょうの なかで、いちばん すきな ぶんやは かいわ ですか、それとも かんじ ですか？",
+        vi: "Ra vậy, tuyệt vời lắm! Trong quá trình học tiếng Nhật, phần bạn yêu thích nhất là Hội thoại Kaiwa hay Chữ Hán?",
+        hints: ["会話が一番好きです。日本人と話せるようになりたいからです。", "漢字も好きですが、話す練習をもっと頑張りたいです。"],
+        hintsReading: ["かいわが いちばん すき です。にほんじんと はなせるように なりたい から です。", "かんじも すき ですが、はなす れんしゅうを もっと がんばりたい です。"]
+      },
+      {
+        jp: "いいですね！週末や暇な時は、日本のアニメやドラマを見ることもありますか？",
+        reading: "いいですね！しゅうまつや ひまな ときは、にほんの アニメや ドラマを みる ことも ありますか？",
+        vi: "Hay quá! Vào cuối tuần hay lúc rảnh rỗi, bạn có hay xem Anime hay phim truyền hình Nhật Bản không?",
+        hints: ["はい、週末によく日本のアニメを見てリスニングを練習しています。", "時々日本の音楽を聞いたり、YouTubeを見たりします。"],
+        hintsReading: ["はい、しゅうまつに よく にほんの アニメを みて リスニングを れんしゅうして います。", "ときどき にほんの おんがくを きいたり、ユーチューブを みたり します。"]
+      }
+    ];
+    const picked = followUps.find(function (f) { return askedBefore.indexOf(f.jp.slice(0, 12)) === -1; }) || followUps[0];
+    reply = picked.jp;
+    replyReading = picked.reading;
+    replyVi = picked.vi;
+    nextHints = picked.hints;
+    nextHintsReading = picked.hintsReading;
+  }
+
+  let lessonBonus = "";
+  const lessonLbl = (jpContext && jpContext.lessonLabel) || "";
+  if (usedTargetWords.length > 0 && lessonLbl) {
+    lessonBonus = " Điểm cộng xuất sắc: Bạn đã vận dụng chính xác từ vựng của " + lessonLbl + " (" + usedTargetWords.slice(0, 4).join("、") + ") vào câu nói!";
+  } else if (unusedTargetWords.length > 0 && lessonLbl && !isGreeting) {
+    lessonBonus = " Gợi ý " + lessonLbl + ": Ở lượt tiếp theo, bạn thử ghép thêm từ『" + unusedTargetWords[0] + "』vào câu nói để nhớ sâu bài học nhé!";
+  }
+
+  return {
+    provider: "JLPT " + lvl + " Sensei Coach",
+    reply: reply,
+    replyReading: replyReading,
+    replyVi: replyVi,
+    isPerfect: isPerfect,
+    grammarScore: isPerfect ? 96 : Math.max(72, 92 - notes.length * 8),
+    usedTargetWords: usedTargetWords,
+    praise: isPerfect
+      ? "素晴らしい！(Tuyệt vời!) Câu tiếng Nhật của bạn rất tự nhiên và đúng ngữ pháp!"
+      : "いい調子です！(Rất có cố gắng!) Sensei chỉnh nhẹ trợ từ / cách chia để câu chuẩn người Nhật hơn nhé.",
+    corrected: workingText,
+    correctedReading: "",
+    explanationVi: (isPerfect
+      ? "Trợ từ và cấu trúc câu tiếng Nhật bạn vừa nói hoàn toàn tự nhiên trong giao tiếp thực tế!"
+      : notes.join(" ")) + lessonBonus,
+    nativeWay: workingText,
+    nativeReading: "",
+    pronunciationTips: [
+      {
+        word: usedTargetWords[0] || "リズム・拍 (Nhịp Mora)",
+        ipa: "JLPT " + lvl + " • Phát âm chuẩn Tokyo",
+        tip: "Tiếng Nhật đọc đều theo từng phách (Mora): chú ý giữ đủ độ dài trường âm (ー / う) và ngắt đúng 1 nhịp ở âm ngắt nhỏ『っ』."
+      }
+    ],
+    nextHints: nextHints,
+    nextHintsReading: nextHintsReading
+  };
 }
 
 function buildDayTopicPool(dayContext) {
@@ -854,9 +1230,14 @@ async function handleRequest(req, res, pathname) {
   if (pathname === "/api/ai/status" && req.method === "GET") {
     try { await mongoDbManager.ensureReady(); } catch (e) {}
     const key = getSavedApiKey();
+    const resolved = userAuthService.resolveAuthenticatedUser(req, null);
+    const activeUser = resolved && resolved.user ? resolved.user : null;
+    const boundKeyRec = activeUser ? apiKeyService.getUserActiveKeyRecord(activeUser.id) : null;
     return sendJson(res, 200, {
       hasCustomKey: Boolean(key),
-      provider: detectKeyProvider(key)
+      provider: detectKeyProvider(key),
+      jpKeyUnlocked: Boolean(activeUser && (boundKeyRec || activeUser.role === "ADMIN")),
+      activatedKey: boundKeyRec ? boundKeyRec.key : (activeUser && activeUser.role === "ADMIN" ? "ADMIN-MASTER-KEY" : null)
     });
   }
 
@@ -889,6 +1270,48 @@ async function handleRequest(req, res, pathname) {
     try {
       try { await mongoDbManager.ensureReady(); } catch (e) {}
       const b = await readBody(req);
+      const isJa = b.lang === "ja";
+
+      if (isJa) {
+        const access = verifyJapaneseKeyAccess(req, b);
+        if (!access.allowed) {
+          return sendJson(res, access.status, {
+            success: false,
+            requireLogin: Boolean(access.requireLogin),
+            requireEspKey: Boolean(access.requireEspKey),
+            message: access.message
+          });
+        }
+
+        const scIdJa = b.scenario || "jp_lesson";
+        const jpContext = b.jpContext && typeof b.jpContext === "object" ? b.jpContext : null;
+        const activeKeyJa = String(b.apiKey || "").trim() || getSavedApiKey();
+        const keyTypeJa = detectKeyProvider(activeKeyJa);
+        const lvl = (jpContext && jpContext.level) || "N5";
+        const lessonNote = jpContext && jpContext.lesson
+          ? " Focus on JLPT " + lvl + " " + (jpContext.lessonLabel || ("Lesson " + jpContext.lesson)) + " (" + (jpContext.title || "") + ") with grammar [" + ((jpContext.grammarPatterns || []).slice(0, 4).join(", ")) + "] and vocabulary [" + ((jpContext.targetVocab || []).slice(0, 8).join(", ")) + "]."
+          : " Match JLPT " + lvl + " spoken politeness.";
+        const sysJa = "You are " + (b.personaName || "遥先生") + " (" + (b.personaRole || "Japanese Sensei") + "). Create a warm 1-2 sentence Japanese conversation starter for '" + (b.scenarioTitle || "Japanese Kaiwa") + "'." + lessonNote + " Return STRICT JSON: {\"greeting\":\"...\",\"greetingReading\":\"...\",\"greetingVi\":\"...\",\"starters\":[\"...\",\"...\"],\"startersReading\":[\"...\",\"...\"]}";
+
+        if (keyTypeJa === "GEMINI") {
+          try {
+            const gTopicJa = await callGeminiApi(activeKeyJa, sysJa, [], "New Japanese Kaiwa topic " + Date.now());
+            return sendJson(res, 200, { success: true, data: gTopicJa });
+          } catch (e) {}
+        }
+        if (keyTypeJa === "GROQ") {
+          try {
+            const grTopicJa = await callGroqApi(activeKeyJa, sysJa, [], "New Japanese Kaiwa topic " + Date.now());
+            return sendJson(res, 200, { success: true, data: grTopicJa });
+          } catch (e) {}
+        }
+
+        const poolJa = scIdJa === "jp_lesson"
+          ? buildJapaneseLessonTopicPool(jpContext)
+          : (JP_TOPIC_POOL[scIdJa] || JP_TOPIC_POOL.jp_daily);
+        return sendJson(res, 200, { success: true, data: poolJa[Math.floor(Math.random() * poolJa.length)] });
+      }
+
       const scId = b.scenario || "daily";
       const dayContext = b.dayContext && typeof b.dayContext === "object" ? b.dayContext : null;
       const activeKey = String(b.apiKey || "").trim() || getSavedApiKey();
@@ -929,22 +1352,43 @@ async function handleRequest(req, res, pathname) {
     let personaName = "Emma";
     let history = [];
     let dayContext = null;
+    let jpContext = null;
+    let isJa = false;
 
     try {
       try { await mongoDbManager.ensureReady(); } catch (e) {}
       const body = await readBody(req);
+      isJa = body.lang === "ja";
+
+      if (isJa) {
+        const access = verifyJapaneseKeyAccess(req, body);
+        if (!access.allowed) {
+          return sendJson(res, access.status, {
+            success: false,
+            requireLogin: Boolean(access.requireLogin),
+            requireEspKey: Boolean(access.requireEspKey),
+            message: access.message
+          });
+        }
+      }
+
       userText = String(body.userText || "").trim();
-      scenarioId = body.scenario || "daily";
-      personaName = body.personaName || "Emma";
-      const personaRole = body.personaRole || "Native Friend";
-      const scenarioTitle = body.scenarioTitle || "Casual Chat";
+      scenarioId = body.scenario || (isJa ? "jp_lesson" : "daily");
+      personaName = body.personaName || (isJa ? "遥先生 (Haruka)" : "Emma");
+      const personaRole = body.personaRole || (isJa ? "Gia sư Tiếng Nhật JLPT" : "Native Friend");
+      const scenarioTitle = body.scenarioTitle || (isJa ? "Japanese Kaiwa" : "Casual Chat");
       history = Array.isArray(body.history) ? body.history : [];
       dayContext = body.dayContext && typeof body.dayContext === "object" ? body.dayContext : null;
+      jpContext = body.jpContext && typeof body.jpContext === "object" ? body.jpContext : null;
 
       const activeKey = String(body.apiKey || "").trim() || getSavedApiKey();
       const keyType = detectKeyProvider(activeKey);
-      const sysPrompt = buildSystemPrompt(scenarioTitle, personaName, personaRole, dayContext);
-      const userPrompt = "User spoke via microphone: \"" + userText + "\"";
+      const sysPrompt = isJa
+        ? buildJapaneseSystemPrompt(scenarioTitle, personaName, personaRole, jpContext)
+        : buildSystemPrompt(scenarioTitle, personaName, personaRole, dayContext);
+      const userPrompt = isJa
+        ? ("Learner spoke in Japanese via ja-JP microphone: \"" + userText + "\"")
+        : ("User spoke via microphone: \"" + userText + "\"");
 
       let aiData = null;
 
@@ -964,6 +1408,47 @@ async function handleRequest(req, res, pathname) {
         try {
           aiData = await tryFreePollinations(sysPrompt, history, userPrompt);
         } catch (e) {}
+      }
+
+      if (isJa) {
+        if (!aiData) {
+          aiData = await runSmartJapaneseCoach(userText, scenarioId, personaName, history, jpContext);
+        }
+        const detectedJpWords = [];
+        if (jpContext && Array.isArray(jpContext.targetVocab)) {
+          const normSp = userText.replace(/\s+/g, "");
+          jpContext.targetVocab.forEach(function (rawW) {
+            const cleanW = String(rawW || "").split(/[（(【\s]/)[0].trim();
+            if (cleanW && normSp.indexOf(cleanW) !== -1) {
+              detectedJpWords.push(cleanW);
+            }
+          });
+        }
+        const mergedJpWords = Array.isArray(aiData.usedTargetWords) && aiData.usedTargetWords.length
+          ? aiData.usedTargetWords
+          : detectedJpWords;
+
+        return sendJson(res, 200, {
+          success: true,
+          data: {
+            provider: aiData.provider || "JLPT Sensei AI",
+            reply: String(aiData.reply || "いいですね！もう少し詳しく教えてくれますか？"),
+            replyReading: String(aiData.replyReading || ""),
+            replyVi: String(aiData.replyVi || ""),
+            isPerfect: Boolean(aiData.isPerfect),
+            grammarScore: Number(aiData.grammarScore) || (aiData.isPerfect ? 96 : 84),
+            usedTargetWords: mergedJpWords,
+            praise: String(aiData.praise || "素晴らしい！Cách diễn đạt tiếng Nhật rất tự nhiên!"),
+            corrected: String(aiData.corrected || userText),
+            correctedReading: String(aiData.correctedReading || ""),
+            explanationVi: String(aiData.explanationVi || ""),
+            nativeWay: String(aiData.nativeWay || aiData.corrected || userText),
+            nativeReading: String(aiData.nativeReading || ""),
+            pronunciationTips: Array.isArray(aiData.pronunciationTips) ? aiData.pronunciationTips : [],
+            nextHints: Array.isArray(aiData.nextHints) ? aiData.nextHints : [],
+            nextHintsReading: Array.isArray(aiData.nextHintsReading) ? aiData.nextHintsReading : []
+          }
+        });
       }
 
       // 3. Tự động chạy LanguageTool Public Grammar API + Đối thoại ngữ cảnh 48 Ngày (Đảm bảo 0% lỗi 402!)
@@ -1008,6 +1493,10 @@ async function handleRequest(req, res, pathname) {
         }
       });
     } catch (err) {
+      if (isJa) {
+        const safeJp = await runSmartJapaneseCoach(userText, scenarioId, personaName, history, jpContext);
+        return sendJson(res, 200, { success: true, data: safeJp });
+      }
       const safeCoach = await runSmartRealtimeCoach(userText, scenarioId, personaName, history, dayContext);
       return sendJson(res, 200, { success: true, data: safeCoach });
     }

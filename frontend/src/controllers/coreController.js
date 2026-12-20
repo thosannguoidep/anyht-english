@@ -1180,7 +1180,7 @@ window.App = {
 
   hasEspKeyAccess() {
     const u = this.getAuthenticatedUser();
-    return Boolean(u && u.espUnlocked === true);
+    return Boolean(u && (u.espUnlocked === true || u.role === "ADMIN"));
   },
 
   onAuthStateChanged(authUser) {
@@ -1192,6 +1192,9 @@ window.App = {
     this.loadUserStudyProgress(authUser || null);
     this.loadJpProgress?.(authUser || null);
     this.loadMistakeBank?.();
+    if (window.AiSpeakingCoach && typeof window.AiSpeakingCoach.onAuthChanged === "function") {
+      window.AiSpeakingCoach.onAuthChanged();
+    }
     const nextDay = this.getNextRecommendedRoadmapDay();
     this.state.activeRoadmapDay = nextDay;
     const dayObj = (window.Roadmap48Data?.days || []).find(d => d.day === nextDay);
@@ -1482,6 +1485,17 @@ window.App = {
         tacn1Badge.className =
           "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 shrink-0 inline-flex items-center gap-1";
         tacn1Badge.innerHTML = '<i class="fa-solid fa-lock text-[9px] text-amber-600"></i><span>Key</span>';
+      }
+    }
+
+    const jpSideAiBadge = document.getElementById("jpSideAiBadge");
+    if (jpSideAiBadge) {
+      if (espUnlocked) {
+        jpSideAiBadge.className = "text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+        jpSideAiBadge.innerHTML = "✓ Key";
+      } else {
+        jpSideAiBadge.className = "text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-0.5";
+        jpSideAiBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
       }
     }
 
@@ -1869,7 +1883,7 @@ window.App = {
       archive: "Kho Lưu Trữ Học Phần — Tiếng Anh CNTT 1",
       it_esp: "Kho Lưu Trữ • Tiếng Anh Chuyên Ngành CNTT 1",
       tacn1_final: "Kho Lưu Trữ • Ôn Tập & Thi Thử Cuối Kỳ TACN 1",
-      ai_speaking: "Luyện Nói Phản Xạ 1-1 Cùng AI",
+      ai_speaking: "Luyện Nói Phản Xạ 1-1 Cùng AI (Tiếng Anh & Tiếng Nhật)",
       srs: "Flashcard Ghi Nhớ Dài Hạn (SM-2)",
       mistake_bank: "Sổ Tay Ôn Tập Câu Sai",
       admin: "Quản Trị Học Liệu & Hệ Thống"
@@ -2788,6 +2802,10 @@ window.App = {
                   <span>Học N1</span>
                   <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </button>
+                <button type="button" onclick="App.openJpAiSpeaking && App.openJpAiSpeaking()" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-display font-extrabold shadow-sm inline-flex items-center gap-1.5 transition" title="Luyện nói Tiếng Nhật 1-1 với AI Sensei (Kết hợp Key API)">
+                  <i class="fa-solid fa-microphone-lines text-rose-400 text-[11px]"></i>
+                  <span>Kaiwa AI</span>
+                </button>
               </div>
             </div>
           </div>
@@ -2827,23 +2845,28 @@ window.App = {
               </div>
             </div>
 
-            <!-- AI Speaking Card -->
+            <!-- AI Speaking Card (English & Japanese JLPT) -->
             <div onclick="App.switchTab('ai_speaking')" class="academic-card academic-card-interactive p-5 cursor-pointer space-y-3 border-rose-100 bg-gradient-to-br from-white to-rose-50/40">
               <div class="flex items-center justify-between">
                 <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center text-sm shadow-sm">
                   <i class="fa-solid fa-microphone-lines"></i>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Đối thoại trực tiếp</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold">Anh & Nhật (N5–N1)</span>
               </div>
               <div>
-                <h3 class="text-sm font-display font-extrabold text-slate-900">Luyện Nói Tiếng Anh 1-1 Cùng AI</h3>
+                <h3 class="text-sm font-display font-extrabold text-slate-900">Luyện Nói 1-1 Cùng AI (Anh & Nhật)</h3>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Thực hành 4 tình huống thực tế (Đời thường, Họp dự án IT, Phỏng vấn xin việc, Du lịch) kèm sửa lỗi tự nhiên.
+                  Luyện phát âm & hội thoại Tiếng Anh 48 Ngày hoặc Kaiwa Tiếng Nhật JLPT N5–N1 cùng AI Sensei (kết hợp Key API & Gemini/Groq).
                 </p>
               </div>
-              <div class="text-xs font-bold text-rose-600 flex items-center gap-1.5">
-                <span>Bắt đầu hội thoại</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              <div class="flex flex-wrap items-center gap-2 pt-0.5" onclick="event.stopPropagation()">
+                <button type="button" onclick="window.AiSpeakingCoach ? (window.AiSpeakingCoach.lang='en', App.switchTab('ai_speaking')) : App.switchTab('ai_speaking')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold transition">
+                  🇬🇧 Tiếng Anh
+                </button>
+                <button type="button" onclick="App.openJpAiSpeaking ? App.openJpAiSpeaking() : App.switchTab('ai_speaking')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition inline-flex items-center gap-1.5">
+                  <span>🇯🇵 Tiếng Nhật AI</span>
+                  <span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[9.5px] font-mono">${espUnlocked ? "✓ KEY" : "KEY"}</span>
+                </button>
               </div>
             </div>
 

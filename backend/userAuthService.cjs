@@ -326,8 +326,8 @@ function sanitizeUser(u) {
     bio: u.bio || "",
     passwordSetByUser: Boolean(u.passwordSetByUser),
     role: u.role || "STUDENT",
-    espUnlocked: Boolean(activeKeyRec),
-    activatedKey: activeKeyRec ? activeKeyRec.key : null,
+    espUnlocked: Boolean(activeKeyRec) || u.role === "ADMIN",
+    activatedKey: activeKeyRec ? activeKeyRec.key : (u.role === "ADMIN" ? "ADMIN-MASTER-KEY" : null),
     activatedAt: activeKeyRec ? activeKeyRec.activatedAt : null,
     learningStats: normalizeLearningStats(u.learningStats),
     createdAt: u.createdAt || new Date().toISOString()
@@ -1489,6 +1489,8 @@ function performAdminStudentAction(userId, action, payload, adminUsername) {
 
 module.exports = {
   handleRequest: handleRequest,
+  resolveAuthenticatedUser: resolveAuthenticatedUser,
+  sanitizeUser: sanitizeUser,
   getAdminStudentsList: getAdminStudentsList,
   performAdminStudentAction: performAdminStudentAction
 };

@@ -1,9 +1,10 @@
 (function () {
   "use strict";
 
-  var STATS_STORAGE_KEY = "anyht_ai_speaking_day_stats_v2";
+  var EN_STATS_BASE_KEY = "anyht_ai_speaking_day_stats_v2";
+  var JP_STATS_BASE_KEY = "anyht_ai_jp_speaking_stats_v1";
 
-  var SCENARIOS = {
+  var EN_SCENARIOS = {
     roadmap_day: {
       id: "roadmap_day",
       name: "Emma",
@@ -70,6 +71,101 @@
     }
   };
 
+  var JP_SCENARIOS = {
+    jp_lesson: {
+      id: "jp_lesson",
+      name: "遥先生 (Haruka)",
+      role: "Gia sư JLPT N5–N1",
+      avatar: "fa-torii-gate",
+      badge: "Theo bài học",
+      title: "Thực hành Kaiwa theo Bài / Chương JLPT"
+    },
+    jp_daily: {
+      id: "jp_daily",
+      name: "ゆき (Yuki)",
+      role: "Bạn bản xứ Tokyo",
+      avatar: "fa-mug-saucer",
+      badge: "Đời thường",
+      title: "Kaiwa Đời thường, Konbini & Quán ăn",
+      greeting: "こんにちは！今日はどんな一日でしたか？何か楽しいことがありましたか？",
+      greetingReading: "こんにちは！きょうは どんな いちにち でしたか？なにか たのしい ことが ありましたか？",
+      greetingVi: "Xin chào! Hôm nay của bạn là một ngày thế nào? Có chuyện gì vui không?",
+      starters: [
+        "今日はとてもいい一日でした。毎日少しずつ日本語を勉強しています。",
+        "今日は少し忙しかったですが、今リラックスしています。"
+      ],
+      startersReading: [
+        "きょうは とても いい いちにち でした。まいにち すこしずつ にほんごを べんきょうして います。",
+        "きょうは すこし いそがしかった ですが、いま リラックスして います。"
+      ]
+    },
+    jp_work: {
+      id: "jp_work",
+      name: "健二先輩 (Kenji)",
+      role: "Senpai Công ty Nhật",
+      avatar: "fa-building-user",
+      badge: "Công sở・敬語",
+      title: "Giao tiếp Công sở Nhật Bản (Hō-Ren-Sō & Kính ngữ)",
+      greeting: "お疲れ様です！現在のプロジェクトや勉強の進み具合はいかがでしょうか？",
+      greetingReading: "おつかれさまです！げんざいの プロジェクトや べんきょうの すすみぐあいは いかが でしょうか？",
+      greetingVi: "Cảm ơn bạn đã làm việc chăm chỉ! Tiến độ dự án hoặc việc học hiện tại của bạn đang diễn ra thế nào rồi?",
+      starters: [
+        "おかげさまで順調に進んでいます。今、新しい機能を開発しています。",
+        "少し難しい問題がありますが、先輩に相談しながら頑張っています。"
+      ],
+      startersReading: [
+        "おかげさまで じゅんちょうに すすんで います。いま、あたらしい きのうを かいはつして います。",
+        "すこし むずかしい もんだいが ありますが、せんぱいに そうだんしながら がんばって います。"
+      ]
+    },
+    jp_interview: {
+      id: "jp_interview",
+      name: "田中面接官",
+      role: "Nhà tuyển dụng Nhật",
+      avatar: "fa-user-tie",
+      badge: "Phỏng vấn",
+      title: "Phỏng vấn Du học, Kỹ sư IT & Doanh nghiệp Nhật",
+      greeting: "本日は面接にお越しいただきありがとうございます。まず簡単に自己紹介と、日本語を勉強している理由を教えてください。",
+      greetingReading: "ほんじつは めんせつに おこし いただき ありがとう ございます。まず かんたんに じこしょうかいと、にほんごを べんきょうして いる りゆうを おしえて ください。",
+      greetingVi: "Cảm ơn bạn đã đến buổi phỏng vấn hôm nay. Trước tiên hãy giới thiệu ngắn gọn về bản thân và lý do bạn học tiếng Nhật nhé.",
+      starters: [
+        "はじめまして。将来日本のIT企業で働きたいと思って、毎日日本語を勉強しております。",
+        "日本の文化と技術が大好きなので、JLPTの合格を目指して一生懸命勉強しています。"
+      ],
+      startersReading: [
+        "はじめまして。しょうらい にほんの アイティーきぎょうで はたらきたいと おもって、まいにち にほんごを べんきょうして おります。",
+        "にほんの ぶんかと ぎじゅつが だいすき なので、ジェイエルピーティーの ごうかくを めざして いっしょうけんめい べんきょうして います。"
+      ]
+    },
+    jp_travel: {
+      id: "jp_travel",
+      name: "あおい (Aoi)",
+      role: "Hướng dẫn viên Nhật",
+      avatar: "fa-train-subway",
+      badge: "Du lịch Nhật",
+      title: "Du lịch Nhật Bản: Tàu Shinkansen, Hỏi đường & Mua sắm",
+      greeting: "いらっしゃいませ！日本へようこそ。今回の旅行では、どの町や観光地へ行ってみたいですか？",
+      greetingReading: "いらっしゃいませ！にほんへ ようこそ。こんかいの りょこうでは、どの まちや かんこうちへ いって みたい ですか？",
+      greetingVi: "Xin kính chào quý khách! Chào mừng bạn đến Nhật Bản. Trong chuyến đi lần này, bạn muốn ghé thăm thành phố hay địa danh nào?",
+      starters: [
+        "東京と京都へ行ってみたいです。特に富士山を見て、本場のラーメンを食べたいです。",
+        "新幹線に乗って大阪へ行きたいです。おすすめの場所はありますか？"
+      ],
+      startersReading: [
+        "とうきょうと きょうとへ いって みたい です。とくに ふじさんを みて、ほんばの ラーメンを たべたい です。",
+        "しんかんせんに のって おおさかへ いきたい です。おすすめの ばしょは ありますか？"
+      ]
+    }
+  };
+
+  var JP_LEVEL_META = {
+    N5: { seal: "初級Ⅰ", range: "Bài 1–25", start: 1, end: 25, pillAct: "bg-rose-600 text-white border-rose-600", heroCls: "from-slate-950 via-rose-950 to-slate-900" },
+    N4: { seal: "初級Ⅱ", range: "Bài 26–50", start: 26, end: 50, pillAct: "bg-indigo-600 text-white border-indigo-600", heroCls: "from-slate-950 via-indigo-950 to-slate-900" },
+    N3: { seal: "中級", range: "Chương 1–20", start: 51, end: 70, pillAct: "bg-emerald-600 text-white border-emerald-600", heroCls: "from-slate-950 via-emerald-950 to-slate-900" },
+    N2: { seal: "準上級", range: "Chương 1–20", start: 71, end: 90, pillAct: "bg-violet-600 text-white border-violet-600", heroCls: "from-slate-950 via-violet-950 to-slate-900" },
+    N1: { seal: "最上級", range: "Chương 1–21", start: 91, end: 111, pillAct: "bg-amber-600 text-white border-amber-600", heroCls: "from-slate-950 via-amber-950 to-slate-900" }
+  };
+
   function esc(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;")
@@ -84,6 +180,108 @@
       .replace(/\s*\([^)]*\)/g, "")
       .replace(/\s*\/.*$/, "")
       .trim();
+  }
+
+  function getJpDataByLevel(lvl) {
+    if (lvl === "N1" && window.JapaneseN1Data) return window.JapaneseN1Data;
+    if (lvl === "N2" && window.JapaneseN2Data) return window.JapaneseN2Data;
+    if (lvl === "N3" && window.JapaneseN3Data) return window.JapaneseN3Data;
+    if (lvl === "N4" && window.JapaneseN4Data) return window.JapaneseN4Data;
+    return window.JapaneseN5Data || null;
+  }
+
+  function getLevelForJpLesson(lessonNum) {
+    if (lessonNum >= 91) return "N1";
+    if (lessonNum >= 71) return "N2";
+    if (lessonNum >= 51) return "N3";
+    if (lessonNum >= 26) return "N4";
+    return "N5";
+  }
+
+  function formatJpUnitLabel(lessonNum, pad) {
+    if (window.App && typeof window.App.getJpLessonLabel === "function") {
+      return window.App.getJpLessonLabel(lessonNum, pad);
+    }
+    if (lessonNum >= 91) return "Chương " + (pad ? String(lessonNum - 90).padStart(2, "0") : (lessonNum - 90));
+    if (lessonNum >= 71) return "Chương " + (pad ? String(lessonNum - 70).padStart(2, "0") : (lessonNum - 70));
+    if (lessonNum >= 51) return "Chương " + (pad ? String(lessonNum - 50).padStart(2, "0") : (lessonNum - 50));
+    return "Bài " + (pad ? String(lessonNum).padStart(2, "0") : lessonNum);
+  }
+
+  function findJpLessonObj(lessonNum) {
+    if (window.App && typeof window.App.findJpLessonByNum === "function") {
+      var found = window.App.findJpLessonByNum(lessonNum);
+      if (found) return found;
+    }
+    var lvl = getLevelForJpLesson(lessonNum);
+    var data = getJpDataByLevel(lvl);
+    if (!data || !Array.isArray(data.lessons)) return null;
+    return data.lessons.find(function (l) { return l.lesson === lessonNum; }) || data.lessons[0] || null;
+  }
+
+  function extractJpLessonSentences(lessonObj) {
+    if (!lessonObj) return [];
+    var out = [];
+    var seen = {};
+    (lessonObj.grammar || []).forEach(function (g) {
+      (g.examples || []).forEach(function (ex) {
+        var jp = String(ex.jp || "").trim();
+        if (!jp || seen[jp]) return;
+        seen[jp] = true;
+        out.push({
+          jp: jp,
+          reading: String(ex.reading || jp).trim(),
+          romaji: String(ex.romaji || "").trim(),
+          vi: String(ex.vi || "").trim(),
+          source: String(g.pattern || g.title || "例文 Ngữ pháp").trim()
+        });
+      });
+    });
+    if (lessonObj.dialogue && Array.isArray(lessonObj.dialogue.lines)) {
+      lessonObj.dialogue.lines.forEach(function (ln) {
+        var jp = String(ln.jp || "").trim();
+        if (!jp || seen[jp] || jp.length > 90) return;
+        seen[jp] = true;
+        out.push({
+          jp: jp,
+          reading: String(ln.reading || jp).trim(),
+          romaji: String(ln.romaji || "").trim(),
+          vi: String(ln.vi || "").trim(),
+          source: "会話・読解 (" + String(ln.speaker || "Mẫu câu") + ")"
+        });
+      });
+    }
+    return out.slice(0, 16);
+  }
+
+  function buildLocalJpGreeting(lessonObj) {
+    if (!lessonObj) {
+      return {
+        greeting: JP_SCENARIOS.jp_daily.greeting,
+        greetingReading: JP_SCENARIOS.jp_daily.greetingReading,
+        greetingVi: JP_SCENARIOS.jp_daily.greetingVi,
+        starters: JP_SCENARIOS.jp_daily.starters.slice(),
+        startersReading: JP_SCENARIOS.jp_daily.startersReading.slice()
+      };
+    }
+    var lvl = getLevelForJpLesson(lessonObj.lesson);
+    var lbl = formatJpUnitLabel(lessonObj.lesson, false);
+    var sents = extractJpLessonSentences(lessonObj);
+    var s1 = sents[0] || {
+      jp: "毎日日本語の単語と文法を練習しています。",
+      reading: "まいにち にほんごの たんごと ぶんぽうを れんしゅうして います。"
+    };
+    var s2 = sents[1] || {
+      jp: "この課の表現を使って、もっと自然に話したいです。",
+      reading: "この かの ひょうげんを つかって、もっと しぜんに はなしたい です。"
+    };
+    return {
+      greeting: "こんにちは！今日はJLPT " + lvl + "の「" + lbl + "」を一緒に声に出して練習しましょう。準備はいいですか？まず一文話してみてください！",
+      greetingReading: "こんにちは！きょうは ジェイエルピーティー " + lvl + "の「" + lbl + "」を いっしょに こえに だして れんしゅう しましょう。じゅんびは いい ですか？まず いちぶん はなして みて ください！",
+      greetingVi: "Xin chào! Hôm nay mình cùng luyện nói phản xạ JLPT " + lvl + " (" + lbl + ": " + (lessonObj.title || "") + ") nhé. Bạn sẵn sàng chưa? Hãy thử nói câu tiếng Nhật đầu tiên nào!",
+      starters: [s1.jp, s2.jp],
+      startersReading: [s1.reading || "", s2.reading || ""]
+    };
   }
 
   function extractDaySentences(dayObj) {
@@ -142,9 +340,9 @@
   function buildLocalDayGreeting(dayObj) {
     if (!dayObj) {
       return {
-        greeting: SCENARIOS.daily.greeting,
-        greetingVi: SCENARIOS.daily.greetingVi,
-        starters: SCENARIOS.daily.starters.slice()
+        greeting: EN_SCENARIOS.daily.greeting,
+        greetingVi: EN_SCENARIOS.daily.greetingVi,
+        starters: EN_SCENARIOS.daily.starters.slice()
       };
     }
     var d = dayObj.day;
@@ -220,8 +418,12 @@
   }
 
   var Coach = {
-    mode: "DRILL", // "DRILL" (ELSA Lab) | "ROLEPLAY" (Mission) | "CHAT" (1-on-1 Free Talk & Call)
+    lang: "en", // "en" | "ja"
+    mode: "DRILL", // "DRILL" | "ROLEPLAY" | "CHAT"
     selectedDay: 1,
+    selectedJpLevel: "N5",
+    selectedJpLesson: 1,
+    jpShowFurigana: true,
     drillCategory: "VOCAB", // "VOCAB" | "SENTENCE"
     drillIndex: 0,
     drillResult: null,
@@ -231,15 +433,29 @@
     mediaStream: null,
     audioChunks: [],
 
-    // Roleplay Mission state
+    // English Roleplay & Chat state
     roleplayMessages: [],
     roleplayUsedWords: {},
     roleplayTurnCount: 0,
     roleplayTargetTurns: 4,
-
-    // Free Talk & Voice Call state
     scenarioId: "roadmap_day",
     messages: [],
+
+    // Japanese Roleplay & Chat state
+    jpRoleplayMessages: [],
+    jpRoleplayUsedWords: {},
+    jpRoleplayTurnCount: 0,
+    jpScenarioId: "jp_lesson",
+    jpMessages: [],
+    showJpLessonPickerModal: false,
+    jpPickerTabLevel: "N5",
+
+    // Admin Key API Gate state (for Japanese AI Speaking)
+    jpKeyInput: "",
+    jpKeyError: "",
+    jpKeySubmitting: false,
+
+    // Shared Audio / LLM state
     isRecording: false,
     isAiSpeaking: false,
     handsFreeCall: false,
@@ -250,7 +466,7 @@
     showKeyModal: false,
     showDayPickerModal: false,
     hasCustomKey: false,
-    activeEngineLabel: "48-Day Smart Tutor AI",
+    activeEngineLabel: "Smart Tutor AI",
     liveTranscript: "",
     finalBuffer: "",
     pauseTimer: null,
@@ -258,6 +474,7 @@
     errorBanner: "",
     delegatedHost: null,
     dayStats: {},
+    jpLessonStats: {},
 
     init: function () {
       var self = this;
@@ -269,7 +486,7 @@
       }
 
       if (typeof fetch === "function") {
-        fetch("/api/ai/status")
+        fetch("/api/ai/status", { credentials: "same-origin" })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
             if (d && d.hasCustomKey) {
@@ -285,21 +502,70 @@
 
       var initialDay = (window.App && window.App.state && window.App.state.activeRoadmapDay) || 1;
       this.syncDay(initialDay, false);
+
+      var initialJpLesson = (window.App && window.App.state && window.App.state.activeJpLesson) || 1;
+      this.syncJpLesson(initialJpLesson, false);
+    },
+
+    getScopedKey: function (base) {
+      if (window.App && typeof window.App.getScopedStudyKey === "function") {
+        return window.App.getScopedStudyKey(base);
+      }
+      var u = window.AuthSystem && window.AuthSystem.currentUser;
+      return u && u.id ? (base + "_" + u.id) : "";
+    },
+
+    hasJapaneseKeyAccess: function () {
+      if (window.App && typeof window.App.hasEspKeyAccess === "function" && window.App.hasEspKeyAccess()) {
+        return true;
+      }
+      var u = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser);
+      return Boolean(u && (u.espUnlocked === true || u.role === "ADMIN"));
+    },
+
+    getActiveAdminKeyLabel: function () {
+      var u = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser);
+      if (!u) return "";
+      if (u.activatedKey) return u.activatedKey;
+      if (u.role === "ADMIN") return "ADMIN-MASTER-KEY";
+      return "";
+    },
+
+    onAuthChanged: function () {
+      this.stopAudioAndMic();
+      this.jpKeyError = "";
+      this.jpKeySubmitting = false;
+      this.loadStats();
     },
 
     loadStats: function () {
+      var enKey = this.getScopedKey(EN_STATS_BASE_KEY) || EN_STATS_BASE_KEY;
+      var jpKey = this.getScopedKey(JP_STATS_BASE_KEY);
       try {
-        var raw = localStorage.getItem(STATS_STORAGE_KEY);
-        this.dayStats = raw ? (JSON.parse(raw) || {}) : {};
+        var rawEn = localStorage.getItem(enKey);
+        this.dayStats = rawEn ? (JSON.parse(rawEn) || {}) : {};
       } catch (e) {
         this.dayStats = {};
+      }
+      try {
+        var rawJp = jpKey ? localStorage.getItem(jpKey) : null;
+        this.jpLessonStats = rawJp ? (JSON.parse(rawJp) || {}) : {};
+      } catch (e2) {
+        this.jpLessonStats = {};
       }
     },
 
     saveStats: function () {
-      try {
-        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(this.dayStats || {}));
-      } catch (e) {}
+      var enKey = this.getScopedKey(EN_STATS_BASE_KEY);
+      var jpKey = this.getScopedKey(JP_STATS_BASE_KEY);
+      if (enKey) {
+        try { localStorage.setItem(enKey, JSON.stringify(this.dayStats || {})); } catch (e) {}
+      }
+      if (jpKey) {
+        try { localStorage.setItem(jpKey, JSON.stringify(this.jpLessonStats || {})); } catch (e2) {}
+      }
     },
 
     getDayStat: function (dayNum) {
@@ -308,6 +574,24 @@
         this.dayStats[k] = { practicedItems: {}, bestScore: 0, roleplayDone: false, turnsSpoken: 0 };
       }
       return this.dayStats[k];
+    },
+
+    getJpLessonStat: function (lessonNum) {
+      var k = String(lessonNum || this.selectedJpLesson || 1);
+      if (!this.jpLessonStats[k]) {
+        this.jpLessonStats[k] = { practicedItems: {}, bestScore: 0, roleplayDone: false, turnsSpoken: 0 };
+      }
+      return this.jpLessonStats[k];
+    },
+
+    getJpLessonSummary: function (lessonNum) {
+      var st = (this.jpLessonStats || {})[String(lessonNum)] || { practicedItems: {}, bestScore: 0, roleplayDone: false, turnsSpoken: 0 };
+      return {
+        practicedCount: Object.keys(st.practicedItems || {}).length,
+        bestScore: st.bestScore || 0,
+        roleplayDone: Boolean(st.roleplayDone),
+        turnsSpoken: st.turnsSpoken || 0
+      };
     },
 
     getDaySummaryForRoadmap: function (dayNum) {
@@ -327,6 +611,10 @@
       return rm.days.find(function (d) { return d.day === Coach.selectedDay; }) || rm.days[0];
     },
 
+    getCurrentJpLessonObj: function () {
+      return findJpLessonObj(this.selectedJpLesson);
+    },
+
     buildDayContextPayload: function () {
       var dayObj = this.getCurrentDayObj();
       if (!dayObj) return null;
@@ -344,28 +632,126 @@
       };
     },
 
+    buildJpContextPayload: function () {
+      var lObj = this.getCurrentJpLessonObj();
+      if (!lObj) {
+        return {
+          level: this.selectedJpLevel || "N5",
+          lesson: this.selectedJpLesson || 1,
+          lessonLabel: formatJpUnitLabel(this.selectedJpLesson || 1, false),
+          title: "",
+          grammarPatterns: [],
+          targetVocab: [],
+          sampleSentences: []
+        };
+      }
+      var lvl = getLevelForJpLesson(lObj.lesson);
+      var targetVocab = (lObj.vocab || []).slice(0, 12).map(function (v) {
+        return String(v.kanji || v.kana || "").trim();
+      }).filter(Boolean);
+      var grammarPatterns = (lObj.grammar || []).slice(0, 6).map(function (g) {
+        return String(g.pattern || g.title || "").trim();
+      }).filter(Boolean);
+      var sampleSentences = extractJpLessonSentences(lObj).slice(0, 4).map(function (s) {
+        return { jp: s.jp, reading: s.reading };
+      });
+      return {
+        level: lvl,
+        lesson: lObj.lesson,
+        lessonLabel: formatJpUnitLabel(lObj.lesson, false),
+        title: String(lObj.title || ""),
+        grammarPatterns: grammarPatterns,
+        targetVocab: targetVocab,
+        sampleSentences: sampleSentences
+      };
+    },
+
+    setLanguage: function (targetLang) {
+      var next = targetLang === "ja" ? "ja" : "en";
+      if (this.lang === next) return;
+      this.handsFreeCall = false;
+      this.stopAudioAndMic();
+      this.lang = next;
+      this.drillIndex = 0;
+      this.drillResult = null;
+      this.errorBanner = "";
+      this.clearRecordedBlob();
+      if (next === "ja") {
+        if (window.App && window.App.state && window.App.state.activeJpLesson && !this._userPinnedJpLesson) {
+          this.syncJpLesson(window.App.state.activeJpLesson, false);
+        } else if (!this.jpMessages.length) {
+          this.resetJpMessages(this.jpScenarioId);
+        }
+      }
+      this.render();
+    },
+
     syncDay: function (dayNum, shouldSpeak) {
       var d = Math.max(1, Math.min(48, parseInt(dayNum, 10) || 1));
       this.selectedDay = d;
-      this.drillIndex = 0;
-      this.drillResult = null;
-      this.clearRecordedBlob();
+      if (this.lang === "en") {
+        this.drillIndex = 0;
+        this.drillResult = null;
+        this.clearRecordedBlob();
+      }
       this.resetRoleplayForDay();
       if (this.scenarioId === "roadmap_day" || !this.messages.length) {
         this.resetMessages(this.scenarioId);
-        if (shouldSpeak && this.mode === "CHAT") {
+        if (shouldSpeak && this.lang === "en" && this.mode === "CHAT") {
           var firstMsg = this.messages[0];
           if (firstMsg) this.speak(firstMsg.text);
         }
       }
     },
 
+    syncJpLesson: function (lessonNum, shouldSpeak) {
+      var l = Math.max(1, Math.min(111, parseInt(lessonNum, 10) || 1));
+      this.selectedJpLesson = l;
+      this.selectedJpLevel = getLevelForJpLesson(l);
+      this.jpPickerTabLevel = this.selectedJpLevel;
+      if (this.lang === "ja") {
+        this.drillIndex = 0;
+        this.drillResult = null;
+        this.clearRecordedBlob();
+      }
+      this.resetJpRoleplayForLesson();
+      if (this.jpScenarioId === "jp_lesson" || !this.jpMessages.length) {
+        this.resetJpMessages(this.jpScenarioId);
+        if (shouldSpeak && this.lang === "ja" && this.mode === "CHAT" && this.hasJapaneseKeyAccess()) {
+          var firstMsg = this.jpMessages[0];
+          if (firstMsg) this.speak(firstMsg.reading || firstMsg.text);
+        }
+      }
+    },
+
     openForRoadmapDay: function (dayNum, targetMode) {
       this._userPinnedDay = true;
+      this.handsFreeCall = false;
       this.stopAudioAndMic();
+      this.lang = "en";
       this.mode = targetMode || "DRILL";
       this.scenarioId = "roadmap_day";
       this.syncDay(dayNum || (window.App && window.App.state.activeRoadmapDay) || 1, false);
+      if (window.App && typeof window.App.switchTab === "function") {
+        window.App.switchTab("ai_speaking");
+      }
+    },
+
+    openForJapaneseLesson: function (lessonNum, levelOverride, targetMode) {
+      this._userPinnedJpLesson = true;
+      this.handsFreeCall = false;
+      this.stopAudioAndMic();
+      this.lang = "ja";
+      this.mode = targetMode || "CHAT";
+      this.jpScenarioId = "jp_lesson";
+      var targetLesson = parseInt(lessonNum, 10);
+      if (!targetLesson && levelOverride && JP_LEVEL_META[levelOverride]) {
+        targetLesson = JP_LEVEL_META[levelOverride].start;
+      }
+      if (!targetLesson) {
+        targetLesson = (window.App && window.App.state && window.App.state.activeJpLesson) || 1;
+      }
+      this.syncJpLesson(targetLesson, false);
       if (window.App && typeof window.App.switchTab === "function") {
         window.App.switchTab("ai_speaking");
       }
@@ -388,6 +774,25 @@
       ];
     },
 
+    resetJpRoleplayForLesson: function () {
+      var lObj = this.getCurrentJpLessonObj();
+      var starter = buildLocalJpGreeting(lObj);
+      this.jpRoleplayUsedWords = {};
+      this.jpRoleplayTurnCount = 0;
+      this.jpRoleplayMessages = [
+        {
+          id: "jprp-welcome-" + Date.now(),
+          role: "ai",
+          text: starter.greeting,
+          reading: starter.greetingReading,
+          textVi: starter.greetingVi,
+          showVi: true,
+          starters: starter.starters,
+          startersReading: starter.startersReading || []
+        }
+      ];
+    },
+
     resetMessages: function (id) {
       this.scenarioId = id || "roadmap_day";
       this.errorBanner = "";
@@ -405,7 +810,7 @@
         ];
         return;
       }
-      var sc = SCENARIOS[this.scenarioId] || SCENARIOS.daily;
+      var sc = EN_SCENARIOS[this.scenarioId] || EN_SCENARIOS.daily;
       this.messages = [
         {
           id: "welcome-" + Date.now(),
@@ -418,8 +823,42 @@
       ];
     },
 
+    resetJpMessages: function (id) {
+      this.jpScenarioId = id || "jp_lesson";
+      this.errorBanner = "";
+      if (this.jpScenarioId === "jp_lesson") {
+        var lStarter = buildLocalJpGreeting(this.getCurrentJpLessonObj());
+        this.jpMessages = [
+          {
+            id: "jp-welcome-" + Date.now(),
+            role: "ai",
+            text: lStarter.greeting,
+            reading: lStarter.greetingReading,
+            textVi: lStarter.greetingVi,
+            showVi: false,
+            starters: lStarter.starters.slice(),
+            startersReading: (lStarter.startersReading || []).slice()
+          }
+        ];
+        return;
+      }
+      var sc = JP_SCENARIOS[this.jpScenarioId] || JP_SCENARIOS.jp_daily;
+      this.jpMessages = [
+        {
+          id: "jp-welcome-" + Date.now(),
+          role: "ai",
+          text: sc.greeting,
+          reading: sc.greetingReading || "",
+          textVi: sc.greetingVi,
+          showVi: false,
+          starters: (sc.starters || []).slice(),
+          startersReading: (sc.startersReading || []).slice()
+        }
+      ];
+    },
+
     openPanel: function () {
-      if (window.App && window.App.state && window.App.state.activeRoadmapDay) {
+      if (this.lang === "en" && window.App && window.App.state && window.App.state.activeRoadmapDay) {
         if (!this.messages || this.messages.length <= 1) {
           this.syncDay(window.App.state.activeRoadmapDay, false);
         }
@@ -439,9 +878,15 @@
 
     mountIntoMain: function (mainEl) {
       if (!mainEl) return;
-      if (!this._userPinnedDay && window.App && window.App.state && window.App.state.activeRoadmapDay) {
+      this.loadStats();
+      if (this.lang === "en" && !this._userPinnedDay && window.App && window.App.state && window.App.state.activeRoadmapDay) {
         if (this.selectedDay !== window.App.state.activeRoadmapDay && this.messages.length <= 1 && this.roleplayTurnCount === 0) {
           this.syncDay(window.App.state.activeRoadmapDay, false);
+        }
+      }
+      if (this.lang === "ja" && !this._userPinnedJpLesson && window.App && window.App.state && window.App.state.activeJpLesson) {
+        if (this.selectedJpLesson !== window.App.state.activeJpLesson && this.jpMessages.length <= 1 && this.jpRoleplayTurnCount === 0) {
+          this.syncJpLesson(window.App.state.activeJpLesson, false);
         }
       }
       this.bindDelegatedEvents(mainEl);
@@ -512,6 +957,42 @@
     },
 
     getDrillDeck: function () {
+      if (this.lang === "ja") {
+        var lObj = this.getCurrentJpLessonObj();
+        if (!lObj) return [];
+        var lvl = getLevelForJpLesson(lObj.lesson);
+        var unitLbl = formatJpUnitLabel(lObj.lesson, false);
+        if (this.drillCategory === "SENTENCE") {
+          return extractJpLessonSentences(lObj).map(function (s, idx) {
+            return {
+              key: "jpl" + lObj.lesson + "-s-" + idx,
+              type: "SENTENCE",
+              target: s.jp,
+              displayWord: s.jp,
+              reading: s.reading || s.jp,
+              ipa: s.romaji || s.source,
+              meaning: s.vi,
+              badge: "例文・会話 • JLPT " + lvl + " (" + unitLbl + ")"
+            };
+          });
+        }
+        return (lObj.vocab || []).map(function (v, idx) {
+          var primary = String(v.kanji || v.kana || "").trim();
+          var kana = String(v.kana || primary).trim();
+          return {
+            key: "jpl" + lObj.lesson + "-v-" + idx,
+            type: "VOCAB",
+            target: primary,
+            displayWord: primary,
+            reading: kana,
+            hanViet: v.hanViet || "",
+            ipa: v.romaji || "",
+            meaning: v.meaning || "",
+            badge: "単語 Từ vựng • JLPT " + lvl + " (" + unitLbl + ")"
+          };
+        });
+      }
+
       var dayObj = this.getCurrentDayObj();
       if (!dayObj) return [];
       if (this.drillCategory === "SENTENCE") {
@@ -552,7 +1033,7 @@
         return;
       }
 
-      if (!window.AudioEngine || typeof window.AudioEngine.startListening !== "function") return;
+      if (!window.AudioEngine) return;
       if (window.speechSynthesis) window.speechSynthesis.cancel();
 
       this.isDrillListening = true;
@@ -560,7 +1041,11 @@
       this.render();
       this.startVoiceBlobCapture();
 
-      window.AudioEngine.startListening({
+      var isJa = this.lang === "ja";
+      var listenFn = isJa ? window.AudioEngine.listenJapanese : window.AudioEngine.startListening;
+      if (typeof listenFn !== "function") return;
+
+      listenFn.call(window.AudioEngine, {
         onStart: function () {
           self.isDrillListening = true;
           self.render();
@@ -568,7 +1053,10 @@
         onResult: function (transcript) {
           self.isDrillListening = false;
           self.stopVoiceBlobCapture();
-          var graded = window.AudioEngine.gradePronunciation(item.target, transcript);
+          var graded = isJa
+            ? window.AudioEngine.gradeJapanese(item.target, transcript, item.reading || "")
+            : window.AudioEngine.gradePronunciation(item.target, transcript);
+
           self.drillResult = {
             transcript: transcript,
             score: graded.score,
@@ -576,7 +1064,7 @@
             wordBreakdown: graded.wordBreakdown || []
           };
 
-          var st = self.getDayStat(self.selectedDay);
+          var st = isJa ? self.getJpLessonStat(self.selectedJpLesson) : self.getDayStat(self.selectedDay);
           var prevBest = st.practicedItems[item.key] || 0;
           if (graded.score > prevBest) {
             st.practicedItems[item.key] = graded.score;
@@ -586,10 +1074,10 @@
           }
           self.saveStats();
 
-          if (graded.score >= 80) {
+          if (graded.score >= (isJa ? 75 : 80)) {
             window.AudioEngine.playTone("success");
             if (window.App && window.App.awardDailyCappedXp) {
-              window.App.awardDailyCappedXp("ai_pronun_drill", 5, 10);
+              window.App.awardDailyCappedXp(isJa ? "ai_jp_pronun_drill" : "ai_pronun_drill", 5, 10);
             }
           } else {
             window.AudioEngine.playTone("error");
@@ -612,6 +1100,82 @@
       });
     },
 
+    submitActivateJapaneseAdminKey: async function () {
+      if (this.jpKeySubmitting) return;
+      var authUser = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser);
+      if (!authUser) {
+        this.jpKeyError = "Bạn cần đăng nhập tài khoản trước khi kích hoạt Key API.";
+        this.render();
+        if (window.AuthSystem && typeof window.AuthSystem.openModal === "function") {
+          window.AuthSystem.openModal("login");
+        }
+        return;
+      }
+
+      var inp = document.getElementById("jpAiAdminKeyInput");
+      var rawKey = String(inp ? inp.value : this.jpKeyInput || "").trim();
+      this.jpKeyInput = rawKey;
+
+      if (!rawKey) {
+        this.jpKeyError = "Vui lòng nhập mã Key API (anyht-...) do Admin cấp.";
+        this.render();
+        return;
+      }
+      if (rawKey.toLowerCase().indexOf("anyht") !== 0) {
+        this.jpKeyError = "Mã Key API chưa đúng định dạng (cần bắt đầu bằng 'anyht-...'). Vui lòng kiểm tra lại hoặc inbox Admin để nhận Key!";
+        if (window.AudioEngine && window.AudioEngine.playTone) window.AudioEngine.playTone("error");
+        this.render();
+        return;
+      }
+
+      this.jpKeySubmitting = true;
+      this.jpKeyError = "";
+      this.render();
+
+      try {
+        var res = await fetch("/api/auth/activate-key", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            apiKey: rawKey,
+            id: authUser.id,
+            email: authUser.email
+          })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error((data && data.message) || "Không thể kích hoạt Key API.");
+        }
+
+        if (window.AuthSystem && data.user) {
+          window.AuthSystem.currentUser = data.user;
+          try { localStorage.setItem("anyht_current_user", JSON.stringify(data.user)); } catch (e) {}
+          if (typeof window.AuthSystem.updateAuthWidgets === "function") {
+            window.AuthSystem.updateAuthWidgets();
+          }
+        }
+
+        this.jpKeySubmitting = false;
+        this.jpKeyInput = "";
+        this.jpKeyError = "";
+        if (window.AudioEngine && window.AudioEngine.playTone) window.AudioEngine.playTone("success");
+        if (window.App) {
+          if (typeof window.App.updateSidebarStats === "function") window.App.updateSidebarStats();
+          if (typeof window.App.toast === "function") {
+            window.App.toast("🎉 Đã kích hoạt Key <strong>" + esc(data.key) + "</strong>! Mở khóa thành công Luyện Nói Tiếng Nhật với AI (N5–N1)!", "success");
+          }
+        }
+        this.render();
+      } catch (err) {
+        this.jpKeySubmitting = false;
+        this.jpKeyError = err.message || "Kích hoạt Key API không thành công.";
+        if (window.AudioEngine && window.AudioEngine.playTone) window.AudioEngine.playTone("error");
+        this.render();
+      }
+    },
+
     bindDelegatedEvents: function (host) {
       if (this.delegatedHost === host) return;
       this.delegatedHost = host;
@@ -624,7 +1188,11 @@
         var act = el.getAttribute("data-ai-action");
         var id = el.getAttribute("data-msg-id");
 
-        if (act === "set-mode") {
+        if (act === "set-lang") {
+          self.setLanguage(el.getAttribute("data-lang") || "en");
+        } else if (act === "activate-jp-admin-key") {
+          self.submitActivateJapaneseAdminKey();
+        } else if (act === "set-mode") {
           self.handsFreeCall = false;
           self.stopAudioAndMic();
           self.mode = el.getAttribute("data-mode") || "DRILL";
@@ -638,6 +1206,7 @@
             window.App.toast("🔒 Ngày " + targetDay + " đang khóa trên Lộ trình 48 Ngày. Hãy vượt ải Ngày " + (targetDay - 1) + " trước nhé!", "error");
             return;
           }
+          self._userPinnedDay = true;
           self.stopAudioAndMic();
           self.showDayPickerModal = false;
           self.syncDay(targetDay, false);
@@ -659,6 +1228,51 @@
               window.App.selectRoadmapDay(self.selectedDay);
             }
           }
+        } else if (act === "quick-jp-level") {
+          var qLvl = el.getAttribute("data-level") || "N5";
+          var meta = JP_LEVEL_META[qLvl] || JP_LEVEL_META.N5;
+          var lastMap = (window.App && window.App.state && window.App.state.jpLastLessonByLevel) || {};
+          var nextL = lastMap[qLvl] || meta.start;
+          if (nextL < meta.start || nextL > meta.end) nextL = meta.start;
+          self._userPinnedJpLesson = true;
+          self.stopAudioAndMic();
+          self.syncJpLesson(nextL, false);
+          self.render();
+        } else if (act === "open-jp-picker") {
+          self.jpPickerTabLevel = self.selectedJpLevel || "N5";
+          self.showJpLessonPickerModal = !self.showJpLessonPickerModal;
+          self.render();
+        } else if (act === "jp-picker-tab") {
+          self.jpPickerTabLevel = el.getAttribute("data-level") || "N5";
+          self.render();
+        } else if (act === "pick-jp-lesson") {
+          var targetJpL = parseInt(el.getAttribute("data-lesson"), 10) || 1;
+          self._userPinnedJpLesson = true;
+          self.stopAudioAndMic();
+          self.showJpLessonPickerModal = false;
+          self.syncJpLesson(targetJpL, false);
+          self.render();
+        } else if (act === "sync-active-jp-lesson") {
+          var curJpL = (window.App && window.App.state && window.App.state.activeJpLesson) || 1;
+          self.stopAudioAndMic();
+          self.syncJpLesson(curJpL, false);
+          self.render();
+          if (window.App && window.App.toast) {
+            window.App.toast("Đã đồng bộ sang " + formatJpUnitLabel(curJpL, true) + " (JLPT " + getLevelForJpLesson(curJpL) + ")!", "success");
+          }
+        } else if (act === "goto-jp-lesson") {
+          self.handsFreeCall = false;
+          self.stopAudioAndMic();
+          if (window.App) {
+            var destLvl = getLevelForJpLesson(self.selectedJpLesson);
+            if (typeof window.App.switchJpLevel === "function") window.App.switchJpLevel(destLvl);
+            if (typeof window.App.switchJpSection === "function") window.App.switchJpSection("lessons");
+            if (typeof window.App.selectJpLesson === "function") window.App.selectJpLesson(self.selectedJpLesson);
+            window.App.switchTab("japanese_n5");
+          }
+        } else if (act === "toggle-furigana") {
+          self.jpShowFurigana = !self.jpShowFurigana;
+          self.render();
         } else if (act === "drill-cat") {
           self.stopAudioAndMic();
           self.drillCategory = el.getAttribute("data-cat") || "VOCAB";
@@ -688,25 +1302,37 @@
         } else if (act === "drill-speak") {
           var rate = parseFloat(el.getAttribute("data-rate")) || 1.0;
           var curItem = self.getDrillDeck()[self.drillIndex];
-          if (curItem) self.speak(curItem.target, rate);
+          if (curItem) self.speak(self.lang === "ja" ? (curItem.reading || curItem.target) : curItem.target, rate);
         } else if (act === "speak-word") {
           var w = el.getAttribute("data-word");
-          if (w) self.speak(w, 0.8);
+          if (w) self.speak(w, self.lang === "ja" ? 0.88 : 0.8);
         } else if (act === "drill-mic") {
           self.startDrillPronunciation();
         } else if (act === "play-self") {
           self.playSelfRecording();
         } else if (act === "reset-roleplay") {
           self.stopAudioAndMic();
-          self.resetRoleplayForDay();
-          self.render();
-          if (self.roleplayMessages[0]) self.speak(self.roleplayMessages[0].text);
+          if (self.lang === "ja") {
+            self.resetJpRoleplayForLesson();
+            self.render();
+            if (self.jpRoleplayMessages[0]) self.speak(self.jpRoleplayMessages[0].reading || self.jpRoleplayMessages[0].text);
+          } else {
+            self.resetRoleplayForDay();
+            self.render();
+            if (self.roleplayMessages[0]) self.speak(self.roleplayMessages[0].text);
+          }
         } else if (act === "scenario") {
           self.handsFreeCall = false;
           self.stopAudioAndMic();
-          self.resetMessages(el.getAttribute("data-id"));
-          self.render();
-          if (self.messages[0]) self.speak(self.messages[0].text);
+          if (self.lang === "ja") {
+            self.resetJpMessages(el.getAttribute("data-id"));
+            self.render();
+            if (self.jpMessages[0]) self.speak(self.jpMessages[0].reading || self.jpMessages[0].text);
+          } else {
+            self.resetMessages(el.getAttribute("data-id"));
+            self.render();
+            if (self.messages[0]) self.speak(self.messages[0].text);
+          }
         } else if (act === "toggle-handsfree") {
           self.handsFreeCall = !self.handsFreeCall;
           if (self.handsFreeCall && !self.isRecording && !self.isLoading && !self.isAiSpeaking) {
@@ -734,21 +1360,25 @@
         } else if (act === "save-key") {
           self.saveApiKey();
         } else if (act === "speak-msg") {
-          var pool = self.mode === "ROLEPLAY" ? self.roleplayMessages : self.messages;
+          var pool = self.getActiveMessages();
           var m = pool.find(function (x) { return x.id === id; });
-          if (m) self.speak(m.text);
+          if (m) self.speak(self.lang === "ja" ? (m.reading || m.text) : m.text);
         } else if (act === "toggle-vi") {
-          var poolVi = self.mode === "ROLEPLAY" ? self.roleplayMessages : self.messages;
+          var poolVi = self.getActiveMessages();
           var mv = poolVi.find(function (x) { return x.id === id; });
           if (mv) { mv.showVi = !mv.showVi; self.render(); }
         } else if (act === "speak-native") {
-          var poolNat = self.mode === "ROLEPLAY" ? self.roleplayMessages : self.messages;
+          var poolNat = self.getActiveMessages();
           var mn = poolNat.find(function (x) { return x.id === id; });
-          if (mn && mn.feedback) self.speak(mn.feedback.nativeWay);
+          if (mn && mn.feedback) {
+            self.speak(self.lang === "ja" ? (mn.feedback.nativeReading || mn.feedback.nativeWay) : mn.feedback.nativeWay);
+          }
         } else if (act === "shadow") {
-          var poolSh = self.mode === "ROLEPLAY" ? self.roleplayMessages : self.messages;
+          var poolSh = self.getActiveMessages();
           var ms = poolSh.find(function (x) { return x.id === id; });
-          if (ms && ms.feedback) self.practiceShadow(ms.id, ms.feedback.nativeWay);
+          if (ms && ms.feedback) {
+            self.practiceShadow(ms.id, ms.feedback.nativeWay, ms.feedback.nativeReading || "");
+          }
         } else if (act === "starter") {
           var idx = parseInt(el.getAttribute("data-idx"), 10);
           var lastAi = self.getLastAi();
@@ -761,7 +1391,10 @@
           var sIdx = parseInt(el.getAttribute("data-idx"), 10);
           var lastAiSt = self.getLastAi();
           if (lastAiSt && lastAiSt.starters && lastAiSt.starters[sIdx]) {
-            self.speak(lastAiSt.starters[sIdx], 0.92);
+            var spkTxt = (self.lang === "ja" && lastAiSt.startersReading && lastAiSt.startersReading[sIdx])
+              ? lastAiSt.startersReading[sIdx]
+              : lastAiSt.starters[sIdx];
+            self.speak(spkTxt, 0.92);
           }
         } else if (act === "mic") {
           self.toggleMic();
@@ -775,6 +1408,16 @@
         if (e.target.id === "ai-speaking-input" && e.key === "Enter") {
           e.preventDefault();
           self.finishMicAndSend(true);
+        } else if (e.target.id === "jpAiAdminKeyInput" && e.key === "Enter") {
+          e.preventDefault();
+          self.submitActivateJapaneseAdminKey();
+        }
+      });
+
+      host.addEventListener("input", function (e) {
+        if (e.target && e.target.id === "jpAiAdminKeyInput") {
+          self.jpKeyInput = e.target.value;
+          if (self.jpKeyError) self.jpKeyError = "";
         }
       });
     },
@@ -787,22 +1430,30 @@
         var r = await fetch("/api/ai/save-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify({ apiKey: key })
         });
         var d = await r.json();
+        if (!r.ok && d && d.message) {
+          if (window.App && window.App.toast) window.App.toast(d.message, "error");
+          return;
+        }
         this.hasCustomKey = Boolean(d.hasCustomKey);
-        this.activeEngineLabel = d.provider === "GROQ" ? "Groq Llama-3.3 AI" : (this.hasCustomKey ? "Google Gemini AI" : "48-Day Smart Tutor AI");
+        this.activeEngineLabel = d.provider === "GROQ" ? "Groq Llama-3.3 AI" : (this.hasCustomKey ? "Google Gemini AI" : "Smart Tutor AI");
       } catch (e) {
         this.hasCustomKey = Boolean(key);
       }
       this.showKeyModal = false;
       this.render();
       if (window.App && window.App.toast) {
-        window.App.toast("Đã lưu cấu hình khóa kết nối AI.", "success");
+        window.App.toast("Đã lưu cấu hình Key AI (" + (this.activeEngineLabel || "Gemini / Groq") + ").", "success");
       }
     },
 
     getActiveMessages: function () {
+      if (this.lang === "ja") {
+        return this.mode === "ROLEPLAY" ? this.jpRoleplayMessages : this.jpMessages;
+      }
       return this.mode === "ROLEPLAY" ? this.roleplayMessages : this.messages;
     },
 
@@ -835,15 +1486,34 @@
         return;
       }
       var self = this;
+      var isJa = this.lang === "ja" || (window.AudioEngine && window.AudioEngine.hasJapaneseChars && window.AudioEngine.hasJapaneseChars(text));
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
+
+      var cleanTxt = isJa
+        ? String(text || "").replace(/【|】|［|］/g, "").replace(/\([^)]*\)/g, "").replace(/（[^）]*）/g, "").trim()
+        : String(text || "").trim();
+      if (!cleanTxt) {
+        if (onDone) onDone();
+        return;
+      }
+
+      var u = new SpeechSynthesisUtterance(cleanTxt);
       var voices = window.speechSynthesis.getVoices() || [];
-      var best =
-        voices.find(function (v) { return v.name.indexOf("Natural") !== -1 && /^en/i.test(v.lang); }) ||
-        voices.find(function (v) { return v.name.indexOf("Google US English") !== -1; }) ||
-        voices.find(function (v) { return /^en-US/i.test(v.lang); });
-      if (best) u.voice = best;
-      u.lang = "en-US";
+      if (isJa) {
+        var bestJa =
+          voices.find(function (v) { return /^ja/i.test(v.lang) && (v.name.indexOf("Natural") !== -1 || v.name.indexOf("Nanami") !== -1 || v.name.indexOf("Keita") !== -1); }) ||
+          voices.find(function (v) { return /^ja/i.test(v.lang) && (v.name.indexOf("Google") !== -1 || v.name.indexOf("Kyoko") !== -1 || v.name.indexOf("Haruka") !== -1); }) ||
+          voices.find(function (v) { return /^ja/i.test(v.lang); });
+        if (bestJa) u.voice = bestJa;
+        u.lang = "ja-JP";
+      } else {
+        var bestEn =
+          voices.find(function (v) { return v.name.indexOf("Natural") !== -1 && /^en/i.test(v.lang); }) ||
+          voices.find(function (v) { return v.name.indexOf("Google US English") !== -1; }) ||
+          voices.find(function (v) { return /^en-US/i.test(v.lang); });
+        if (bestEn) u.voice = bestEn;
+        u.lang = "en-US";
+      }
       u.rate = customRate || this.voiceSpeed || 0.95;
 
       u.onstart = function () {
@@ -889,14 +1559,15 @@
       this.isAiSpeaking = false;
 
       var self = this;
+      var isJa = this.lang === "ja";
       var rec = new SR();
       this.recognition = rec;
-      rec.lang = "en-US";
+      rec.lang = isJa ? "ja-JP" : "en-US";
       rec.continuous = true;
       rec.interimResults = true;
 
       var inp = document.getElementById("ai-speaking-input");
-      this.finalBuffer = inp && inp.value.trim() ? inp.value.trim() + " " : "";
+      this.finalBuffer = inp && inp.value.trim() ? inp.value.trim() + (isJa ? "" : " ") : "";
       this.liveTranscript = this.finalBuffer;
       this.isRecording = true;
       this.render();
@@ -905,14 +1576,18 @@
         var interim = "";
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
           var t = ev.results[i][0].transcript;
-          if (ev.results[i].isFinal) self.finalBuffer += t + " ";
+          if (ev.results[i].isFinal) self.finalBuffer += t + (isJa ? "" : " ");
           else interim += t;
         }
         self.liveTranscript = (self.finalBuffer + interim).trim();
         var box = document.getElementById("ai-speaking-input");
         if (box) box.value = self.liveTranscript;
 
-        if ((self.autoSendOnPause || self.handsFreeCall) && self.liveTranscript.split(/\s+/).length >= 2) {
+        var enoughSpeech = isJa
+          ? (self.liveTranscript.replace(/\s+/g, "").length >= 3)
+          : (self.liveTranscript.split(/\s+/).length >= 2);
+
+        if ((self.autoSendOnPause || self.handsFreeCall) && enoughSpeech) {
           if (self.pauseTimer) clearTimeout(self.pauseTimer);
           self.pauseTimer = setTimeout(function () {
             if (self.isRecording && self.liveTranscript.trim()) {
@@ -952,37 +1627,43 @@
       else this.render();
     },
 
-    practiceShadow: function (msgId, target) {
+    practiceShadow: function (msgId, target, altReading) {
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) return;
       if (window.speechSynthesis) window.speechSynthesis.cancel();
+      var isJa = this.lang === "ja";
       var badge = document.getElementById("shadow-" + msgId);
       if (badge) {
         badge.innerHTML =
           '<div class="mt-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs flex items-center gap-2">' +
             '<span class="ai-eq-bars is-live"><span></span><span></span><span></span><span></span></span>' +
-            '<span>Đang nghe bạn nhại lại câu mẫu...</span>' +
+            '<span>' + (isJa ? "Đang nghe bạn nhại lại câu tiếng Nhật..." : "Đang nghe bạn nhại lại câu mẫu...") + '</span>' +
           '</div>';
       }
 
       var rec = new SR();
-      rec.lang = "en-US";
+      rec.lang = isJa ? "ja-JP" : "en-US";
       rec.onresult = function (e) {
-        var sp = e.results[0][0].transcript || "";
-        var graded = window.AudioEngine && window.AudioEngine.gradePronunciation
-          ? window.AudioEngine.gradePronunciation(target, sp)
-          : { score: 85, wordBreakdown: [] };
+        var sp = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
+        var graded = isJa
+          ? (window.AudioEngine && window.AudioEngine.gradeJapanese
+              ? window.AudioEngine.gradeJapanese(target, sp, altReading || "")
+              : { score: 85, wordBreakdown: [] })
+          : (window.AudioEngine && window.AudioEngine.gradePronunciation
+              ? window.AudioEngine.gradePronunciation(target, sp)
+              : { score: 85, wordBreakdown: [] });
         var pct = graded.score;
+        var passMark = isJa ? 75 : 80;
         var chips = (graded.wordBreakdown || []).map(function (w) {
           return '<span class="px-1.5 py-0.5 rounded font-semibold ' + (w.ok ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900 underline decoration-wavy") + '">' + esc(w.word) + '</span>';
         }).join(" ");
 
         if (badge) {
           badge.innerHTML =
-            '<div class="mt-2 p-2.5 rounded-xl border text-xs space-y-1.5 ' + (pct >= 80 ? "bg-emerald-50/80 border-emerald-200 text-emerald-900" : "bg-amber-50/80 border-amber-200 text-amber-900") + '">' +
+            '<div class="mt-2 p-2.5 rounded-xl border text-xs space-y-1.5 ' + (pct >= passMark ? "bg-emerald-50/80 border-emerald-200 text-emerald-900" : "bg-amber-50/80 border-amber-200 text-amber-900") + '">' +
               '<div class="flex items-center justify-between font-extrabold">' +
-                '<span>' + (pct >= 80 ? "✓ Phát âm rất chuẩn!" : "⚡ Khá tốt — chú ý các từ tô vàng:") + '</span>' +
-                '<span class="px-2 py-0.5 rounded-full font-mono ' + (pct >= 80 ? "bg-emerald-600 text-white" : "bg-amber-500 text-slate-950") + '">' + pct + '%</span>' +
+                '<span>' + (pct >= passMark ? "✓ Phát âm chuẩn xác!" : ("⚡ AI nghe được: \"" + esc(sp) + "\"")) + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full font-mono ' + (pct >= passMark ? "bg-emerald-600 text-white" : "bg-amber-500 text-slate-950") + '">' + pct + '%</span>' +
               '</div>' +
               (chips ? '<div class="flex flex-wrap gap-1 pt-0.5">' + chips + '</div>' : "") +
             '</div>';
@@ -994,10 +1675,24 @@
     fetchNewTopic: async function () {
       if (this.isLoading) return;
       this.stopAudioAndMic();
+      var isJa = this.lang === "ja";
       var isRoleplay = this.mode === "ROLEPLAY";
-      var activeScenarioId = isRoleplay ? "roadmap_day" : this.scenarioId;
-      var sc = SCENARIOS[activeScenarioId] || SCENARIOS.roadmap_day;
-      var dayCtx = (activeScenarioId === "roadmap_day") ? this.buildDayContextPayload() : null;
+
+      if (isJa && !this.hasJapaneseKeyAccess()) {
+        this.render();
+        return;
+      }
+
+      var activeScenarioId = isJa
+        ? (isRoleplay ? "jp_lesson" : this.jpScenarioId)
+        : (isRoleplay ? "roadmap_day" : this.scenarioId);
+      var sc = isJa
+        ? (JP_SCENARIOS[activeScenarioId] || JP_SCENARIOS.jp_lesson)
+        : (EN_SCENARIOS[activeScenarioId] || EN_SCENARIOS.roadmap_day);
+      var dayCtx = (!isJa && activeScenarioId === "roadmap_day") ? this.buildDayContextPayload() : null;
+      var jpCtx = (isJa && activeScenarioId === "jp_lesson") ? this.buildJpContextPayload() : (isJa ? { level: this.selectedJpLevel } : null);
+      var authUser = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser) || null;
 
       this.isLoading = true;
       this.errorBanner = "";
@@ -1007,44 +1702,94 @@
         var res = await fetch("/api/ai/new-topic", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify({
+            lang: isJa ? "ja" : "en",
             scenario: sc.id,
             personaName: sc.name,
             personaRole: sc.role,
-            scenarioTitle: dayCtx ? ("Day " + dayCtx.day + ": " + dayCtx.title) : sc.title,
+            scenarioTitle: isJa
+              ? (jpCtx && jpCtx.lesson ? ("JLPT " + jpCtx.level + " " + jpCtx.lessonLabel + ": " + jpCtx.title) : sc.title)
+              : (dayCtx ? ("Day " + dayCtx.day + ": " + dayCtx.title) : sc.title),
             dayContext: dayCtx,
+            jpContext: jpCtx,
+            authUser: authUser ? { id: authUser.id, email: authUser.email } : null,
             apiKey: localStorage.getItem("anyht_ai_api_key") || ""
           })
         });
         var j = await res.json();
-        if (!res.ok || !j.success) throw new Error(j.message || "API Error");
+        if (!res.ok || !j.success) {
+          if (j && j.requireEspKey) {
+            if (window.AuthSystem && window.AuthSystem.currentUser) {
+              window.AuthSystem.currentUser.espUnlocked = false;
+            }
+            this.isLoading = false;
+            this.render();
+            return;
+          }
+          throw new Error((j && j.message) || "API Error");
+        }
         var newMsg = {
           id: "ai-" + Date.now(),
           role: "ai",
           text: j.data.greeting,
+          reading: j.data.greetingReading || "",
           textVi: j.data.greetingVi || "",
           showVi: isRoleplay,
-          starters: Array.isArray(j.data.starters) ? j.data.starters : []
+          starters: Array.isArray(j.data.starters) ? j.data.starters : [],
+          startersReading: Array.isArray(j.data.startersReading) ? j.data.startersReading : []
         };
-        if (isRoleplay) {
-          this.roleplayTurnCount = 0;
-          this.roleplayUsedWords = {};
-          this.roleplayMessages = [newMsg];
+        if (isJa) {
+          if (isRoleplay) {
+            this.jpRoleplayTurnCount = 0;
+            this.jpRoleplayUsedWords = {};
+            this.jpRoleplayMessages = [newMsg];
+          } else {
+            this.jpMessages = [newMsg];
+          }
         } else {
-          this.messages = [newMsg];
+          if (isRoleplay) {
+            this.roleplayTurnCount = 0;
+            this.roleplayUsedWords = {};
+            this.roleplayMessages = [newMsg];
+          } else {
+            this.messages = [newMsg];
+          }
         }
         this.isLoading = false;
         this.render();
-        this.speak(j.data.greeting);
+        this.speak(isJa ? (j.data.greetingReading || j.data.greeting) : j.data.greeting);
       } catch (err) {
         this.isLoading = false;
-        if (isRoleplay) this.resetRoleplayForDay();
-        else this.resetMessages(this.scenarioId);
+        if (isJa) {
+          if (isRoleplay) this.resetJpRoleplayForLesson();
+          else this.resetJpMessages(this.jpScenarioId);
+        } else {
+          if (isRoleplay) this.resetRoleplayForDay();
+          else this.resetMessages(this.scenarioId);
+        }
         this.render();
       }
     },
 
     markUsedRoleplayVocab: function (spokenText, apiUsedList) {
+      if (this.lang === "ja") {
+        var lObj = this.getCurrentJpLessonObj();
+        if (!lObj) return;
+        var normSp = String(spokenText || "").replace(/\s+/g, "");
+        (lObj.vocab || []).slice(0, 8).forEach(function (v) {
+          var kWord = String(v.kanji || v.kana || "").trim();
+          var kanaWord = String(v.kana || "").trim();
+          if ((kWord && normSp.indexOf(kWord) !== -1) || (kanaWord && normSp.indexOf(kanaWord) !== -1)) {
+            Coach.jpRoleplayUsedWords[kWord] = true;
+          }
+        });
+        (apiUsedList || []).forEach(function (w) {
+          Coach.jpRoleplayUsedWords[String(w).trim()] = true;
+        });
+        return;
+      }
+
       var dayObj = this.getCurrentDayObj();
       if (!dayObj) return;
       var cleanSpoken = " " + String(spokenText || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ") + " ";
@@ -1068,11 +1813,24 @@
       if (!text || this.isLoading) return;
 
       var self = this;
+      var isJa = this.lang === "ja";
+      if (isJa && !this.hasJapaneseKeyAccess()) {
+        this.render();
+        return;
+      }
+
       var isRoleplay = this.mode === "ROLEPLAY";
-      var msgList = isRoleplay ? this.roleplayMessages : this.messages;
-      var activeScenarioId = isRoleplay ? "roadmap_day" : this.scenarioId;
-      var sc = SCENARIOS[activeScenarioId] || SCENARIOS.roadmap_day;
-      var dayCtx = (activeScenarioId === "roadmap_day") ? this.buildDayContextPayload() : null;
+      var msgList = this.getActiveMessages();
+      var activeScenarioId = isJa
+        ? (isRoleplay ? "jp_lesson" : this.jpScenarioId)
+        : (isRoleplay ? "roadmap_day" : this.scenarioId);
+      var sc = isJa
+        ? (JP_SCENARIOS[activeScenarioId] || JP_SCENARIOS.jp_lesson)
+        : (EN_SCENARIOS[activeScenarioId] || EN_SCENARIOS.roadmap_day);
+      var dayCtx = (!isJa && activeScenarioId === "roadmap_day") ? this.buildDayContextPayload() : null;
+      var jpCtx = (isJa && activeScenarioId === "jp_lesson") ? this.buildJpContextPayload() : (isJa ? { level: this.selectedJpLevel } : null);
+      var authUser = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser) || null;
 
       this.stopAudioAndMic();
       this.errorBanner = "";
@@ -1089,19 +1847,36 @@
         var res = await fetch("/api/ai/speaking-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
           body: JSON.stringify({
+            lang: isJa ? "ja" : "en",
             userText: text,
             scenario: sc.id,
-            scenarioTitle: dayCtx ? ("Day " + dayCtx.day + ": " + dayCtx.title) : sc.title,
+            scenarioTitle: isJa
+              ? (jpCtx && jpCtx.lesson ? ("JLPT " + jpCtx.level + " " + jpCtx.lessonLabel + ": " + jpCtx.title) : sc.title)
+              : (dayCtx ? ("Day " + dayCtx.day + ": " + dayCtx.title) : sc.title),
             personaName: sc.name,
             personaRole: sc.role,
             dayContext: dayCtx,
+            jpContext: jpCtx,
             history: history,
+            authUser: authUser ? { id: authUser.id, email: authUser.email } : null,
             apiKey: localStorage.getItem("anyht_ai_api_key") || ""
           })
         });
         var payload = await res.json();
-        if (!res.ok || !payload.success) throw new Error(payload.message || "API Error");
+        if (!res.ok || !payload.success) {
+          if (payload && payload.requireEspKey) {
+            msgList.pop();
+            if (window.AuthSystem && window.AuthSystem.currentUser) {
+              window.AuthSystem.currentUser.espUnlocked = false;
+            }
+            this.isLoading = false;
+            this.render();
+            return;
+          }
+          throw new Error((payload && payload.message) || "API Error");
+        }
 
         var d = payload.data;
         if (d.provider) this.activeEngineLabel = d.provider;
@@ -1114,26 +1889,43 @@
             usedTargetWords: d.usedTargetWords || [],
             praise: d.praise,
             corrected: d.corrected,
+            correctedReading: d.correctedReading || "",
             explanationVi: d.explanationVi,
             nativeWay: d.nativeWay,
+            nativeReading: d.nativeReading || "",
             pronunciationTips: d.pronunciationTips || []
           };
         }
 
-        var st = this.getDayStat(this.selectedDay);
+        var st = isJa ? this.getJpLessonStat(this.selectedJpLesson) : this.getDayStat(this.selectedDay);
         st.turnsSpoken = (st.turnsSpoken || 0) + 1;
 
         if (isRoleplay) {
-          this.roleplayTurnCount += 1;
-          this.markUsedRoleplayVocab(text, d.usedTargetWords);
-          if (this.roleplayTurnCount >= this.roleplayTargetTurns && !st.roleplayDone) {
-            st.roleplayDone = true;
-            if (window.AudioEngine) window.AudioEngine.playTone("success");
-            if (window.App && window.App.awardXpOnce) {
-              window.App.awardXpOnce("ai_roleplay_day:" + this.selectedDay, 25);
+          if (isJa) {
+            this.jpRoleplayTurnCount += 1;
+            this.markUsedRoleplayVocab(text, d.usedTargetWords);
+            if (this.jpRoleplayTurnCount >= this.roleplayTargetTurns && !st.roleplayDone) {
+              st.roleplayDone = true;
+              if (window.AudioEngine) window.AudioEngine.playTone("success");
+              if (window.App && window.App.awardXpOnce) {
+                window.App.awardXpOnce("ai_jp_roleplay_lesson:" + this.selectedJpLesson, 25);
+              }
+              if (window.App && window.App.toast) {
+                window.App.toast("🎉 Hoàn thành Nhiệm vụ Kaiwa " + formatJpUnitLabel(this.selectedJpLesson, true) + "! (+25 XP)", "success");
+              }
             }
-            if (window.App && window.App.toast) {
-              window.App.toast("🎉 Hoàn thành Nhiệm vụ Nhập vai Ngày " + this.selectedDay + "! (+25 XP)", "success");
+          } else {
+            this.roleplayTurnCount += 1;
+            this.markUsedRoleplayVocab(text, d.usedTargetWords);
+            if (this.roleplayTurnCount >= this.roleplayTargetTurns && !st.roleplayDone) {
+              st.roleplayDone = true;
+              if (window.AudioEngine) window.AudioEngine.playTone("success");
+              if (window.App && window.App.awardXpOnce) {
+                window.App.awardXpOnce("ai_roleplay_day:" + this.selectedDay, 25);
+              }
+              if (window.App && window.App.toast) {
+                window.App.toast("🎉 Hoàn thành Nhiệm vụ Nhập vai Ngày " + this.selectedDay + "! (+25 XP)", "success");
+              }
             }
           }
         }
@@ -1143,24 +1935,29 @@
           id: "ai-" + Date.now(),
           role: "ai",
           text: d.reply,
+          reading: d.replyReading || "",
           textVi: d.replyVi,
           showVi: false,
-          starters: d.nextHints || []
+          starters: d.nextHints || [],
+          startersReading: d.nextHintsReading || []
         });
 
         this.isLoading = false;
-        var wordCount = text.split(/\s+/).filter(Boolean).length;
+        var hasMinLength = isJa
+          ? (text.replace(/\s+/g, "").length >= 4)
+          : (text.split(/\s+/).filter(Boolean).length >= 3);
         var normSpoken = text.toLowerCase();
-        if (wordCount >= 3 && normSpoken !== (this._lastRewardedSpoken || "") && window.App && window.App.awardDailyCappedXp) {
+        if (hasMinLength && normSpoken !== (this._lastRewardedSpoken || "") && window.App && window.App.awardDailyCappedXp) {
           this._lastRewardedSpoken = normSpoken;
-          window.App.awardDailyCappedXp("ai_speaking_turn", 10, 5);
+          window.App.awardDailyCappedXp(isJa ? "ai_jp_speaking_turn" : "ai_speaking_turn", 10, 5);
         }
 
         this.render();
         var box = document.getElementById("ai-chat-box");
         if (box) box.scrollTop = box.scrollHeight;
 
-        this.speak(d.reply, this.voiceSpeed, function () {
+        var speakReply = isJa ? (d.replyReading || d.reply) : d.reply;
+        this.speak(speakReply, this.voiceSpeed, function () {
           if (self.handsFreeCall && self.mode === "CHAT" && window.App && window.App.state.activeTab === "ai_speaking") {
             self.toggleMic();
           }
@@ -1172,66 +1969,218 @@
       }
     },
 
+    renderLanguageSwitcherBar: function () {
+      var isJa = this.lang === "ja";
+      var keyUnlocked = this.hasJapaneseKeyAccess();
+      return (
+        '<div class="academic-card p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 border-slate-200/90">' +
+          '<div class="grid grid-cols-2 gap-1.5 flex-1 sm:max-w-xl bg-slate-100 p-1 rounded-2xl">' +
+            '<button type="button" data-ai-action="set-lang" data-lang="en" class="px-3.5 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
+              (!isJa ? "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200" : "text-slate-600 hover:text-slate-900") + '">' +
+              '<span class="text-sm">🇬🇧</span>' +
+              '<span class="truncate">Tiếng Anh (48 Ngày)</span>' +
+            '</button>' +
+            '<button type="button" data-ai-action="set-lang" data-lang="ja" class="px-3.5 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
+              (isJa ? "bg-slate-900 text-white shadow-sm" : "text-slate-700 hover:text-slate-900 hover:bg-white/60") + '">' +
+              '<span class="jp-hanko-seal px-1.5 py-0.2 text-[10px] ' + (isJa ? "bg-rose-600 text-white border-rose-400" : "bg-white text-rose-600") + '">日本語</span>' +
+              '<span class="truncate">Tiếng Nhật AI (N5–N1)</span>' +
+              '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-extrabold shrink-0 ' +
+                (keyUnlocked ? "bg-emerald-500/20 text-emerald-600 border border-emerald-400/40" : "bg-amber-400 text-slate-950") + '">' +
+                (keyUnlocked ? "✓ KEY" : "🔒 KEY") +
+              '</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="flex items-center justify-between sm:justify-end gap-2 px-2 sm:px-1 text-[11px]">' +
+            '<span class="inline-flex items-center gap-1.5 font-bold text-slate-600">' +
+              '<span class="w-2 h-2 rounded-full ' + (this.hasCustomKey ? "bg-emerald-500" : "bg-indigo-500") + '"></span>' +
+              '<span>Động cơ: <strong class="text-slate-900">' + esc(this.activeEngineLabel) + '</strong></span>' +
+            '</span>' +
+            '<button type="button" data-ai-action="open-key" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold transition inline-flex items-center gap-1.5">' +
+              '<i class="fa-solid fa-key text-amber-500 text-[10px]"></i>' +
+              '<span>Cấu hình Key AI</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    },
+
+    renderJapaneseKeyGateHtml: function () {
+      var authUser = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
+        (window.AuthSystem && window.AuthSystem.currentUser);
+      return (
+        '<div id="jpAiKeyRequiredGate" class="max-w-2xl mx-auto py-2 sm:py-4 view-animate">' +
+          '<div class="academic-card overflow-hidden border-slate-200 shadow-xl">' +
+            '<div class="bg-gradient-to-br from-slate-950 via-rose-950 to-slate-900 jp-hero-pattern text-white p-6 sm:p-8 relative overflow-hidden">' +
+              '<div class="absolute -right-12 -top-12 w-52 h-52 rounded-full bg-rose-500/15 blur-3xl pointer-events-none"></div>' +
+              '<div class="relative z-10 space-y-3">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="jp-hanko-seal px-2.5 py-0.5 text-[11px] bg-rose-600/25 border-rose-300/70 text-rose-100">日本語会話 AI</span>' +
+                  '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold">' +
+                    '<i class="fa-solid fa-key text-[10px]"></i>' +
+                    '<span>YÊU CẦU KEY API ĐỂ MỞ KHÓA LUYỆN NÓI TIẾNG NHẬT AI</span>' +
+                  '</span>' +
+                '</div>' +
+                '<h1 class="text-xl sm:text-2xl font-display font-extrabold text-white leading-snug">' +
+                  'Phòng Luyện Nói Tiếng Nhật 1-1 Cùng AI Sensei (JLPT N5 – N1)' +
+                '</h1>' +
+                '<p class="text-xs sm:text-sm text-slate-200/90 leading-relaxed">' +
+                  'Kết hợp <strong>Key API mở khóa do Admin cấp (<code>anyht-...</code>)</strong> cùng động cơ <strong>Google Gemini / Groq AI</strong> giúp bạn luyện phát âm Shadowing 111 bài/chương, nhập vai Kaiwa thực chiến, giao tiếp kính ngữ <code>敬語</code> và chấm sửa trợ từ <code>は・が・を・に・で</code> tức thì.' +
+                '</p>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="p-6 sm:p-8 bg-white space-y-5">' +
+              '<!-- Step 1: Account Status -->' +
+              '<div class="p-4 rounded-2xl border bg-emerald-50/60 border-emerald-200 flex items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-3 min-w-0">' +
+                  '<span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-mono font-extrabold flex items-center justify-center shrink-0">✓</span>' +
+                  '<div class="min-w-0">' +
+                    '<p class="text-xs font-extrabold text-emerald-950 truncate">Bước 1: Tài khoản học viên đã đăng nhập</p>' +
+                    '<p class="text-[11px] text-emerald-700 truncate">' + esc((authUser && authUser.fullName) || "Học viên") + (authUser && authUser.email ? (" • " + esc(authUser.email)) : "") + '</p>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">Sẵn sàng</span>' +
+              '</div>' +
+
+              '<!-- Step 2: Activate Admin Key API (anyht-...) -->' +
+              '<div class="p-4 sm:p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-3.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-2">' +
+                    '<span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 text-xs font-mono font-black flex items-center justify-center">2</span>' +
+                    '<span>Bước 2: Nhập mã Key API mở khóa (do Admin cấp)</span>' +
+                  '</span>' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[10px] font-extrabold">1 Key / 1 Tài khoản</span>' +
+                '</div>' +
+
+                (this.jpKeyError
+                  ? '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-start gap-2">' +
+                      '<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>' +
+                      '<span>' + esc(this.jpKeyError) + '</span>' +
+                    '</div>'
+                  : "") +
+
+                '<div class="flex flex-col sm:flex-row gap-2.5">' +
+                  '<div class="relative flex-1">' +
+                    '<i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-amber-600 text-xs"></i>' +
+                    '<input id="jpAiAdminKeyInput" type="text" ' + (this.jpKeySubmitting ? "disabled" : "") + ' autocomplete="off" spellcheck="false" value="' + esc(this.jpKeyInput || "") + '" placeholder="Nhập mã anyht-XXXX-XXXX-XXXX do Admin cấp..." class="w-full pl-10 pr-4 py-3.5 rounded-xl bg-white border border-slate-300 focus:border-rose-600 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900" />' +
+                  '</div>' +
+                  '<button type="button" data-ai-action="activate-jp-admin-key" ' + (this.jpKeySubmitting ? "disabled" : "") + ' class="px-5 py-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-display font-extrabold text-xs sm:text-sm shadow-md transition inline-flex items-center justify-center gap-2 shrink-0">' +
+                    '<i class="fa-solid ' + (this.jpKeySubmitting ? "fa-spinner fa-spin" : "fa-unlock-keyhole") + '"></i>' +
+                    '<span>' + (this.jpKeySubmitting ? "Đang kích hoạt..." : "Kích Hoạt Key API") + '</span>' +
+                  '</button>' +
+                '</div>' +
+
+                '<p class="text-[11.5px] text-slate-600 leading-relaxed">' +
+                  '<i class="fa-regular fa-comment-dots text-rose-600 mr-1"></i>Chưa có mã Key API? Hãy <strong>inbox trực tiếp cho Admin</strong> để nhận mã <code>anyht-...</code> (kích hoạt 1 lần dùng vĩnh viễn trên tài khoản của bạn).' +
+                '</p>' +
+              '</div>' +
+
+              '<!-- Step 3: LLM Engine Key AI status -->' +
+              '<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+                '<div class="space-y-0.5">' +
+                  '<p class="text-xs font-extrabold text-slate-900 flex items-center gap-2">' +
+                    '<i class="fa-solid fa-microchip text-indigo-600"></i>' +
+                    '<span>Động cơ AI đối thoại: ' + esc(this.activeEngineLabel) + '</span>' +
+                  '</p>' +
+                  '<p class="text-[11px] text-slate-500">Hỗ trợ sẵn Cloud AI hệ thống hoặc gắn Key cá nhân Google Gemini (<code>AIza...</code>) / Groq (<code>gsk_...</code>).</p>' +
+                '</div>' +
+                '<button type="button" data-ai-action="open-key" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-300 text-indigo-700 text-xs font-extrabold transition shrink-0">' +
+                  '<i class="fa-solid fa-sliders mr-1"></i>Cấu hình Key Gemini / Groq' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    },
+
     // ========================================================================
-    // SUB-VIEW 1: ELSA-STYLE PRONUNCIATION & SHADOWING LAB
+    // SUB-VIEW 1: PRONUNCIATION & SHADOWING LAB (EN & JA)
     // ========================================================================
-    renderDrillMode: function (dayObj, dayStat) {
+    renderDrillMode: function (unitObj, statObj) {
+      var isJa = this.lang === "ja";
       var deck = this.getDrillDeck();
       if (!deck.length) {
-        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Chưa có dữ liệu luyện phát âm cho ngày này.</div>';
+        return '<div class="academic-card p-8 text-center text-xs text-slate-500">Chưa có dữ liệu luyện phát âm cho bài này.</div>';
       }
       var idx = Math.min(this.drillIndex, deck.length - 1);
       var cur = deck[idx];
-      var vocabCount = (dayObj.vocab || []).length;
-      var sentCount = extractDaySentences(dayObj).length;
-      var practicedMap = dayStat.practicedItems || {};
-      var masteredInDeck = deck.filter(function (it) { return (practicedMap[it.key] || 0) >= 80; }).length;
+      var vocabCount = (unitObj.vocab || []).length;
+      var sentCount = isJa ? extractJpLessonSentences(unitObj).length : extractDaySentences(unitObj).length;
+      var passThreshold = isJa ? 75 : 80;
+      var practicedMap = statObj.practicedItems || {};
+      var masteredInDeck = deck.filter(function (it) { return (practicedMap[it.key] || 0) >= passThreshold; }).length;
       var res = this.drillResult;
 
-      var targetWords = cur.target.split(/\s+/).filter(Boolean);
-      var wordChipsHtml = "";
-
-      if (res && res.wordBreakdown && res.wordBreakdown.length) {
-        wordChipsHtml = res.wordBreakdown.map(function (wb, wIdx) {
-          var origWord = targetWords[wIdx] || wb.word;
-          var cleanW = origWord.replace(/[^a-zA-Z0-9'-]/g, "");
-          return (
-            '<button type="button" data-ai-action="speak-word" data-word="' + esc(cleanW) + '" ' +
-              'title="Bấm để nghe phát âm chậm từ \'' + esc(cleanW) + '\'" ' +
-              'class="px-2.5 py-1.5 rounded-xl border text-base sm:text-xl font-display font-extrabold transition inline-flex items-center gap-1 ' +
-              (wb.ok
-                ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
-                : "bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100 underline decoration-wavy") + '">' +
-              '<span>' + esc(origWord) + '</span>' +
-              '<i class="fa-solid ' + (wb.ok ? "fa-check text-[10px] text-emerald-600" : "fa-volume-high text-[10px] text-rose-500") + '"></i>' +
-            '</button>'
-          );
-        }).join("");
-      } else if (cur.type === "SENTENCE") {
-        wordChipsHtml = targetWords.map(function (origWord) {
-          var cleanW = origWord.replace(/[^a-zA-Z0-9'-]/g, "");
-          return (
-            '<button type="button" data-ai-action="speak-word" data-word="' + esc(cleanW) + '" ' +
-              'title="Chạm để nghe riêng từ \'' + esc(cleanW) + '\'" ' +
-              'class="px-2 py-1 rounded-xl hover:bg-indigo-50 text-slate-900 hover:text-indigo-700 text-lg sm:text-2xl font-display font-extrabold transition">' +
-              esc(origWord) +
-            '</button>'
-          );
-        }).join(" ");
+      var centerDisplayHtml = "";
+      if (isJa) {
+        centerDisplayHtml =
+          '<div class="space-y-2 max-w-2xl mx-auto">' +
+            (this.jpShowFurigana && cur.reading && cur.reading !== cur.displayWord
+              ? '<p lang="ja" class="text-sm sm:text-base font-jp font-bold text-rose-600 tracking-wide">' + esc(cur.reading) + '</p>'
+              : "") +
+            '<div class="flex flex-wrap items-center justify-center gap-2">' +
+              '<span lang="ja" class="text-2xl sm:text-4xl font-jp font-black text-slate-900 leading-relaxed">' + esc(cur.displayWord || cur.target) + '</span>' +
+              (cur.hanViet ? '<span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold uppercase">【' + esc(cur.hanViet) + '】</span>' : "") +
+            '</div>' +
+            (cur.ipa ? '<p class="font-mono text-xs sm:text-sm font-semibold text-slate-400">' + esc(cur.ipa) + '</p>' : "") +
+            '<p class="text-xs sm:text-sm text-slate-700 font-semibold bg-slate-50 inline-block px-4 py-1.5 rounded-xl border border-slate-200/80">' +
+              esc(cur.meaning) +
+            '</p>' +
+          '</div>';
       } else {
-        wordChipsHtml =
-          '<span class="text-2xl sm:text-4xl font-display font-black text-slate-900 tracking-tight">' +
-            esc(cur.displayWord || cur.target) +
-          '</span>';
+        var targetWords = cur.target.split(/\s+/).filter(Boolean);
+        var wordChipsHtml = "";
+        if (res && res.wordBreakdown && res.wordBreakdown.length) {
+          wordChipsHtml = res.wordBreakdown.map(function (wb, wIdx) {
+            var origWord = targetWords[wIdx] || wb.word;
+            var cleanW = origWord.replace(/[^a-zA-Z0-9'-]/g, "");
+            return (
+              '<button type="button" data-ai-action="speak-word" data-word="' + esc(cleanW) + '" ' +
+                'title="Bấm để nghe phát âm chậm từ \'' + esc(cleanW) + '\'" ' +
+                'class="px-2.5 py-1.5 rounded-xl border text-base sm:text-xl font-display font-extrabold transition inline-flex items-center gap-1 ' +
+                (wb.ok
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                  : "bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100 underline decoration-wavy") + '">' +
+                '<span>' + esc(origWord) + '</span>' +
+                '<i class="fa-solid ' + (wb.ok ? "fa-check text-[10px] text-emerald-600" : "fa-volume-high text-[10px] text-rose-500") + '"></i>' +
+              '</button>'
+            );
+          }).join("");
+        } else if (cur.type === "SENTENCE") {
+          wordChipsHtml = targetWords.map(function (origWord) {
+            var cleanW = origWord.replace(/[^a-zA-Z0-9'-]/g, "");
+            return (
+              '<button type="button" data-ai-action="speak-word" data-word="' + esc(cleanW) + '" ' +
+                'title="Chạm để nghe riêng từ \'' + esc(cleanW) + '\'" ' +
+                'class="px-2 py-1 rounded-xl hover:bg-indigo-50 text-slate-900 hover:text-indigo-700 text-lg sm:text-2xl font-display font-extrabold transition">' +
+                esc(origWord) +
+              '</button>'
+            );
+          }).join(" ");
+        } else {
+          wordChipsHtml =
+            '<span class="text-2xl sm:text-4xl font-display font-black text-slate-900 tracking-tight">' +
+              esc(cur.displayWord || cur.target) +
+            '</span>';
+        }
+        centerDisplayHtml =
+          '<div class="space-y-2.5 max-w-2xl mx-auto">' +
+            '<div class="flex flex-wrap items-center justify-center gap-1.5 leading-snug">' + wordChipsHtml + '</div>' +
+            (cur.ipa ? '<p class="font-mono text-sm sm:text-base font-semibold text-indigo-600">' + esc(cur.ipa) + '</p>' : "") +
+            '<p class="text-xs sm:text-sm text-slate-600 font-medium bg-slate-50 inline-block px-4 py-1.5 rounded-xl border border-slate-200/80">' +
+              esc(cur.meaning) +
+            '</p>' +
+          '</div>';
       }
 
       var stripHtml = deck.map(function (it, i) {
         var sc = practicedMap[it.key] || 0;
         var isCur = i === idx;
         var cls = "bg-white border-slate-200 text-slate-600 hover:border-indigo-300";
-        if (sc >= 80) cls = "bg-emerald-50 border-emerald-300 text-emerald-700 font-bold";
+        if (sc >= passThreshold) cls = "bg-emerald-50 border-emerald-300 text-emerald-700 font-bold";
         else if (sc > 0) cls = "bg-amber-50 border-amber-300 text-amber-800 font-bold";
-        if (isCur) cls = "bg-indigo-600 border-indigo-600 text-white font-extrabold shadow-sm";
+        if (isCur) cls = (isJa ? "bg-rose-600 border-rose-600" : "bg-indigo-600 border-indigo-600") + " text-white font-extrabold shadow-sm";
         return (
           '<button type="button" data-ai-action="drill-jump" data-idx="' + i + '" class="w-9 h-9 rounded-xl border text-xs font-mono shrink-0 flex items-center justify-center transition ' + cls + '">' +
             (i + 1) +
@@ -1241,50 +2190,45 @@
 
       return (
         '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
-          '<!-- Main ELSA Pronunciation Stage -->' +
           '<div class="lg:col-span-8 academic-card overflow-hidden">' +
             '<div class="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">' +
               '<div class="inline-flex p-1 rounded-2xl bg-slate-200/80">' +
-                '<button type="button" data-ai-action="drill-cat" data-cat="VOCAB" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ' + (this.drillCategory === "VOCAB" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">' +
-                  '<i class="fa-solid fa-spell-check mr-1.5"></i>Từ vựng IPA (' + vocabCount + ')' +
+                '<button type="button" data-ai-action="drill-cat" data-cat="VOCAB" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ' + (this.drillCategory === "VOCAB" ? ("bg-white " + (isJa ? "text-rose-700" : "text-indigo-700") + " shadow-sm") : "text-slate-600 hover:text-slate-900") + '">' +
+                  '<i class="fa-solid fa-spell-check mr-1.5"></i>' + (isJa ? ("単語 Từ vựng (" + vocabCount + ")") : ("Từ vựng IPA (" + vocabCount + ")")) +
                 '</button>' +
-                '<button type="button" data-ai-action="drill-cat" data-cat="SENTENCE" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ' + (this.drillCategory === "SENTENCE" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">' +
-                  '<i class="fa-solid fa-quote-left mr-1.5"></i>Mẫu câu bài học (' + sentCount + ')' +
+                '<button type="button" data-ai-action="drill-cat" data-cat="SENTENCE" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ' + (this.drillCategory === "SENTENCE" ? ("bg-white " + (isJa ? "text-rose-700" : "text-indigo-700") + " shadow-sm") : "text-slate-600 hover:text-slate-900") + '">' +
+                  '<i class="fa-solid fa-quote-left mr-1.5"></i>' + (isJa ? ("例文・会話 Câu mẫu (" + sentCount + ")") : ("Mẫu câu bài học (" + sentCount + ")")) +
                 '</button>' +
               '</div>' +
-              '<span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">' +
-                'Đạt chuẩn ≥80%: ' + masteredInDeck + '/' + deck.length +
-              '</span>' +
+              '<div class="flex items-center gap-2">' +
+                (isJa ? (
+                  '<button type="button" data-ai-action="toggle-furigana" class="px-3 py-1 rounded-full border text-xs font-bold ' + (this.jpShowFurigana ? "bg-white border-slate-200 text-slate-700" : "bg-slate-900 border-slate-900 text-white") + '">' +
+                    (this.jpShowFurigana ? "Ẩn Furigana" : "Hiện Furigana") +
+                  '</button>'
+                ) : "") +
+                '<span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">' +
+                  'Đạt chuẩn ≥' + passThreshold + '%: ' + masteredInDeck + '/' + deck.length +
+                '</span>' +
+              '</div>' +
             '</div>' +
 
-            '<!-- Horizontal Card Number Strip -->' +
             '<div class="px-4 sm:px-5 pt-3.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">' +
               stripHtml +
             '</div>' +
 
-            '<!-- Center Speaking Card -->' +
             '<div class="p-5 sm:p-8 text-center space-y-5">' +
-              '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold">' +
+              '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full ' + (isJa ? "bg-rose-50 text-rose-700" : "bg-indigo-50 text-indigo-700") + ' text-[11px] font-extrabold">' +
                 '<i class="fa-solid fa-bullseye text-[10px]"></i>' +
                 '<span>' + esc(cur.badge) + ' • Mục ' + (idx + 1) + '/' + deck.length + '</span>' +
               '</div>' +
 
-              '<div class="space-y-2.5 max-w-2xl mx-auto">' +
-                '<div class="flex flex-wrap items-center justify-center gap-1.5 leading-snug">' +
-                  wordChipsHtml +
-                '</div>' +
-                (cur.ipa ? '<p class="font-mono text-sm sm:text-base font-semibold text-indigo-600">' + esc(cur.ipa) + '</p>' : "") +
-                '<p class="text-xs sm:text-sm text-slate-600 font-medium bg-slate-50 inline-block px-4 py-1.5 rounded-xl border border-slate-200/80">' +
-                  esc(cur.meaning) +
-                '</p>' +
-              '</div>' +
+              centerDisplayHtml +
 
-              '<!-- Native Audio & Self Audio Controls -->' +
               '<div class="flex flex-wrap items-center justify-center gap-2.5">' +
-                '<button type="button" data-ai-action="drill-speak" data-rate="1.0" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-extrabold transition inline-flex items-center gap-1.5">' +
-                  '<i class="fa-solid fa-volume-high"></i> Nghe mẫu (1.0x)' +
+                '<button type="button" data-ai-action="drill-speak" data-rate="1.0" class="px-4 py-2 rounded-xl ' + (isJa ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200/80" : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200/80") + ' border text-xs font-extrabold transition inline-flex items-center gap-1.5">' +
+                  '<i class="fa-solid fa-volume-high"></i> ' + (isJa ? "Nghe giọng Nhật (1.0x)" : "Nghe mẫu (1.0x)") +
                 '</button>' +
-                '<button type="button" data-ai-action="drill-speak" data-rate="0.68" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">' +
+                '<button type="button" data-ai-action="drill-speak" data-rate="0.72" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5">' +
                   '<i class="fa-solid fa-turtle text-amber-600"></i> Nghe chậm (0.7x)' +
                 '</button>' +
                 (this.lastAudioBlobUrl ? (
@@ -1294,7 +2238,6 @@
                 ) : "") +
               '</div>' +
 
-              '<!-- App-Style Glowing Voice Orb Mic Button -->' +
               '<div class="pt-2 pb-1 flex flex-col items-center justify-center gap-3">' +
                 '<button type="button" data-ai-action="drill-mic" class="ai-voice-orb ' + (this.isDrillListening ? "is-listening" : "") + ' w-20 h-20 sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center text-white shadow-xl transition">' +
                   (this.isDrillListening
@@ -1302,58 +2245,60 @@
                     : '<i class="fa-solid fa-microphone text-2xl sm:text-3xl"></i>') +
                 '</button>' +
                 '<span class="text-xs font-bold ' + (this.isDrillListening ? "text-rose-600 animate-pulse" : "text-slate-500") + '">' +
-                  (this.isDrillListening ? "Đang lắng nghe... Hãy đọc to và rõ ràng!" : "Chạm vào Mic để bắt đầu chấm điểm phát âm") +
+                  (this.isDrillListening
+                    ? (isJa ? "Đang lắng nghe tiếng Nhật (ja-JP)... Hãy đọc rõ từng phách!" : "Đang lắng nghe... Hãy đọc to và rõ ràng!")
+                    : "Chạm vào Mic để bắt đầu chấm điểm phát âm") +
                 '</span>' +
               '</div>' +
 
-              '<!-- Instant ELSA Score Card -->' +
               (res ? (
                 '<div class="max-w-xl mx-auto p-4 rounded-2xl border-2 text-left space-y-2.5 ' +
-                  (res.score >= 80 ? "bg-emerald-50/60 border-emerald-400" : "bg-amber-50/60 border-amber-300") + '">' +
+                  (res.score >= passThreshold ? "bg-emerald-50/60 border-emerald-400" : "bg-amber-50/60 border-amber-300") + '">' +
                   '<div class="flex items-center justify-between gap-3">' +
                     '<div class="flex items-center gap-3">' +
                       '<div class="w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-black text-sm text-white shadow-sm ' +
-                        (res.score >= 80 ? "bg-emerald-600" : "bg-amber-500") + '">' +
+                        (res.score >= passThreshold ? "bg-emerald-600" : "bg-amber-500") + '">' +
                         res.score + '%' +
                       '</div>' +
                       '<div>' +
                         '<h5 class="text-xs sm:text-sm font-extrabold text-slate-900">' +
-                          (res.score >= 92 ? "🌟 Phát âm tuyệt vời như bản xứ!" : res.score >= 80 ? "✓ Đạt chuẩn! Phát âm rõ ràng" : "⚡ Khá gần đúng — hãy đọc rõ âm cuối hơn") +
+                          (res.score >= 92 ? "🌟 Phát âm tuyệt vời chuẩn bản xứ!" : res.score >= passThreshold ? "✓ Đạt chuẩn! Phát âm rất rõ ràng" : "⚡ Khá gần đúng — chú ý trường âm và nhịp ngắt rõ hơn") +
                         '</h5>' +
-                        '<p class="text-xs text-slate-600">AI nghe được: <strong class="text-slate-900">"' + esc(res.transcript) + '"</strong></p>' +
+                        '<p lang="' + (isJa ? "ja" : "en") + '" class="text-xs text-slate-600 ' + (isJa ? "font-jp" : "") + '">AI nghe được: <strong class="text-slate-900">"' + esc(res.transcript) + '"</strong></p>' +
                       '</div>' +
                     '</div>' +
                   '</div>' +
-                  (res.score < 100 && cur.type === "SENTENCE"
-                    ? '<p class="text-[11px] text-slate-600"><i class="fa-solid fa-hand-pointer text-indigo-500 mr-1"></i>Mẹo: Chạm trực tiếp vào từ màu đỏ ở trên để nghe AI đọc chậm riêng từ đó!</p>'
-                    : "") +
                 '</div>'
               ) : "") +
             '</div>' +
 
-            '<!-- Prev / Next Footer -->' +
             '<div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">' +
               '<button type="button" data-ai-action="drill-prev" ' + (idx === 0 ? "disabled" : "") + ' class="px-4 py-2 rounded-xl bg-white border border-slate-200 disabled:opacity-40 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">' +
                 '<i class="fa-solid fa-arrow-left mr-1"></i> Câu trước' +
               '</button>' +
-              '<button type="button" data-ai-action="drill-next" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">' +
+              '<button type="button" data-ai-action="drill-next" class="px-5 py-2 rounded-xl ' + (isJa ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700") + ' text-white text-xs font-extrabold shadow-sm transition">' +
                 'Tiếp theo <i class="fa-solid fa-arrow-right ml-1"></i>' +
               '</button>' +
             '</div>' +
           '</div>' +
 
-          '<!-- Right Lesson Coaching Sidebar -->' +
           '<aside class="lg:col-span-4 space-y-4">' +
             '<div class="academic-card p-5 space-y-3">' +
-              '<span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block">BÍ QUYẾT PHÁT ÂM NGÀY ' + dayObj.day + '</span>' +
-              '<h4 class="text-sm font-display font-extrabold text-slate-900">Lộ trình 3 bước chuẩn App</h4>' +
+              '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isJa ? "text-rose-600" : "text-indigo-600") + ' block">' +
+                (isJa ? ("BÍ QUYẾT PHÁT ÂM CHUẨN TOKYO • " + formatJpUnitLabel(unitObj.lesson, true).toUpperCase()) : ("BÍ QUYẾT PHÁT ÂM NGÀY " + unitObj.day)) +
+              '</span>' +
+              '<h4 class="text-sm font-display font-extrabold text-slate-900">' + (isJa ? "3 Nguyên tắc Vàng khi Shadowing Tiếng Nhật" : "Lộ trình 3 bước chuẩn App") + '</h4>' +
               '<div class="space-y-2 text-xs text-slate-600 leading-relaxed">' +
-                '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>1. Nghe mẫu 1.0x & 0.7x:</strong> Bắt chước trọng âm và âm đuôi (/s/, /z/, /t/, /d/).</div>' +
-                '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>2. Thu âm & So sánh:</strong> Bấm <em>Nghe lại giọng bạn</em> để tự phát hiện chỗ lướt âm.</div>' +
-                '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>3. Sang Nhập vai AI:</strong> Khi đạt ≥80% từ & câu, chuyển sang Tab <em>2. Nhập vai bài học</em> để ghép vào hội thoại!</div>' +
+                (isJa
+                  ? '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>1. Nhịp Mora (拍) đều đặn:</strong> Giữ trường âm (<code>おう・えい・ー</code>) đủ 2 phách và dừng 1 phách ở âm ngắt <code>っ</code>.</div>' +
+                    '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>2. Cao độ Pitch Accent:</strong> Nghe mẫu 0.7x để bắt đúng chỗ hạ giọng tự nhiên của giọng chuẩn Tokyo.</div>' +
+                    '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>3. Ghép vào Kaiwa với AI Sensei:</strong> Chuyển sang <em>Bước 2: Nhập vai Kaiwa</em> để đặt câu sống động với Sensei!</div>'
+                  : '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>1. Nghe mẫu 1.0x & 0.7x:</strong> Bắt chước trọng âm và âm đuôi (/s/, /z/, /t/, /d/).</div>' +
+                    '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>2. Thu âm & So sánh:</strong> Bấm <em>Nghe lại giọng bạn</em> để tự phát hiện chỗ lướt âm.</div>' +
+                    '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><strong>3. Sang Nhập vai AI:</strong> Khi đạt ≥80% từ & câu, chuyển sang Tab <em>2. Nhập vai bài học</em> để ghép vào hội thoại!</div>') +
               '</div>' +
               '<button type="button" data-ai-action="set-mode" data-mode="ROLEPLAY" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-2">' +
-                '<i class="fa-solid fa-masks-theater"></i> Sang Bước 2: Nhập Vai Tình Huống →' +
+                '<i class="fa-solid fa-masks-theater"></i> ' + (isJa ? "Sang Bước 2: Nhập Vai Kaiwa →" : "Sang Bước 2: Nhập Vai Tình Huống →") +
               '</button>' +
             '</div>' +
           '</aside>' +
@@ -1364,35 +2309,52 @@
     // ========================================================================
     // SUB-VIEW 2 & 3: GUIDED ROLEPLAY MISSION & 1-ON-1 FREE TALK / VOICE CALL
     // ========================================================================
-    renderConversationWorkspace: function (dayObj, dayStat) {
+    renderConversationWorkspace: function (unitObj, statObj) {
+      var isJa = this.lang === "ja";
       var isRoleplay = this.mode === "ROLEPLAY";
-      var activeScenarioId = isRoleplay ? "roadmap_day" : this.scenarioId;
-      var sc = SCENARIOS[activeScenarioId] || SCENARIOS.roadmap_day;
+      var scenariosDict = isJa ? JP_SCENARIOS : EN_SCENARIOS;
+      var activeScenarioId = isJa
+        ? (isRoleplay ? "jp_lesson" : this.jpScenarioId)
+        : (isRoleplay ? "roadmap_day" : this.scenarioId);
+      var sc = scenariosDict[activeScenarioId] || (isJa ? JP_SCENARIOS.jp_lesson : EN_SCENARIOS.roadmap_day);
       var msgList = this.getActiveMessages();
       var lastAi = this.getLastAi();
       var self = this;
 
-      var targetWords = (dayObj.vocab || []).slice(0, 8);
+      var targetWords = (unitObj.vocab || []).slice(0, 8);
+      var usedMap = isJa ? this.jpRoleplayUsedWords : this.roleplayUsedWords;
       var usedWordCount = targetWords.filter(function (v) {
-        return Boolean(self.roleplayUsedWords[cleanWordForSpeech(v.word).toLowerCase()]);
+        if (isJa) {
+          var kw = String(v.kanji || v.kana || "").trim();
+          return Boolean(usedMap[kw]);
+        }
+        return Boolean(usedMap[cleanWordForSpeech(v.word).toLowerCase()]);
       }).length;
+
+      var turnCount = isJa ? this.jpRoleplayTurnCount : this.roleplayTurnCount;
+      var unitBadgeTitle = isJa
+        ? ("JLPT " + getLevelForJpLesson(unitObj.lesson) + " • " + formatJpUnitLabel(unitObj.lesson, true))
+        : ("Ngày " + unitObj.day);
 
       var chatHtml = msgList.map(function (m) {
         if (m.role === "ai") {
           return (
             '<div class="flex items-start gap-3 max-w-3xl">' +
-              '<div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-xs font-display font-extrabold shrink-0 mt-0.5 shadow-sm">' +
+              '<div class="w-9 h-9 rounded-2xl bg-gradient-to-br ' + (isJa ? "from-rose-600 to-amber-600" : "from-indigo-600 to-violet-600") + ' text-white flex items-center justify-center text-xs font-display font-extrabold shrink-0 mt-0.5 shadow-sm">' +
                 '<i class="fa-solid ' + esc(sc.avatar) + '"></i>' +
               '</div>' +
-              '<div class="bg-white border border-slate-200/90 rounded-2xl rounded-tl-md p-4 shadow-sm space-y-2.5 flex-1">' +
+              '<div class="bg-white border border-slate-200/90 rounded-2xl rounded-tl-md p-4 shadow-sm space-y-2 flex-1">' +
                 '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="text-xs font-extrabold text-indigo-700">' + esc(sc.name) + ' <span class="font-medium text-slate-400">• ' + esc(isRoleplay ? ("Nhiệm vụ Ngày " + dayObj.day) : sc.role) + '</span></span>' +
+                  '<span class="text-xs font-extrabold ' + (isJa ? "text-rose-700" : "text-indigo-700") + '">' + esc(sc.name) + ' <span class="font-medium text-slate-400">• ' + esc(isRoleplay ? ("Nhiệm vụ " + unitBadgeTitle) : sc.role) + '</span></span>' +
                   '<div class="flex gap-1.5">' +
-                    '<button type="button" data-ai-action="speak-msg" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white text-[11px] font-bold text-slate-700 transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe</button>' +
+                    '<button type="button" data-ai-action="speak-msg" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-900 hover:text-white text-[11px] font-bold text-slate-700 transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe</button>' +
                     (m.textVi ? '<button type="button" data-ai-action="toggle-vi" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-bold text-slate-600 transition">Dịch</button>' : "") +
                   '</div>' +
                 '</div>' +
-                '<p class="text-sm text-slate-800 leading-relaxed transition ' + (self.showSubtitles ? "" : "blur-sm hover:blur-none select-none") + '">' + esc(m.text) + '</p>' +
+                (isJa && self.jpShowFurigana && m.reading && self.showSubtitles
+                  ? '<p lang="ja" class="text-[11.5px] font-jp text-rose-600 font-medium leading-relaxed">' + esc(m.reading) + '</p>'
+                  : "") +
+                '<p lang="' + (isJa ? "ja" : "en") + '" class="text-sm text-slate-900 ' + (isJa ? "font-jp font-bold leading-[1.85]" : "leading-relaxed") + ' transition ' + (self.showSubtitles ? "" : "blur-sm hover:blur-none select-none") + '">' + esc(m.text) + '</p>' +
                 (m.showVi && m.textVi ? '<p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200/80 leading-relaxed">' + esc(m.textVi) + '</p>' : "") +
               '</div>' +
             '</div>'
@@ -1403,7 +2365,17 @@
         var fbBlock = "";
         if (fb) {
           var usedBadges = (fb.usedTargetWords || []).map(function (uw) {
-            return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✓ Đã dùng từ khóa: ' + esc(uw) + '</span>';
+            return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✓ Đã dùng từ bài học: ' + esc(uw) + '</span>';
+          }).join("");
+
+          var tipsHtml = (fb.pronunciationTips || []).map(function (pt) {
+            if (!pt || (!pt.word && !pt.tip)) return "";
+            return (
+              '<div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-950 flex items-start gap-2">' +
+                '<i class="fa-solid fa-ear-listen text-amber-600 mt-0.5 shrink-0"></i>' +
+                '<div><strong>' + esc(pt.word || "Phát âm") + '</strong>' + (pt.ipa ? (' <span class="font-mono text-amber-700">(' + esc(pt.ipa) + ')</span>') : "") + ': ' + esc(pt.tip || "") + '</div>' +
+              '</div>'
+            );
           }).join("");
 
           fbBlock =
@@ -1414,26 +2386,31 @@
                   '<span>' + esc(fb.praise) + '</span>' +
                 '</div>' +
                 '<span class="px-2.5 py-0.5 rounded-full font-mono font-extrabold text-[11px] ' + (fb.grammarScore >= 90 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900") + '">' +
-                  'Ngữ pháp: ' + (fb.grammarScore || 92) + '%' +
+                  (isJa ? "Ngữ pháp・Trợ từ: " : "Ngữ pháp: ") + (fb.grammarScore || 92) + '%' +
                 '</span>' +
               '</div>' +
               (usedBadges ? '<div class="flex flex-wrap gap-1.5">' + usedBadges + '</div>' : "") +
               (!fb.isPerfect
                 ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
-                    '<div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/70"><span class="text-[10px] font-bold uppercase text-rose-600 block mb-0.5">Câu bạn nói</span><span class="line-through text-slate-500">' + esc(m.text) + '</span></div>' +
-                    '<div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80"><span class="text-[10px] font-bold uppercase text-emerald-700 block mb-0.5">Diễn đạt chuẩn hơn</span><span class="font-bold text-emerald-950">' + esc(fb.corrected) + '</span></div>' +
+                    '<div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200/70"><span class="text-[10px] font-bold uppercase text-rose-600 block mb-0.5">Câu bạn nói</span><span lang="' + (isJa ? "ja" : "en") + '" class="line-through text-slate-500 ' + (isJa ? "font-jp" : "") + '">' + esc(m.text) + '</span></div>' +
+                    '<div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/80"><span class="text-[10px] font-bold uppercase text-emerald-700 block mb-0.5">' + (isJa ? "Chuẩn ngữ pháp Nhật" : "Diễn đạt chuẩn hơn") + '</span>' +
+                      (isJa && self.jpShowFurigana && fb.correctedReading ? '<span lang="ja" class="text-[11px] font-jp text-emerald-700 block">' + esc(fb.correctedReading) + '</span>' : "") +
+                      '<span lang="' + (isJa ? "ja" : "en") + '" class="font-bold text-emerald-950 ' + (isJa ? "font-jp" : "") + '">' + esc(fb.corrected) + '</span>' +
+                    '</div>' +
                   '</div>'
                 : "") +
               '<p class="text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">' + esc(fb.explanationVi) + '</p>' +
-              '<div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-2">' +
+              tipsHtml +
+              '<div class="p-3.5 rounded-xl ' + (isJa ? "bg-rose-50/40 border-rose-100" : "bg-indigo-50/50 border-indigo-100") + ' border space-y-2">' +
                 '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                  '<span class="font-extrabold text-indigo-900">Câu mẫu chuẩn người bản xứ:</span>' +
+                  '<span class="font-extrabold ' + (isJa ? "text-rose-900" : "text-indigo-900") + '">' + (isJa ? "Cách người Nhật bản xứ thường nói:" : "Câu mẫu chuẩn người bản xứ:") + '</span>' +
                   '<div class="flex gap-1.5">' +
-                    '<button type="button" data-ai-action="speak-native" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-50 transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe mẫu</button>' +
-                    '<button type="button" data-ai-action="shadow" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition"><i class="fa-solid fa-microphone mr-1"></i>Nhại lại chấm %</button>' +
+                    '<button type="button" data-ai-action="speak-native" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 font-bold hover:bg-slate-50 transition"><i class="fa-solid fa-volume-high mr-1"></i>Nghe mẫu</button>' +
+                    '<button type="button" data-ai-action="shadow" data-msg-id="' + esc(m.id) + '" class="px-2.5 py-1 rounded-lg ' + (isJa ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700") + ' text-white font-bold transition"><i class="fa-solid fa-microphone mr-1"></i>Nhại lại chấm %</button>' +
                   '</div>' +
                 '</div>' +
-                '<p class="text-sm font-semibold text-indigo-950">"' + esc(fb.nativeWay) + '"</p>' +
+                (isJa && self.jpShowFurigana && fb.nativeReading ? '<p lang="ja" class="text-[11px] font-jp text-rose-700">' + esc(fb.nativeReading) + '</p>' : "") +
+                '<p lang="' + (isJa ? "ja" : "en") + '" class="text-sm font-bold text-slate-900 ' + (isJa ? "font-jp" : "") + '">"' + esc(fb.nativeWay) + '"</p>' +
                 '<div id="shadow-' + esc(m.id) + '"></div>' +
               '</div>' +
             '</div>';
@@ -1441,7 +2418,7 @@
 
         return (
           '<div class="space-y-2.5">' +
-            '<div class="flex justify-end"><div class="max-w-2xl bg-indigo-600 text-white rounded-2xl rounded-tr-md px-4 py-3 text-sm font-medium shadow-sm">' + esc(m.text) + '</div></div>' +
+            '<div class="flex justify-end"><div lang="' + (isJa ? "ja" : "en") + '" class="max-w-2xl ' + (isJa ? "bg-slate-900 font-jp" : "bg-indigo-600") + ' text-white rounded-2xl rounded-tr-md px-4 py-3 text-sm font-medium shadow-sm">' + esc(m.text) + '</div></div>' +
             fbBlock +
           '</div>'
         );
@@ -1457,13 +2434,15 @@
             '</span>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
               lastAi.starters.map(function (st, i) {
+                var stReading = (isJa && lastAi.startersReading && lastAi.startersReading[i]) ? lastAi.startersReading[i] : "";
                 return (
-                  '<div class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/90 hover:border-indigo-200 transition">' +
-                    '<button type="button" data-ai-action="speak-starter" data-idx="' + i + '" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-600 hover:text-white text-[11px] flex items-center justify-center shrink-0 transition" title="Nghe đọc mẫu gợi ý">' +
+                  '<div class="flex items-start gap-1.5 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/90 transition">' +
+                    '<button type="button" data-ai-action="speak-starter" data-idx="' + i + '" class="w-7 h-7 rounded-lg bg-white border border-slate-200 ' + (isJa ? "text-rose-600 hover:bg-rose-600" : "text-indigo-600 hover:bg-indigo-600") + ' hover:text-white text-[11px] flex items-center justify-center shrink-0 transition mt-0.5" title="Nghe đọc mẫu gợi ý">' +
                       '<i class="fa-solid fa-volume-high"></i>' +
                     '</button>' +
-                    '<button type="button" data-ai-action="starter" data-idx="' + i + '" class="text-left text-xs text-slate-700 hover:text-indigo-900 font-medium leading-snug flex-1">' +
-                      '"' + esc(st) + '"' +
+                    '<button type="button" data-ai-action="starter" data-idx="' + i + '" class="text-left flex-1 min-w-0">' +
+                      (isJa && self.jpShowFurigana && stReading ? '<span lang="ja" class="block text-[10.5px] font-jp text-rose-600 leading-snug">' + esc(stReading) + '</span>' : "") +
+                      '<span lang="' + (isJa ? "ja" : "en") + '" class="block text-xs text-slate-800 font-semibold leading-snug ' + (isJa ? "font-jp" : "") + '">"' + esc(st) + '"</span>' +
                     '</button>' +
                   '</div>'
                 );
@@ -1476,19 +2455,23 @@
       if (!isRoleplay) {
         scenarioRowHtml =
           '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">' +
-            Object.keys(SCENARIOS).map(function (k) {
-              var it = SCENARIOS[k];
-              var act = it.id === self.scenarioId;
-              var labelRole = it.id === "roadmap_day" ? ("Ngày " + dayObj.day + " (48 Ngày)") : it.badge;
+            Object.keys(scenariosDict).map(function (k) {
+              var it = scenariosDict[k];
+              var act = it.id === activeScenarioId;
+              var labelRole = it.id === "roadmap_day"
+                ? ("Ngày " + unitObj.day + " (48 Ngày)")
+                : (it.id === "jp_lesson" ? unitBadgeTitle : it.badge);
               return (
                 '<button type="button" data-ai-action="scenario" data-id="' + esc(it.id) + '" class="p-3 rounded-2xl text-left border transition flex items-center gap-2.5 ' +
-                (act ? "bg-indigo-50/80 text-slate-900 border-indigo-500 ring-2 ring-indigo-500/10" : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300") + '">' +
-                  '<div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ' + (act ? "bg-indigo-600 text-white shadow-sm" : "bg-slate-100 text-slate-600") + '">' +
+                (act
+                  ? (isJa ? "bg-rose-50/80 text-slate-900 border-rose-500 ring-2 ring-rose-500/10" : "bg-indigo-50/80 text-slate-900 border-indigo-500 ring-2 ring-indigo-500/10")
+                  : "bg-white text-slate-700 border-slate-200 hover:border-slate-400") + '">' +
+                  '<div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ' + (act ? ((isJa ? "bg-rose-600" : "bg-indigo-600") + " text-white shadow-sm") : "bg-slate-100 text-slate-600") + '">' +
                     '<i class="fa-solid ' + esc(it.avatar) + '"></i>' +
                   '</div>' +
                   '<div class="min-w-0">' +
                     '<div class="text-xs font-display font-extrabold text-slate-900 truncate">' + esc(it.name) + '</div>' +
-                    '<div class="text-[10px] font-semibold text-indigo-600 truncate">' + esc(labelRole) + '</div>' +
+                    '<div class="text-[10px] font-semibold ' + (isJa ? "text-rose-600" : "text-indigo-600") + ' truncate">' + esc(labelRole) + '</div>' +
                   '</div>' +
                 '</button>'
               );
@@ -1496,14 +2479,15 @@
           '</div>';
       }
 
-      var firstFormula = String(dayObj.formula || "").split("•")[0].trim();
+      var firstPattern = isJa
+        ? (((unitObj.grammar || [])[0] && ((unitObj.grammar[0].pattern || unitObj.grammar[0].title))) || "")
+        : String(unitObj.formula || "").split("•")[0].trim();
 
       return (
         '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">' +
           '<div class="lg:col-span-8 space-y-4">' +
             (scenarioRowHtml ? '<div class="academic-card p-3.5 sm:p-4 space-y-2.5">' + scenarioRowHtml + '</div>' : "") +
 
-            '<!-- Toolbar Strip: Voice Call / Speed / Subtitles / New Topic -->' +
             '<div class="academic-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">' +
               '<div class="flex flex-wrap items-center gap-2">' +
                 (!isRoleplay ? (
@@ -1517,20 +2501,25 @@
                 ) : (
                   '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold">' +
                     '<i class="fa-solid fa-flag-checkered text-amber-600"></i>' +
-                    '<span>Tiến độ Nhiệm vụ: ' + Math.min(this.roleplayTurnCount, this.roleplayTargetTurns) + '/' + this.roleplayTargetTurns + ' lượt nói</span>' +
+                    '<span>Tiến độ Nhiệm vụ: ' + Math.min(turnCount, this.roleplayTargetTurns) + '/' + this.roleplayTargetTurns + ' lượt nói</span>' +
                   '</span>'
                 )) +
 
                 '<div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200/80">' +
-                  [{ r: 0.8, lbl: "0.8x" }, { r: 0.95, lbl: "Chuẩn" }, { r: 1.1, lbl: "1.1x" }].map(function (sp) {
+                  [{ r: 0.8, lbl: "0.8x" }, { r: 0.95, lbl: "Chuẩn" }, { r: 1.08, lbl: "1.1x" }].map(function (sp) {
                     var isSp = Math.abs(self.voiceSpeed - sp.r) < 0.04;
-                    return '<button type="button" data-ai-action="set-speed" data-speed="' + sp.r + '" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' + (isSp ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500 hover:text-slate-800") + '">' + sp.lbl + '</button>';
+                    return '<button type="button" data-ai-action="set-speed" data-speed="' + sp.r + '" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' + (isSp ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800") + '">' + sp.lbl + '</button>';
                   }).join("") +
                 '</div>' +
               '</div>' +
 
               '<div class="flex flex-wrap items-center gap-1.5">' +
-                '<button type="button" data-ai-action="' + (isRoleplay ? "reset-roleplay" : "new-topic") + '" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">' +
+                (isJa ? (
+                  '<button type="button" data-ai-action="toggle-furigana" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ' + (this.jpShowFurigana ? "bg-white border-slate-200 text-slate-700" : "bg-slate-900 border-slate-900 text-white") + '">' +
+                    'ふりがな' +
+                  '</button>'
+                ) : "") +
+                '<button type="button" data-ai-action="' + (isRoleplay ? "reset-roleplay" : "new-topic") + '" class="px-3 py-1.5 rounded-xl ' + (isJa ? "bg-rose-50 hover:bg-rose-100 text-rose-700" : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700") + ' text-xs font-bold transition">' +
                   '<i class="fa-solid fa-shuffle mr-1"></i>' + (isRoleplay ? "Đổi tình huống" : "Chủ đề mới") +
                 '</button>' +
                 '<button type="button" data-ai-action="subtitles" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">' +
@@ -1539,24 +2528,22 @@
               '</div>' +
             '</div>' +
 
-            '<!-- Chat Stream -->' +
-            '<div id="ai-chat-box" class="academic-card p-4 sm:p-5 bg-slate-50/60 space-y-4 min-h-[260px] max-h-[48dvh] sm:max-h-[420px] overflow-y-auto">' +
+            '<div id="ai-chat-box" class="academic-card p-4 sm:p-5 bg-slate-50/60 space-y-4 min-h-[260px] max-h-[48dvh] sm:max-h-[440px] overflow-y-auto">' +
               chatHtml +
-              (this.isLoading ? '<div class="flex items-center gap-2 text-xs font-bold text-indigo-600 pl-2"><i class="fa-solid fa-circle-notch fa-spin"></i><span>' + esc(sc.name) + ' đang chấm ngữ pháp & phản hồi...</span></div>' : "") +
+              (this.isLoading ? '<div class="flex items-center gap-2 text-xs font-bold ' + (isJa ? "text-rose-600" : "text-indigo-600") + ' pl-2"><i class="fa-solid fa-circle-notch fa-spin"></i><span>' + esc(sc.name) + ' đang chấm ngữ pháp & phản hồi...</span></div>' : "") +
             '</div>' +
 
-            '<!-- App-Style Voice & Text Dock -->' +
             '<div class="academic-card p-3.5 sm:p-5 space-y-3.5">' +
               hintsHtml +
               '<div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">' +
                 '<button type="button" data-ai-action="mic" class="px-5 py-3 rounded-2xl font-extrabold text-xs text-white shadow-md transition inline-flex items-center justify-center gap-2.5 shrink-0 ' + (this.isRecording ? "bg-rose-600 ring-4 ring-rose-500/25" : "bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700") + '">' +
                   (this.isRecording
                     ? '<span class="ai-eq-bars is-live"><span></span><span></span><span></span><span></span></span><span>Đang nghe... (Chạm để dừng)</span>'
-                    : '<i class="fa-solid fa-microphone text-sm"></i><span>Chạm để nói tiếng Anh</span>') +
+                    : ('<i class="fa-solid fa-microphone text-sm"></i><span>' + (isJa ? "Chạm để nói tiếng Nhật" : "Chạm để nói tiếng Anh") + '</span>')) +
                 '</button>' +
                 '<div class="flex-1 flex gap-2 min-w-0">' +
-                  '<input id="ai-speaking-input" type="text" value="' + esc(this.liveTranscript) + '" placeholder="Hoặc gõ câu trả lời tiếng Anh tại đây..." class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs sm:text-sm text-slate-900" />' +
-                  '<button type="button" data-ai-action="send" class="px-4 sm:px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0">' +
+                  '<input id="ai-speaking-input" lang="' + (isJa ? "ja" : "en") + '" type="text" value="' + esc(this.liveTranscript) + '" placeholder="' + (isJa ? "Hoặc gõ tiếng Nhật (漢字 / ひらがな) tại đây..." : "Hoặc gõ câu trả lời tiếng Anh tại đây...") + '" class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-slate-600 focus:outline-none text-xs sm:text-sm text-slate-900 ' + (isJa ? "font-jp" : "") + '" />' +
+                  '<button type="button" data-ai-action="send" class="px-4 sm:px-5 py-3 rounded-2xl ' + (isJa ? "bg-slate-900 hover:bg-slate-800" : "bg-indigo-600 hover:bg-indigo-700") + ' text-white font-extrabold text-xs shadow-sm transition inline-flex items-center justify-center gap-1.5 shrink-0">' +
                     '<span>Gửi</span>' +
                     '<i class="fa-solid fa-paper-plane text-[10px]"></i>' +
                   '</button>' +
@@ -1565,20 +2552,19 @@
             '</div>' +
           '</div>' +
 
-          '<!-- Right Mission & Vocabulary Target Rail -->' +
           '<aside class="lg:col-span-4 space-y-4">' +
-            '<div class="academic-card p-5 space-y-3.5 border-2 ' + (dayStat.roleplayDone ? "border-emerald-300 bg-emerald-50/20" : "border-indigo-100") + '">' +
+            '<div class="academic-card p-5 space-y-3.5 border-2 ' + (statObj.roleplayDone ? "border-emerald-300 bg-emerald-50/20" : (isJa ? "border-rose-100" : "border-indigo-100")) + '">' +
               '<div class="flex items-center justify-between">' +
-                '<span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">MỤC TIÊU NÓI NGÀY ' + dayObj.day + '</span>' +
-                (dayStat.roleplayDone
+                '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isJa ? "text-rose-600" : "text-indigo-600") + '">MỤC TIÊU KAIWA • ' + esc(unitBadgeTitle.toUpperCase()) + '</span>' +
+                (statObj.roleplayDone
                   ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✓ Hoàn thành</span>'
                   : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">+25 XP</span>') +
               '</div>' +
 
-              (firstFormula ? (
-                '<div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 space-y-1">' +
-                  '<span class="text-[10px] font-extrabold uppercase text-indigo-700 block">Cấu trúc cần áp dụng:</span>' +
-                  '<p class="font-mono text-xs font-bold text-slate-900 leading-relaxed">' + esc(firstFormula) + '</p>' +
+              (firstPattern ? (
+                '<div class="p-3 rounded-xl ' + (isJa ? "bg-rose-50/70 border-rose-100" : "bg-indigo-50/70 border-indigo-100") + ' border space-y-1">' +
+                  '<span class="text-[10px] font-extrabold uppercase ' + (isJa ? "text-rose-700" : "text-indigo-700") + ' block">' + (isJa ? "Mẫu ngữ pháp (文法) gợi ý áp dụng:" : "Cấu trúc cần áp dụng:") + '</span>' +
+                  '<p lang="' + (isJa ? "ja" : "en") + '" class="' + (isJa ? "font-jp" : "font-mono") + ' text-xs font-bold text-slate-900 leading-relaxed">' + esc(firstPattern) + '</p>' +
                 '</div>'
               ) : "") +
 
@@ -1589,6 +2575,22 @@
                 '</div>' +
                 '<div class="flex flex-wrap gap-1.5">' +
                   targetWords.map(function (v) {
+                    if (isJa) {
+                      var jpW = String(v.kanji || v.kana || "").trim();
+                      var jpSpk = String(v.kana || jpW).trim();
+                      var jpUsed = Boolean(self.jpRoleplayUsedWords[jpW]);
+                      return (
+                        '<button type="button" data-ai-action="speak-word" data-word="' + esc(jpSpk) + '" ' +
+                          'title="' + esc((v.kana ? (v.kana + " — ") : "") + (v.meaning || "")) + '" ' +
+                          'lang="ja" class="px-2.5 py-1 rounded-xl border text-xs font-jp font-bold transition inline-flex items-center gap-1 ' +
+                          (jpUsed
+                            ? "bg-emerald-100 border-emerald-400 text-emerald-900"
+                            : "bg-white hover:bg-rose-50 border-slate-200 text-slate-800") + '">' +
+                          (jpUsed ? '<i class="fa-solid fa-check text-[10px] text-emerald-600"></i>' : '<i class="fa-solid fa-volume-low text-[10px] text-rose-500"></i>') +
+                          '<span>' + esc(jpW) + '</span>' +
+                        '</button>'
+                      );
+                    }
                     var cleanW = cleanWordForSpeech(v.word);
                     var isUsed = Boolean(self.roleplayUsedWords[cleanW.toLowerCase()]);
                     return (
@@ -1604,7 +2606,7 @@
                     );
                   }).join("") +
                 '</div>' +
-                '<p class="text-[11px] text-slate-500 leading-relaxed">Chạm vào từ bất kỳ để nghe phát âm và thử đặt câu có chứa từ đó khi nói chuyện với AI!</p>' +
+                '<p class="text-[11px] text-slate-500 leading-relaxed">Chạm vào từ bất kỳ để nghe phát âm chuẩn và thử ghép từ đó khi trò chuyện cùng AI!</p>' +
               '</div>' +
             '</div>' +
           '</aside>' +
@@ -1669,9 +2671,234 @@
       );
     },
 
+    renderJpLessonPickerModalHtml: function () {
+      if (!this.showJpLessonPickerModal) return "";
+      var tabLvl = this.jpPickerTabLevel || this.selectedJpLevel || "N5";
+      var data = getJpDataByLevel(tabLvl);
+      var lessons = (data && data.lessons) || [];
+      var self = this;
+
+      return (
+        '<div id="jpAiLessonPickerModal" class="fixed inset-0 z-[10006] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this){AiSpeakingCoach.showJpLessonPickerModal=false;AiSpeakingCoach.render();}">' +
+          '<div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 view-animate">' +
+            '<div class="p-4 sm:p-5 bg-slate-950 text-white flex items-center justify-between">' +
+              '<div>' +
+                '<span class="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300 block">CHỌN BÀI / CHƯƠNG LUYỆN KAIWA TIẾNG NHẬT (111 BÀI)</span>' +
+                '<h3 class="text-base font-display font-extrabold">AI Kaiwa Sensei — JLPT N5 · N4 · N3 · N2 · N1</h3>' +
+              '</div>' +
+              '<button type="button" data-ai-action="open-jp-picker" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>' +
+            '</div>' +
+            '<div class="px-4 pt-3 pb-2 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">' +
+              ["N5", "N4", "N3", "N2", "N1"].map(function (lv) {
+                var m = JP_LEVEL_META[lv];
+                var act = lv === tabLvl;
+                return (
+                  '<button type="button" data-ai-action="jp-picker-tab" data-level="' + lv + '" class="px-3 py-1.5 rounded-xl border text-xs font-extrabold transition ' +
+                    (act ? m.pillAct : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100") + '">' +
+                    'JLPT ' + lv + ' (' + m.range + ')' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>' +
+            '<div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+              lessons.map(function (l) {
+                var isSel = l.lesson === self.selectedJpLesson;
+                var st = self.getJpLessonSummary(l.lesson);
+                var unitLbl = formatJpUnitLabel(l.lesson, true);
+                return (
+                  '<button type="button" data-ai-action="pick-jp-lesson" data-lesson="' + l.lesson + '" class="p-3 rounded-2xl border text-left transition flex items-start gap-2.5 ' +
+                    (isSel ? "bg-slate-900 border-slate-900 text-white shadow-sm" : "bg-white hover:border-rose-400 border-slate-200 text-slate-800") + '">' +
+                    '<span class="px-2 py-0.5 rounded-lg font-mono text-[11px] font-extrabold shrink-0 ' + (isSel ? "bg-rose-500 text-white" : "bg-slate-100 text-slate-700") + '">' +
+                      esc(unitLbl) +
+                    '</span>' +
+                    '<div class="min-w-0 flex-1">' +
+                      '<p lang="ja" class="text-xs font-jp font-bold truncate">' + esc(l.title || unitLbl) + '</p>' +
+                      '<p class="text-[10.5px] ' + (isSel ? "text-slate-300" : "text-slate-500") + '">' +
+                        (st.roleplayDone ? "✓ Đã hoàn thành Nhiệm vụ Kaiwa" : (st.practicedCount ? ("Đã tập " + st.practicedCount + " mục") : "Sẵn sàng luyện nói")) +
+                      '</p>' +
+                    '</div>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    },
+
+    renderKeyModalHtml: function () {
+      if (!this.showKeyModal) return "";
+      var adminKey = this.getActiveAdminKeyLabel();
+      return (
+        '<div class="fixed inset-0 z-[10005] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">' +
+          '<div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200 view-animate">' +
+            '<div class="flex items-center justify-between">' +
+              '<h3 class="text-base font-display font-extrabold text-slate-900">Quản Lý Key API & Động Cơ AI</h3>' +
+              '<button type="button" data-ai-action="close-key" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>' +
+            '</div>' +
+
+            '<div class="p-3.5 rounded-xl border ' + (adminKey ? "bg-emerald-50/70 border-emerald-200" : "bg-amber-50/70 border-amber-200") + ' text-xs space-y-1">' +
+              '<div class="flex items-center justify-between font-extrabold">' +
+                '<span class="' + (adminKey ? "text-emerald-900" : "text-amber-950") + '">1. Key API Học Phần (Admin cấp):</span>' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] ' + (adminKey ? "bg-emerald-600 text-white" : "bg-amber-400 text-slate-950") + '">' + (adminKey ? "ĐÃ MỞ KHÓA" : "CHƯA KÍCH HOẠT") + '</span>' +
+              '</div>' +
+              '<p class="text-[11px] ' + (adminKey ? "text-emerald-800 font-mono font-bold" : "text-amber-900") + '">' +
+                (adminKey ? ("Mã đang liên kết: " + esc(adminKey)) : "Chuyển sang tab Tiếng Nhật AI để nhập mã anyht-... hoặc inbox Admin nhận Key.") +
+              '</p>' +
+            '</div>' +
+
+            '<div class="text-xs text-slate-600 space-y-2 leading-relaxed">' +
+              '<p class="font-extrabold text-slate-900">2. Key AI Đối Thoại (Google Gemini / Groq Llama-3.3):</p>' +
+              (this.hasCustomKey
+                ? '<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold flex items-center gap-2"><i class="fa-solid fa-circle-check text-indigo-600"></i><span>Đã kết nối ' + esc(this.activeEngineLabel) + '! Sẵn sàng hội thoại Anh – Nhật.</span></div>'
+                : "") +
+              '<p>Bạn có thể dùng sẵn Cloud AI của hệ thống hoặc dán mã Key AI riêng để tăng tốc độ phản hồi tối đa:</p>' +
+              '<p>• <strong>Google Gemini Key</strong> (<code>AIza...</code>) — <em>aistudio.google.com/apikey</em></p>' +
+              '<p>• <strong>Groq Llama-3.3 Key</strong> (<code>gsk_...</code>) — <em>console.groq.com/keys</em></p>' +
+            '</div>' +
+            '<input id="ai-api-key-input" type="password" value="' + esc(localStorage.getItem("anyht_ai_api_key") || "") + '" placeholder="Dán mã AIza... hoặc gsk_... tại đây" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs font-mono text-slate-900" />' +
+            '<div class="flex justify-end gap-2 pt-1">' +
+              '<button type="button" data-ai-action="close-key" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>' +
+              '<button type="button" data-ai-action="save-key" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Lưu Key AI</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    },
+
     render: function () {
       var mount = document.getElementById("mainView");
       if (!mount || !window.App || window.App.state.activeTab !== "ai_speaking") return;
+
+      var isJa = this.lang === "ja";
+      var keyModalHtml = this.renderKeyModalHtml();
+
+      if (isJa && !this.hasJapaneseKeyAccess()) {
+        mount.innerHTML =
+          '<div class="space-y-5 view-animate">' +
+            this.renderLanguageSwitcherBar() +
+            this.renderJapaneseKeyGateHtml() +
+            keyModalHtml +
+          '</div>';
+        return;
+      }
+
+      if (isJa) {
+        var jpObj = this.getCurrentJpLessonObj() || { lesson: 1, title: "Bài 1", vocab: [], grammar: [] };
+        var jpLvl = getLevelForJpLesson(jpObj.lesson);
+        var jpMeta = JP_LEVEL_META[jpLvl] || JP_LEVEL_META.N5;
+        var jpStat = this.getJpLessonStat(jpObj.lesson);
+        var jpPracticedTotal = Object.keys(jpStat.practicedItems || {}).length;
+        var activeAppJpLesson = (window.App.state && window.App.state.activeJpLesson) || 1;
+        var adminKeyLbl = this.getActiveAdminKeyLabel();
+
+        mount.innerHTML =
+          '<div class="space-y-5 view-animate">' +
+            this.renderLanguageSwitcherBar() +
+
+            '<section class="academic-card overflow-hidden border-slate-200/90">' +
+              '<div class="bg-gradient-to-br ' + jpMeta.heroCls + ' jp-hero-pattern text-white p-5 sm:p-6 space-y-4">' +
+                '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+                  '<div class="space-y-1.5 min-w-0">' +
+                    '<div class="flex flex-wrap items-center gap-2">' +
+                      '<span class="jp-hanko-seal px-2 py-0.5 text-[10.5px] bg-white/15 border-white/40 text-white">' + jpMeta.seal + ' • JLPT ' + jpLvl + '</span>' +
+                      '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-[11px] font-extrabold">' +
+                        '<i class="fa-solid fa-microphone-lines text-[10px]"></i>' +
+                        '<span>AI 会話道場 • LUYỆN NÓI TIẾNG NHẬT 1-1</span>' +
+                      '</span>' +
+                      (adminKeyLbl ? (
+                        '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-300/35 text-emerald-200 text-[10.5px] font-mono font-bold">' +
+                          '<i class="fa-solid fa-key text-[9px]"></i>' +
+                          esc(adminKeyLbl) +
+                        '</span>'
+                      ) : "") +
+                    '</div>' +
+                    '<h1 lang="ja" class="text-lg sm:text-2xl font-display font-extrabold text-white truncate font-jp">' +
+                      esc(formatJpUnitLabel(jpObj.lesson, true)) + ': ' + esc(jpObj.title || "") +
+                    '</h1>' +
+                  '</div>' +
+
+                  '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
+                    '<button type="button" data-ai-action="open-jp-picker" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-extrabold transition inline-flex items-center gap-1.5">' +
+                      '<i class="fa-solid fa-list-ol text-amber-300"></i>' +
+                      '<span>Đổi Bài / Chương (1–111)</span>' +
+                    '</button>' +
+                    (activeAppJpLesson !== jpObj.lesson ? (
+                      '<button type="button" data-ai-action="sync-active-jp-lesson" class="px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/30 text-amber-200 text-xs font-bold transition">' +
+                        'Theo ' + esc(formatJpUnitLabel(activeAppJpLesson, false)) +
+                      '</button>'
+                    ) : "") +
+                    '<button type="button" data-ai-action="goto-jp-lesson" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">' +
+                      '<i class="fa-solid fa-book-open mr-1"></i>Xem bài học' +
+                    '</button>' +
+                  '</div>' +
+                '</div>' +
+
+                '<!-- 5-Level Quick Switcher Strip -->' +
+                '<div class="flex flex-wrap items-center gap-1.5 pt-0.5">' +
+                  ["N5", "N4", "N3", "N2", "N1"].map(function (lv) {
+                    var m = JP_LEVEL_META[lv];
+                    var act = lv === jpLvl;
+                    return (
+                      '<button type="button" data-ai-action="quick-jp-level" data-level="' + lv + '" class="px-3 py-1 rounded-xl border text-xs font-extrabold transition ' +
+                        (act ? "bg-white text-slate-950 border-white shadow-sm" : "bg-white/10 hover:bg-white/20 border-white/15 text-slate-200") + '">' +
+                        lv + ' <span class="font-jp font-normal opacity-80">' + m.seal + '</span>' +
+                      '</button>'
+                    );
+                  }).join("") +
+                '</div>' +
+
+                '<div class="grid grid-cols-3 gap-2.5 pt-1 max-w-xl">' +
+                  '<div class="px-3 py-2 rounded-xl bg-white/10 border border-white/10">' +
+                    '<span class="text-[10px] uppercase text-slate-300 font-bold block">Đã luyện phát âm</span>' +
+                    '<span class="text-sm font-mono font-extrabold text-white">' + jpPracticedTotal + ' mục</span>' +
+                  '</div>' +
+                  '<div class="px-3 py-2 rounded-xl bg-white/10 border border-white/10">' +
+                    '<span class="text-[10px] uppercase text-slate-300 font-bold block">Điểm phát âm cao nhất</span>' +
+                    '<span class="text-sm font-mono font-extrabold text-emerald-300">' + (jpStat.bestScore || 0) + '%</span>' +
+                  '</div>' +
+                  '<div class="px-3 py-2 rounded-xl bg-white/10 border border-white/10">' +
+                    '<span class="text-[10px] uppercase text-slate-300 font-bold block">Nhiệm vụ Kaiwa</span>' +
+                    '<span class="text-sm font-extrabold ' + (jpStat.roleplayDone ? "text-emerald-300" : "text-amber-300") + '">' + (jpStat.roleplayDone ? "✓ Đã vượt qua" : "Đang mở") + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
+                [
+                  { id: "DRILL", icon: "fa-microphone-lines", badge: "Bước 1 • 発音道場", title: "Shadowing Từ Vựng & Câu Mẫu", desc: "Chấm % giọng đọc ja-JP & nghe lại" },
+                  { id: "ROLEPLAY", icon: "fa-masks-theater", badge: "Bước 2 • 会話ミッション", title: "Nhập Vai Kaiwa Theo Bài Học", desc: "Thử thách ghép từ & ngữ pháp JLPT" },
+                  { id: "CHAT", icon: "fa-headset", badge: "Bước 3 • AI先生 フリー会話", title: "Đối Thoại 1-1 Cùng AI Sensei", desc: "Gọi rảnh tay & chấm sửa trợ từ, kính ngữ" }
+                ].map(function (tab) {
+                  var isAct = Coach.mode === tab.id;
+                  return (
+                    '<button type="button" data-ai-action="set-mode" data-mode="' + tab.id + '" class="p-4 text-left transition relative flex items-start gap-3 ' + (isAct ? "bg-rose-50/70" : "hover:bg-slate-50") + '">' +
+                      (isAct ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-rose-600"></span>' : "") +
+                      '<div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-sm ' + (isAct ? "bg-rose-600 text-white shadow-sm" : "bg-slate-100 text-slate-600") + '">' +
+                        '<i class="fa-solid ' + tab.icon + '"></i>' +
+                      '</div>' +
+                      '<div class="min-w-0">' +
+                        '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isAct ? "text-rose-700" : "text-slate-400") + ' block">' + tab.badge + '</span>' +
+                        '<span class="text-xs font-display font-extrabold text-slate-900 block truncate">' + tab.title + '</span>' +
+                        '<span class="text-[11px] text-slate-500 block truncate">' + tab.desc + '</span>' +
+                      '</div>' +
+                    '</button>'
+                  );
+                }).join("") +
+              '</div>' +
+            '</section>' +
+
+            (this.errorBanner ? '<div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2"><i class="fa-solid fa-circle-exclamation"></i><span>' + esc(this.errorBanner) + '</span></div>' : "") +
+
+            (this.mode === "DRILL"
+              ? this.renderDrillMode(jpObj, jpStat)
+              : this.renderConversationWorkspace(jpObj, jpStat)) +
+
+            keyModalHtml +
+            this.renderJpLessonPickerModalHtml() +
+          '</div>';
+        return;
+      }
 
       var dayObj = this.getCurrentDayObj() || { day: 1, title: "UNIT 1", vocab: [], grammarSections: [] };
       var dayStat = this.getDayStat(dayObj.day);
@@ -1679,35 +2906,10 @@
       var practicedTotal = Object.keys(dayStat.practicedItems || {}).length;
       var activeRmDay = (window.App.state && window.App.state.activeRoadmapDay) || 1;
 
-      var keyModalHtml = "";
-      if (this.showKeyModal) {
-        keyModalHtml =
-          '<div class="fixed inset-0 z-[10005] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">' +
-            '<div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200 view-animate">' +
-              '<div class="flex items-center justify-between">' +
-                '<h3 class="text-base font-display font-extrabold text-slate-900">Cấu hình mô hình AI nâng cao</h3>' +
-                '<button type="button" data-ai-action="close-key" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>' +
-              '</div>' +
-              '<div class="text-xs text-slate-600 space-y-2 leading-relaxed">' +
-                (this.hasCustomKey
-                  ? '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-600"></i><span>Đã kết nối thành công ' + esc(this.activeEngineLabel) + ' trên hệ thống! Bạn có thể đóng bảng này và luyện nói ngay.</span></div>'
-                  : "") +
-                '<p>Nếu muốn thay đổi sang khóa API cá nhân khác, bạn có thể dán mã dưới đây (hoặc để nguyên cấu hình mặc định đã kết nối):</p>' +
-                '<p>• <strong>Google Gemini Key</strong> (<code>AIza...</code>) tại <em>aistudio.google.com/apikey</em></p>' +
-                '<p>• <strong>Groq Llama-3.3 Key</strong> (<code>gsk_...</code>) tại <em>console.groq.com/keys</em></p>' +
-              '</div>' +
-              '<input id="ai-api-key-input" type="password" value="' + esc(localStorage.getItem("anyht_ai_api_key") || "") + '" placeholder="Dán mã AIza... hoặc gsk_... tại đây" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs font-mono text-slate-900" />' +
-              '<div class="flex justify-end gap-2 pt-1">' +
-                '<button type="button" data-ai-action="close-key" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Đóng</button>' +
-                '<button type="button" data-ai-action="save-key" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">Lưu kết nối</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>';
-      }
-
       mount.innerHTML =
         '<div class="space-y-5 view-animate">' +
-          '<!-- 1. APP-STYLE DARK STUDIO HEADER BOUND TO 48-DAY COURSE -->' +
+          this.renderLanguageSwitcherBar() +
+
           '<section class="academic-card overflow-hidden border-slate-200/90">' +
             '<div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 space-y-4">' +
               '<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
@@ -1740,13 +2942,9 @@
                   '<button type="button" data-ai-action="goto-roadmap-day" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition" title="Mở lý thuyết & bài tập Ngày ' + dayObj.day + '">' +
                     '<i class="fa-solid fa-book-open mr-1"></i>Xem bài học' +
                   '</button>' +
-                  '<button type="button" data-ai-action="open-key" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition">' +
-                    '<i class="fa-solid fa-key text-amber-400 mr-1"></i>Key AI' +
-                  '</button>' +
                 '</div>' +
               '</div>' +
 
-              '<!-- Quick Stats Strip -->' +
               '<div class="grid grid-cols-3 gap-2.5 pt-1 max-w-xl">' +
                 '<div class="px-3 py-2 rounded-xl bg-white/10 border border-white/10">' +
                   '<span class="text-[10px] uppercase text-slate-300 font-bold block">Đã luyện phát âm</span>' +
@@ -1763,10 +2961,9 @@
               '</div>' +
             '</div>' +
 
-            '<!-- 3 Speaking App Modes Segmented Bar -->' +
             '<div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
               [
-                { id: "DRILL", icon: "fa-waveform-lines", badge: "Bước 1 • ELSA Lab", title: "Phát Âm Từ & Câu Theo Ngày", desc: "Chấm % từng từ, nghe lại giọng mình" },
+                { id: "DRILL", icon: "fa-microphone-lines", badge: "Bước 1 • ELSA Lab", title: "Phát Âm Từ & Câu Theo Ngày", desc: "Chấm % từng từ, nghe lại giọng mình" },
                 { id: "ROLEPLAY", icon: "fa-masks-theater", badge: "Bước 2 • Speak Mission", title: "Nhập Vai Tình Huống Bài Học", desc: "Thử thách ghép từ vựng & cấu trúc" },
                 { id: "CHAT", icon: "fa-headset", badge: "Bước 3 • AI Voice Call", title: "Đối Thoại Tự Do 1-1 Rảnh Tay", desc: "Trò chuyện phản xạ & sửa lỗi Vietlish" }
               ].map(function (tab) {
@@ -1775,7 +2972,7 @@
                   '<button type="button" data-ai-action="set-mode" data-mode="' + tab.id + '" class="p-4 text-left transition relative flex items-start gap-3 ' + (isAct ? "bg-indigo-50/70" : "hover:bg-slate-50") + '">' +
                     (isAct ? '<span class="absolute inset-x-0 bottom-0 h-0.5 bg-indigo-600"></span>' : "") +
                     '<div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-sm ' + (isAct ? "bg-indigo-600 text-white shadow-sm" : "bg-slate-100 text-slate-600") + '">' +
-                      '<i class="fa-solid ' + (tab.icon === "fa-waveform-lines" ? "fa-microphone-lines" : tab.icon) + '"></i>' +
+                      '<i class="fa-solid ' + tab.icon + '"></i>' +
                     '</div>' +
                     '<div class="min-w-0">' +
                       '<span class="text-[10px] font-extrabold uppercase tracking-wider ' + (isAct ? "text-indigo-700" : "text-slate-400") + ' block">' + tab.badge + '</span>' +

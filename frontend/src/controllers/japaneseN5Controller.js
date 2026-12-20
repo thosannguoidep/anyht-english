@@ -709,6 +709,17 @@
       }
     },
 
+    openJpAiSpeaking(lessonNum, targetMode) {
+      this.ensureJpState();
+      var lvl = this.getActiveJpLevel();
+      var lNum = parseInt(lessonNum, 10) || this.state.activeJpLesson || 1;
+      if (window.AiSpeakingCoach && typeof window.AiSpeakingCoach.openForJapaneseLesson === "function") {
+        window.AiSpeakingCoach.openForJapaneseLesson(lNum, lvl, targetMode || "CHAT");
+      } else {
+        this.switchTab("ai_speaking");
+      }
+    },
+
     getJpCompletedCount(levelFilter) {
       this.ensureJpState();
       var map = this.state.jpCompletedLessons || {};
@@ -2596,6 +2607,7 @@
               '</div>' +
               '<div class="flex flex-wrap items-center gap-1.5">' +
                 '<button type="button" onclick="App.speakJpDialogueAll(' + curLesson.lesson + ')" class="px-3.5 py-1.5 rounded-xl ' + th.btnSolid + ' text-xs font-extrabold shadow-sm transition"><i class="fa-solid fa-circle-play mr-1"></i>Nghe toàn bài</button>' +
+                '<button type="button" onclick="App.openJpAiSpeaking(' + curLesson.lesson + ', \'ROLEPLAY\')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition" title="Mở phòng Luyện Nói 1-1 với AI Sensei theo bài này"><i class="fa-solid fa-microphone-lines text-rose-400 mr-1"></i>Luyện Kaiwa AI</button>' +
                 '<button type="button" onclick="App.state.jpDokkaiSerif=!App.state.jpDokkaiSerif;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold" title="Chuyển đổi font sách in Mincho (明朝) và Gothic hiện đại">' + (this.state.jpDokkaiSerif ? "明朝 Sách in" : "ゴシック Hiện đại") + '</button>' +
                 '<button type="button" onclick="App.state.jpShowDialogueReading=!App.state.jpShowDialogueReading;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold ' + (this.state.jpShowDialogueReading ? "bg-white border-slate-200 text-slate-700" : "bg-slate-900 border-slate-900 text-white") + '">' + (this.state.jpShowDialogueReading ? "Ẩn Hiragana" : "Hiện Hiragana") + '</button>' +
                 '<button type="button" onclick="App.state.jpShowDialogueVi=!App.state.jpShowDialogueVi;App.renderJpKeepScroll()" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold ' + (this.state.jpShowDialogueVi ? "bg-white border-slate-200 text-slate-700" : "bg-amber-500 border-amber-500 text-slate-950") + '">' + (this.state.jpShowDialogueVi ? "Ẩn dịch Việt" : "Hiện dịch Việt") + '</button>' +
@@ -2883,6 +2895,10 @@
                     '</div>' +
                     '<h3 lang="ja" class="text-base sm:text-xl font-display font-extrabold text-slate-900 mt-1.5 font-jp">' + escJp(curLesson.title) + '</h3>' +
                   '</div>' +
+                  '<button type="button" onclick="App.openJpAiSpeaking(' + curLesson.lesson + ', \'DRILL\')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-display font-extrabold shadow-sm transition inline-flex items-center gap-1.5 shrink-0" title="Luyện phát âm & đối thoại AI 1-1 theo đúng bài này (Kết hợp Key API)">' +
+                    '<i class="fa-solid fa-microphone-lines text-rose-400"></i>' +
+                    '<span>Luyện nói AI bài này</span>' +
+                  '</button>' +
                 '</div>' +
 
                 (curLesson.summary ? (
@@ -4031,8 +4047,15 @@
           jpTag: "書庫",
           badge: libCount + " Học liệu",
           title: "5. Giáo trình & Đề gốc",
-          desc: "Sách PDF Dũng Mori & Đề luyện thi",
-          spanCls: "col-span-2 sm:col-span-4 lg:col-span-1"
+          desc: "Sách PDF Dũng Mori & Đề luyện thi"
+        },
+        {
+          id: "ai_kaiwa",
+          isAiLink: true,
+          jpTag: "会話AI",
+          badge: (this.hasEspKeyAccess && this.hasEspKeyAccess()) ? "✓ Đã mở Key" : "🔑 Key API",
+          title: "6. Luyện nói AI 1-1",
+          desc: "Kaiwa giọng Nhật & chấm sửa trợ từ"
         }
       ];
 
@@ -4104,6 +4127,12 @@
                       '<span>Học tiếp ' + escJp(nextRecLabel) + '</span>' +
                     '</button>' +
 
+                    '<button type="button" onclick="App.openJpAiSpeaking(' + (this.state.activeJpLesson || 1) + ', \'CHAT\')" class="px-3.5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-400/50 text-white text-xs font-display font-extrabold shadow-md transition inline-flex items-center gap-2">' +
+                      '<i class="fa-solid fa-microphone-lines text-[11px]"></i>' +
+                      '<span>Luyện nói AI</span>' +
+                      '<span class="px-1.5 py-0.2 rounded bg-amber-300 text-slate-950 text-[9.5px] font-mono font-black">' + ((this.hasEspKeyAccess && this.hasEspKeyAccess()) ? "✓KEY" : "KEY") + '</span>' +
+                    '</button>' +
+
                     '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-black/25 border border-white/15">' +
                       '<div class="relative w-11 h-11 flex items-center justify-center shrink-0">' +
                         '<svg class="w-11 h-11 -rotate-90" viewBox="0 0 52 52">' +
@@ -4122,16 +4151,19 @@
               '</div>' +
             '</div>' +
 
-            '<!-- 5 Pedagogical Pillar Dock -->' +
-            '<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
-              pillarTabs.map(function (t) {
-                var act = sec === t.id;
+            '<!-- 6 Pedagogical Pillar Dock -->' +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 bg-white">' +
+              pillarTabs.map((t) => {
+                var act = !t.isAiLink && sec === t.id;
+                var clickExpr = t.isAiLink
+                  ? ("App.openJpAiSpeaking(" + (this.state.activeJpLesson || 1) + ", 'CHAT')")
+                  : ("App.switchJpSection('" + t.id + "')");
                 return (
-                  '<button type="button" onclick="App.switchJpSection(\'' + t.id + '\')" class="p-3.5 sm:p-4 text-left transition relative space-y-1 ' + (t.spanCls || "") + ' ' + (act ? th.tabActBg : "hover:bg-slate-50") + '">' +
+                  '<button type="button" onclick="' + clickExpr + '" class="p-3.5 sm:p-4 text-left transition relative space-y-1 ' + (t.spanCls || "") + ' ' + (act ? th.tabActBg : (t.isAiLink ? "bg-rose-50/35 hover:bg-rose-50/80" : "hover:bg-slate-50")) + '">' +
                     (act ? '<span class="absolute inset-x-0 bottom-0 h-[3px] ' + th.tabActBar + '"></span>' : "") +
                     '<div class="flex items-center justify-between gap-1.5">' +
-                      '<span lang="ja" class="px-1.5 py-0.5 rounded text-[10px] font-jp font-black ' + (act ? th.badgeSolid : "bg-slate-100 text-slate-600") + '">' + t.jpTag + '</span>' +
-                      '<span class="text-[10px] font-mono font-extrabold truncate ' + (act ? th.textStrong : "text-slate-400") + '">' + t.badge + '</span>' +
+                      '<span lang="ja" class="px-1.5 py-0.5 rounded text-[10px] font-jp font-black ' + (t.isAiLink ? "bg-rose-600 text-white" : (act ? th.badgeSolid : "bg-slate-100 text-slate-600")) + '">' + t.jpTag + '</span>' +
+                      '<span class="text-[10px] font-mono font-extrabold truncate ' + (t.isAiLink ? "text-rose-700" : (act ? th.textStrong : "text-slate-400")) + '">' + t.badge + '</span>' +
                     '</div>' +
                     '<span class="text-xs sm:text-[13px] font-display font-extrabold text-slate-900 block truncate">' + t.title + '</span>' +
                     '<span class="text-[11px] text-slate-500 block truncate">' + t.desc + '</span>' +
