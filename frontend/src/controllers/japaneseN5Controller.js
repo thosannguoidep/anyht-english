@@ -2080,8 +2080,8 @@
                   '</div>'
                 ) : "") +
 
-                '<!-- 6-Step Pipeline -->' +
-                '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-slate-100 p-1.5 rounded-2xl">' +
+                '<!-- 6-Step Pipeline (Responsive Grid: 100% visible, no clipped horizontal scroll) -->' +
+                '<div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">' +
                   [
                     { id: "video", lbl: "🎬 Bài giảng (" + (self.getJpDriveLessonVideos(curLesson.lesson).length || (curLesson.videos || []).length) + ")" },
                     { id: "vocab", lbl: "1. Từ vựng (" + (curLesson.vocab || []).length + ")" },
@@ -2091,7 +2091,10 @@
                     { id: "test", lbl: isN3 ? "🏆 5. Thi qua chương" : "🏆 5. Thi qua bài" }
                   ].map(function (st) {
                     var act = step === st.id;
-                    return '<button type="button" onclick="App.setJpLessonStep(\'' + st.id + '\')" class="flex-1 min-w-fit px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ' + (act ? "bg-white text-rose-700 shadow-sm" : "text-slate-600 hover:text-slate-900") + '">' + st.lbl + '</button>';
+                    var actCls = isN3
+                      ? "bg-white text-emerald-700 shadow-sm ring-1 ring-emerald-200/80"
+                      : (isN4 ? "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200/80" : "bg-white text-rose-700 shadow-sm ring-1 ring-rose-200/80");
+                    return '<button type="button" onclick="App.setJpLessonStep(\'' + st.id + '\')" class="w-full px-3 py-2.5 rounded-xl text-xs font-extrabold text-center truncate transition ' + (act ? actCls : "text-slate-600 hover:text-slate-900 hover:bg-white/60") + '">' + st.lbl + '</button>';
                   }).join("") +
                 '</div>' +
               '</div>' +
@@ -2304,7 +2307,7 @@
               '</div>' +
             '</div>' +
 
-            '<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
               '<button type="button" onclick="App.state.jpKanjiChapter=0;App.state.jpKanjiSearch=\'\';App.renderJpKeepScroll()" class="px-3 py-1.5 rounded-xl border text-xs font-bold shrink-0 ' + (!search && this.state.jpKanjiChapter === 0 ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-600") + '">Tất cả (' + allKanji.length + ')</button>' +
               chapters.map(function (ch) {
                 var act = !search && self.state.jpKanjiChapter === ch.chapter;
