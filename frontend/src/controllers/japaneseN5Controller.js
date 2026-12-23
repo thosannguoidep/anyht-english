@@ -627,14 +627,20 @@
       var b3 = document.getElementById("jpN3Badge");
       var b2 = document.getElementById("jpN2Badge");
       var b1 = document.getElementById("jpN1Badge");
-      if (b5) b5.textContent = n5 + "/25";
-      if (b4) b4.textContent = n4 + "/" + ((window.JapaneseN4Data && window.JapaneseN4Data.lessons.length) || 25);
-      if (b3) b3.textContent = n3 + "/" + ((window.JapaneseN3Data && window.JapaneseN3Data.lessons.length) || 20);
-      if (b2) b2.textContent = n2 + "/" + ((window.JapaneseN2Data && window.JapaneseN2Data.lessons.length) || 20);
-      if (b1) b1.textContent = n1 + "/" + ((window.JapaneseN1Data && window.JapaneseN1Data.lessons.length) || 21);
+      var u5 = typeof this.hasKeyScope === "function" ? this.hasKeyScope("jp_n5") : true;
+      var u4 = typeof this.hasKeyScope === "function" ? this.hasKeyScope("jp_n4") : true;
+      var u3 = typeof this.hasKeyScope === "function" ? this.hasKeyScope("jp_n3") : true;
+      var u2 = typeof this.hasKeyScope === "function" ? this.hasKeyScope("jp_n2") : true;
+      var u1 = typeof this.hasKeyScope === "function" ? this.hasKeyScope("jp_n1") : true;
+      if (b5) b5.innerHTML = u5 ? (n5 + "/25") : '<i class="fa-solid fa-lock text-[8.5px] text-amber-600 mr-0.5"></i>Key';
+      if (b4) b4.innerHTML = u4 ? (n4 + "/" + ((window.JapaneseN4Data && window.JapaneseN4Data.lessons.length) || 25)) : '<i class="fa-solid fa-lock text-[8.5px] text-amber-600 mr-0.5"></i>Key';
+      if (b3) b3.innerHTML = u3 ? (n3 + "/" + ((window.JapaneseN3Data && window.JapaneseN3Data.lessons.length) || 20)) : '<i class="fa-solid fa-lock text-[8.5px] text-amber-600 mr-0.5"></i>Key';
+      if (b2) b2.innerHTML = u2 ? (n2 + "/" + ((window.JapaneseN2Data && window.JapaneseN2Data.lessons.length) || 20)) : '<i class="fa-solid fa-lock text-[8.5px] text-amber-600 mr-0.5"></i>Key';
+      if (b1) b1.innerHTML = u1 ? (n1 + "/" + ((window.JapaneseN1Data && window.JapaneseN1Data.lessons.length) || 21)) : '<i class="fa-solid fa-lock text-[8.5px] text-amber-600 mr-0.5"></i>Key';
       var onJp = this.state.activeTab === "japanese_n5";
       var onJpAi = this.state.activeTab === "ai_speaking" && window.AiSpeakingCoach && window.AiSpeakingCoach.lang === "ja";
       var lvl = this.getActiveJpLevel();
+      var unlockedFlags = [u5, u4, u3, u2, u1];
       var sideCfg = [
         ["jpSideN5", "N5", "font-bold text-rose-800 bg-rose-50/90 ring-1 ring-rose-200/80", "text-rose-700 font-extrabold"],
         ["jpSideN4", "N4", "font-bold text-indigo-800 bg-indigo-50/90 ring-1 ring-indigo-200/80", "text-indigo-700 font-extrabold"],
@@ -650,7 +656,8 @@
           (act ? cfg[2] : "font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50");
         var badgeEl = [b5, b4, b3, b2, b1][idx];
         if (badgeEl) {
-          badgeEl.className = "text-[10px] font-mono shrink-0 " + (act ? cfg[3] : "font-bold text-slate-400");
+          badgeEl.className = "text-[10px] font-mono shrink-0 " +
+            (!unlockedFlags[idx] ? "font-extrabold text-amber-700" : (act ? cfg[3] : "font-bold text-slate-400"));
         }
       });
       var aiEl = document.getElementById("jpSideAi");
@@ -3989,6 +3996,37 @@
       );
     },
 
+    renderJpLevelGateSwitcherHtml() {
+      this.ensureJpState();
+      var lvl = this.getActiveJpLevel();
+      var self = this;
+      var pills = [
+        { code: "N5", jp: "初級Ⅰ", scope: "jp_n5", actCls: "bg-rose-600 text-white border-rose-600" },
+        { code: "N4", jp: "初級Ⅱ", scope: "jp_n4", actCls: "bg-indigo-600 text-white border-indigo-600" },
+        { code: "N3", jp: "中級", scope: "jp_n3", actCls: "bg-emerald-600 text-white border-emerald-600" },
+        { code: "N2", jp: "準上級", scope: "jp_n2", actCls: "bg-violet-600 text-white border-violet-600" },
+        { code: "N1", jp: "最上級", scope: "jp_n1", actCls: "bg-amber-600 text-white border-amber-600" }
+      ];
+      return (
+        '<div class="academic-card p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2 border-slate-200/90 max-w-xl mx-auto">' +
+          '<span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5"><span class="jp-hanko-seal px-1.5 py-0.5 text-[10px] text-rose-600">日本語</span><span>Chọn cấp độ JLPT:</span></span>' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+            pills.map(function (p) {
+              var isAct = lvl === p.code;
+              var unlocked = typeof self.hasKeyScope === "function" ? self.hasKeyScope(p.scope) : false;
+              return (
+                '<button type="button" onclick="App.switchJpLevel(\'' + p.code + '\')" class="px-2.5 py-1.5 rounded-xl border text-xs font-extrabold transition inline-flex items-center gap-1.5 ' +
+                  (isAct ? p.actCls : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700") + '">' +
+                  '<span class="font-mono">' + p.code + '</span>' +
+                  '<span class="text-[10px] ' + (isAct ? "text-white/90" : (unlocked ? "text-emerald-600" : "text-amber-600")) + '">' + (unlocked ? "✓" : "🔒") + '</span>' +
+                '</button>'
+              );
+            }).join("") +
+          '</div>' +
+        '</div>'
+      );
+    },
+
     renderJapaneseN5() {
       this.ensureJpState();
       var lvl = this.getActiveJpLevel();
@@ -4066,18 +4104,19 @@
           id: "ai_kaiwa",
           isAiLink: true,
           jpTag: "会話AI",
-          badge: (this.hasEspKeyAccess && this.hasEspKeyAccess()) ? "✓ Đã mở Key" : "🔑 Key API",
+          badge: (this.hasKeyScope && this.hasKeyScope("ai_jp")) ? "✓ Đã mở Key" : "🔑 Key API",
           title: "6. Luyện nói AI 1-1",
           desc: "Kaiwa giọng Nhật & chấm sửa trợ từ"
         }
       ];
 
+      var selfRef = this;
       var levelPills = [
-        { code: "N5", jp: "初級Ⅰ", done: doneN5, total: 25, actCls: JP_LEVEL_THEME.N5.lvlBtnAct },
-        { code: "N4", jp: "初級Ⅱ", done: doneN4, total: 25, actCls: JP_LEVEL_THEME.N4.lvlBtnAct },
-        { code: "N3", jp: "中級", done: doneN3, total: 20, actCls: JP_LEVEL_THEME.N3.lvlBtnAct },
-        { code: "N2", jp: "準上級", done: doneN2, total: 20, actCls: JP_LEVEL_THEME.N2.lvlBtnAct },
-        { code: "N1", jp: "最上級", done: doneN1, total: 21, actCls: JP_LEVEL_THEME.N1.lvlBtnAct }
+        { code: "N5", scope: "jp_n5", jp: "初級Ⅰ", done: doneN5, total: 25, actCls: JP_LEVEL_THEME.N5.lvlBtnAct },
+        { code: "N4", scope: "jp_n4", jp: "初級Ⅱ", done: doneN4, total: 25, actCls: JP_LEVEL_THEME.N4.lvlBtnAct },
+        { code: "N3", scope: "jp_n3", jp: "中級", done: doneN3, total: 20, actCls: JP_LEVEL_THEME.N3.lvlBtnAct },
+        { code: "N2", scope: "jp_n2", jp: "準上級", done: doneN2, total: 20, actCls: JP_LEVEL_THEME.N2.lvlBtnAct },
+        { code: "N1", scope: "jp_n1", jp: "最上級", done: doneN1, total: 21, actCls: JP_LEVEL_THEME.N1.lvlBtnAct }
       ];
 
       return (
@@ -4094,11 +4133,12 @@
                   '<div class="inline-flex flex-wrap items-center rounded-2xl bg-black/35 border border-white/15 p-1 gap-1">' +
                     levelPills.map(function (lp) {
                       var isAct = lvl === lp.code;
+                      var lvlUnlocked = !selfRef.hasKeyScope || selfRef.hasKeyScope(lp.scope);
                       return (
                         '<button type="button" onclick="App.switchJpLevel(\'' + lp.code + '\')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ' + (isAct ? lp.actCls : "text-slate-300 hover:text-white hover:bg-white/5") + '">' +
                           '<span class="font-mono">' + lp.code + '</span>' +
                           '<span lang="ja" class="hidden md:inline text-[10px] font-jp opacity-85">' + lp.jp + '</span>' +
-                          '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (isAct ? "bg-black/25 text-white" : "bg-white/10 text-slate-300") + '">' + lp.done + '/' + lp.total + '</span>' +
+                          '<span class="px-1.5 py-0.2 rounded-md text-[10px] font-mono ' + (isAct ? "bg-black/25 text-white" : (lvlUnlocked ? "bg-white/10 text-slate-300" : "bg-amber-400/20 text-amber-300")) + '">' + (lvlUnlocked ? (lp.done + '/' + lp.total) : "🔒Key") + '</span>' +
                         '</button>'
                       );
                     }).join("") +
@@ -4143,7 +4183,7 @@
                     '<button type="button" onclick="App.openJpAiSpeaking(' + (this.state.activeJpLesson || 1) + ', \'CHAT\')" class="px-3.5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-500 border border-rose-400/50 text-white text-xs font-display font-extrabold shadow-md transition inline-flex items-center gap-2">' +
                       '<i class="fa-solid fa-microphone-lines text-[11px]"></i>' +
                       '<span>Luyện nói AI</span>' +
-                      '<span class="px-1.5 py-0.2 rounded bg-amber-300 text-slate-950 text-[9.5px] font-mono font-black">' + ((this.hasEspKeyAccess && this.hasEspKeyAccess()) ? "✓KEY" : "KEY") + '</span>' +
+                      '<span class="px-1.5 py-0.2 rounded bg-amber-300 text-slate-950 text-[9.5px] font-mono font-black">' + ((this.hasKeyScope && this.hasKeyScope("ai_jp")) ? "✓KEY" : "KEY") + '</span>' +
                     '</button>' +
 
                     '<div class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-black/25 border border-white/15">' +

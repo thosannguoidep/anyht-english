@@ -515,13 +515,20 @@
       return u && u.id ? (base + "_" + u.id) : "";
     },
 
-    hasJapaneseKeyAccess: function () {
-      if (window.App && typeof window.App.hasEspKeyAccess === "function" && window.App.hasEspKeyAccess()) {
-        return true;
+    hasEnglishKeyAccess: function () {
+      if (window.App && typeof window.App.hasKeyScope === "function") {
+        return window.App.hasKeyScope("ai_en");
       }
-      var u = (window.App && typeof window.App.getAuthenticatedUser === "function" && window.App.getAuthenticatedUser()) ||
-        (window.AuthSystem && window.AuthSystem.currentUser);
-      return Boolean(u && (u.espUnlocked === true || u.role === "ADMIN"));
+      var u = window.AuthSystem && window.AuthSystem.currentUser;
+      return Boolean(u && u.role === "ADMIN");
+    },
+
+    hasJapaneseKeyAccess: function () {
+      if (window.App && typeof window.App.hasKeyScope === "function") {
+        return window.App.hasKeyScope("ai_jp");
+      }
+      var u = window.AuthSystem && window.AuthSystem.currentUser;
+      return Boolean(u && u.role === "ADMIN");
     },
 
     getActiveAdminKeyLabel: function () {
@@ -668,6 +675,7 @@
 
     setLanguage: function (targetLang) {
       var next = targetLang === "ja" ? "ja" : "en";
+      this._userPinnedLang = true;
       if (this.lang === next) return;
       this.handsFreeCall = false;
       this.stopAudioAndMic();
@@ -879,6 +887,9 @@
     mountIntoMain: function (mainEl) {
       if (!mainEl) return;
       this.loadStats();
+      if (!this._userPinnedLang && this.lang === "en" && !this.hasEnglishKeyAccess() && this.hasJapaneseKeyAccess()) {
+        this.lang = "ja";
+      }
       if (this.lang === "en" && !this._userPinnedDay && window.App && window.App.state && window.App.state.activeRoadmapDay) {
         if (this.selectedDay !== window.App.state.activeRoadmapDay && this.messages.length <= 1 && this.roleplayTurnCount === 0) {
           this.syncDay(window.App.state.activeRoadmapDay, false);
@@ -1678,7 +1689,7 @@
       var isJa = this.lang === "ja";
       var isRoleplay = this.mode === "ROLEPLAY";
 
-      if (isJa && !this.hasJapaneseKeyAccess()) {
+      if ((isJa && !this.hasJapaneseKeyAccess()) || (!isJa && !this.hasEnglishKeyAccess())) {
         this.render();
         return;
       }
@@ -1814,7 +1825,7 @@
 
       var self = this;
       var isJa = this.lang === "ja";
-      if (isJa && !this.hasJapaneseKeyAccess()) {
+      if ((isJa && !this.hasJapaneseKeyAccess()) || (!isJa && !this.hasEnglishKeyAccess())) {
         this.render();
         return;
       }
@@ -1971,22 +1982,27 @@
 
     renderLanguageSwitcherBar: function () {
       var isJa = this.lang === "ja";
-      var keyUnlocked = this.hasJapaneseKeyAccess();
+      var enUnlocked = this.hasEnglishKeyAccess();
+      var jpUnlocked = this.hasJapaneseKeyAccess();
       return (
         '<div class="academic-card p-2 sm:p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 border-slate-200/90">' +
           '<div class="grid grid-cols-2 gap-1.5 flex-1 sm:max-w-xl bg-slate-100 p-1 rounded-2xl">' +
-            '<button type="button" data-ai-action="set-lang" data-lang="en" class="px-3.5 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
+            '<button type="button" data-ai-action="set-lang" data-lang="en" class="px-3 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
               (!isJa ? "bg-white text-indigo-700 shadow-sm ring-1 ring-indigo-200" : "text-slate-600 hover:text-slate-900") + '">' +
               '<span class="text-sm">🇬🇧</span>' +
-              '<span class="truncate">Tiếng Anh (48 Ngày)</span>' +
+              '<span class="truncate">Tiếng Anh AI (48 Ngày)</span>' +
+              '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-extrabold shrink-0 ' +
+                (enUnlocked ? "bg-emerald-500/15 text-emerald-700 border border-emerald-400/40" : "bg-amber-400 text-slate-950") + '">' +
+                (enUnlocked ? "✓ KEY" : "🔒 KEY") +
+              '</span>' +
             '</button>' +
-            '<button type="button" data-ai-action="set-lang" data-lang="ja" class="px-3.5 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
+            '<button type="button" data-ai-action="set-lang" data-lang="ja" class="px-3 py-2.5 rounded-xl text-xs font-display font-extrabold transition flex items-center justify-center gap-2 ' +
               (isJa ? "bg-slate-900 text-white shadow-sm" : "text-slate-700 hover:text-slate-900 hover:bg-white/60") + '">' +
               '<span class="jp-hanko-seal px-1.5 py-0.2 text-[10px] ' + (isJa ? "bg-rose-600 text-white border-rose-400" : "bg-white text-rose-600") + '">日本語</span>' +
               '<span class="truncate">Tiếng Nhật AI (N5–N1)</span>' +
               '<span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-extrabold shrink-0 ' +
-                (keyUnlocked ? "bg-emerald-500/20 text-emerald-600 border border-emerald-400/40" : "bg-amber-400 text-slate-950") + '">' +
-                (keyUnlocked ? "✓ KEY" : "🔒 KEY") +
+                (jpUnlocked ? "bg-emerald-500/20 text-emerald-500 border border-emerald-400/40" : "bg-amber-400 text-slate-950") + '">' +
+                (jpUnlocked ? "✓ KEY" : "🔒 KEY") +
               '</span>' +
             '</button>' +
           '</div>' +
@@ -2777,7 +2793,21 @@
         mount.innerHTML =
           '<div class="space-y-5 view-animate">' +
             this.renderLanguageSwitcherBar() +
-            this.renderJapaneseKeyGateHtml() +
+            ((window.App && typeof window.App.renderModuleKeyGate === "function")
+              ? window.App.renderModuleKeyGate("ai_jp")
+              : this.renderJapaneseKeyGateHtml()) +
+            keyModalHtml +
+          '</div>';
+        return;
+      }
+
+      if (!isJa && !this.hasEnglishKeyAccess()) {
+        mount.innerHTML =
+          '<div class="space-y-5 view-animate">' +
+            this.renderLanguageSwitcherBar() +
+            ((window.App && typeof window.App.renderModuleKeyGate === "function")
+              ? window.App.renderModuleKeyGate("ai_en")
+              : "") +
             keyModalHtml +
           '</div>';
         return;

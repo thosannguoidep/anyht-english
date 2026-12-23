@@ -243,6 +243,7 @@ function generateKeys(req, res) {
       count: req.body.count,
       customSuffix: req.body.customSuffix,
       note: req.body.note,
+      scopes: req.body.scopes,
       createdBy: req.admin.username
     });
     return res.status(201).json(
@@ -258,8 +259,20 @@ function generateKeys(req, res) {
 
 function keyAction(req, res) {
   try {
-    apiKeyService.performAdminKeyAction(String(req.body.id || ""), String(req.body.action || ""));
-    return res.status(200).json(Object.assign({ success: true }, apiKeyService.getKeysWithStats()));
+    apiKeyService.performAdminKeyAction(
+      String(req.body.id || ""),
+      String(req.body.action || ""),
+      req.body.payload || {}
+    );
+    return res.status(200).json(
+      Object.assign(
+        {
+          success: true,
+          studentsData: userAuthService.getAdminStudentsList()
+        },
+        apiKeyService.getKeysWithStats()
+      )
+    );
   } catch (err) {
     return res.status(err.statusCode || 400).json({
       success: false,

@@ -125,15 +125,20 @@ Object.assign(window.App, {
   updateMistakeBankBadge() {
     const badge = document.getElementById("mistakeBankBadge");
     if (!badge) return;
+    if (typeof this.hasKeyScope === "function" && !this.hasKeyScope("mistake_bank")) {
+      badge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-0.5";
+      badge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
+      return;
+    }
     const st = this.state.mistakeBank;
     const pending = st && Array.isArray(st.items)
       ? st.items.filter(it => !it.mastered).length
       : 0;
     badge.textContent = String(pending);
     if (pending > 0) {
-      badge.className = "text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm shrink-0";
+      badge.className = "text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm shrink-0";
     } else {
-      badge.className = "text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0";
+      badge.className = "text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0";
     }
   },
 

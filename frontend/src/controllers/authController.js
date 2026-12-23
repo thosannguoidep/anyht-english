@@ -343,15 +343,13 @@
                   '<span class="flex items-center gap-2.5"><i class="fa-regular fa-id-card text-sm text-indigo-600 w-4 text-center"></i> Xem hồ sơ cá nhân</span>' +
                   '<i class="fa-solid fa-chevron-right text-[10px] text-indigo-400"></i>' +
                 "</button>" +
-                (this.currentUser.espUnlocked
-                  ? '<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-700 flex items-center gap-2">' +
-                      '<i class="fa-solid fa-key text-emerald-600 w-4 text-center"></i>' +
-                      '<span class="truncate">Đã mở khóa CNTT & TACN 1</span>' +
-                    "</div>"
-                  : '<button type="button" id="hdr-activate-key-btn" class="w-full text-left px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 flex items-center justify-between transition">' +
-                      '<span class="flex items-center gap-2.5"><i class="fa-solid fa-key text-amber-600 w-4 text-center"></i> Nạp Key mở khóa CNTT</span>' +
-                      '<i class="fa-solid fa-arrow-right text-[10px] text-amber-600"></i>' +
-                    "</button>") +
+                '<div class="px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-[11px] font-bold text-emerald-800 flex items-center justify-between gap-2">' +
+                  '<span class="flex items-center gap-2 truncate"><i class="fa-solid fa-key text-emerald-600 w-4 text-center"></i><span>Đã mở khóa ' + ((window.App && window.App.getUserUnlockedScopes ? window.App.getUserUnlockedScopes().length : (this.currentUser.unlockedScopes ? this.currentUser.unlockedScopes.length : 0))) + '/11 phần</span></span>' +
+                "</div>" +
+                '<button type="button" id="hdr-activate-key-btn" class="w-full text-left px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 flex items-center justify-between transition">' +
+                  '<span class="flex items-center gap-2.5"><i class="fa-solid fa-plus text-amber-600 w-4 text-center"></i> Nạp Key API mở khóa thêm phần</span>' +
+                  '<i class="fa-solid fa-arrow-right text-[10px] text-amber-600"></i>' +
+                "</button>" +
                 '<div class="h-px bg-slate-100 my-1"></div>' +
                 '<button type="button" id="hdr-switch-btn" class="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-2.5 transition">' +
                   '<i class="fa-solid fa-repeat text-slate-400 w-4 text-center"></i> Đổi tài khoản khác' +
@@ -391,8 +389,8 @@
           actKeyBtn.onclick = function () {
             self.profileMenuOpen = false;
             self.updateAuthWidgets();
-            if (window.App && typeof window.App.switchTab === "function") {
-              window.App.switchTab("it_esp");
+            if (window.App && typeof window.App.openQuickKeyActivationModal === "function") {
+              window.App.openQuickKeyActivationModal();
             }
           };
         }

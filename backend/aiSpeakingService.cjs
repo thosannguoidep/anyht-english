@@ -11,7 +11,7 @@ const userAuthService = require("./userAuthService.cjs");
 const KEY_FILE = path.join(__dirname, ".gemini-api-key");
 let pollinationsBlockedUntil = 0;
 
-function verifyJapaneseKeyAccess(req, body) {
+function verifyAiSpeakingKeyAccess(req, body, isJa) {
   const fallback = body && body.authUser && typeof body.authUser === "object" ? body.authUser : body;
   const resolved = userAuthService.resolveAuthenticatedUser(req, fallback || null);
   if (!resolved || !resolved.user) {
@@ -19,18 +19,24 @@ function verifyJapaneseKeyAccess(req, body) {
       allowed: false,
       status: 401,
       requireLogin: true,
-      message: "Bạn cần đăng nhập tài khoản trước khi sử dụng Luyện Nói Tiếng Nhật với AI."
+      message: "Bạn cần đăng nhập tài khoản trước khi sử dụng phòng Luyện Nói AI 1-1."
     };
   }
-  const activeKeyRec = apiKeyService.getUserActiveKeyRecord(resolved.user.id);
-  if (!activeKeyRec && resolved.user.role !== "ADMIN") {
+  const requiredScope = isJa ? "ai_jp" : "ai_en";
+  const hasScope = resolved.user.role === "ADMIN" || apiKeyService.userHasScope(resolved.user.id, requiredScope);
+  if (!hasScope) {
     return {
       allowed: false,
       status: 403,
+      requireModuleKey: true,
       requireEspKey: true,
-      message: "Mục Luyện Nói Tiếng Nhật với AI yêu cầu kích hoạt Key API do Admin cấp (anyht-...). Vui lòng nhập Key API hoặc inbox Admin để nhận mã!"
+      requiredScope: requiredScope,
+      message: isJa
+        ? "Mục Luyện Nói Tiếng Nhật AI yêu cầu kích hoạt Key API riêng (anyht-...). Vui lòng nhập Key API hoặc inbox Admin để nhận mã!"
+        : "Mục Luyện Nói Tiếng Anh AI 1-1 yêu cầu kích hoạt Key API riêng (anyht-...). Vui lòng nhập Key API hoặc inbox Admin để nhận mã!"
     };
   }
+  const activeKeyRec = apiKeyService.getUserActiveKeyRecord(resolved.user.id);
   return {
     allowed: true,
     user: resolved.user,
@@ -1232,12 +1238,14 @@ async function handleRequest(req, res, pathname) {
     const key = getSavedApiKey();
     const resolved = userAuthService.resolveAuthenticatedUser(req, null);
     const activeUser = resolved && resolved.user ? resolved.user : null;
+    const isAdmin = Boolean(activeUser && activeUser.role === "ADMIN");
     const boundKeyRec = activeUser ? apiKeyService.getUserActiveKeyRecord(activeUser.id) : null;
     return sendJson(res, 200, {
       hasCustomKey: Boolean(key),
       provider: detectKeyProvider(key),
-      jpKeyUnlocked: Boolean(activeUser && (boundKeyRec || activeUser.role === "ADMIN")),
-      activatedKey: boundKeyRec ? boundKeyRec.key : (activeUser && activeUser.role === "ADMIN" ? "ADMIN-MASTER-KEY" : null)
+      enKeyUnlocked: Boolean(activeUser && (isAdmin || apiKeyService.userHasScope(activeUser.id, "ai_en"))),
+      jpKeyUnlocked: Boolean(activeUser && (isAdmin || apiKeyService.userHasScope(activeUser.id, "ai_jp"))),
+      activatedKey: boundKeyRec ? boundKeyRec.key : (isAdmin ? "ADMIN-MASTER-KEY" : null)
     });
   }
 
@@ -1271,17 +1279,19 @@ async function handleRequest(req, res, pathname) {
       try { await mongoDbManager.ensureReady(); } catch (e) {}
       const b = await readBody(req);
       const isJa = b.lang === "ja";
+      const access = verifyAiSpeakingKeyAccess(req, b, isJa);
+      if (!access.allowed) {
+        return sendJson(res, access.status, {
+          success: false,
+          requireLogin: Boolean(access.requireLogin),
+          requireModuleKey: Boolean(access.requireModuleKey),
+          requireEspKey: Boolean(access.requireEspKey),
+          requiredScope: access.requiredScope || (isJa ? "ai_jp" : "ai_en"),
+          message: access.message
+        });
+      }
 
       if (isJa) {
-        const access = verifyJapaneseKeyAccess(req, b);
-        if (!access.allowed) {
-          return sendJson(res, access.status, {
-            success: false,
-            requireLogin: Boolean(access.requireLogin),
-            requireEspKey: Boolean(access.requireEspKey),
-            message: access.message
-          });
-        }
 
         const scIdJa = b.scenario || "jp_lesson";
         const jpContext = b.jpContext && typeof b.jpContext === "object" ? b.jpContext : null;
@@ -1360,16 +1370,16 @@ async function handleRequest(req, res, pathname) {
       const body = await readBody(req);
       isJa = body.lang === "ja";
 
-      if (isJa) {
-        const access = verifyJapaneseKeyAccess(req, body);
-        if (!access.allowed) {
-          return sendJson(res, access.status, {
-            success: false,
-            requireLogin: Boolean(access.requireLogin),
-            requireEspKey: Boolean(access.requireEspKey),
-            message: access.message
-          });
-        }
+      const access = verifyAiSpeakingKeyAccess(req, body, isJa);
+      if (!access.allowed) {
+        return sendJson(res, access.status, {
+          success: false,
+          requireLogin: Boolean(access.requireLogin),
+          requireModuleKey: Boolean(access.requireModuleKey),
+          requireEspKey: Boolean(access.requireEspKey),
+          requiredScope: access.requiredScope || (isJa ? "ai_jp" : "ai_en"),
+          message: access.message
+        });
       }
 
       userText = String(body.userText || "").trim();

@@ -312,7 +312,13 @@ function normalizeLearningStats(rawStats) {
 }
 
 function sanitizeUser(u) {
-  const activeKeyRec = apiKeyService.getUserActiveKeyRecord(u.id);
+  const isAdmin = u.role === "ADMIN";
+  const activeKeyRecs = apiKeyService.getUserActiveKeyRecords(u.id);
+  const primaryKeyRec = activeKeyRecs[0] || null;
+  const unlockedScopes = isAdmin
+    ? apiKeyService.ALL_SCOPE_IDS.slice()
+    : apiKeyService.getUserUnlockedScopes(u.id);
+
   return {
     id: u.id,
     fullName: u.fullName,
@@ -326,9 +332,18 @@ function sanitizeUser(u) {
     bio: u.bio || "",
     passwordSetByUser: Boolean(u.passwordSetByUser),
     role: u.role || "STUDENT",
-    espUnlocked: Boolean(activeKeyRec) || u.role === "ADMIN",
-    activatedKey: activeKeyRec ? activeKeyRec.key : (u.role === "ADMIN" ? "ADMIN-MASTER-KEY" : null),
-    activatedAt: activeKeyRec ? activeKeyRec.activatedAt : null,
+    unlockedScopes: unlockedScopes,
+    activatedKeys: activeKeyRecs.map(function (kr) {
+      return {
+        id: kr.id,
+        key: kr.key,
+        scopes: apiKeyService.getKeyEffectiveScopes(kr),
+        activatedAt: kr.activatedAt
+      };
+    }),
+    espUnlocked: unlockedScopes.indexOf("it_esp") !== -1 || isAdmin,
+    activatedKey: primaryKeyRec ? primaryKeyRec.key : (isAdmin ? "ADMIN-MASTER-KEY" : null),
+    activatedAt: primaryKeyRec ? primaryKeyRec.activatedAt : null,
     learningStats: normalizeLearningStats(u.learningStats),
     createdAt: u.createdAt || new Date().toISOString()
   };
@@ -1259,14 +1274,17 @@ async function handleRequest(req, res, pathname) {
       }
 
       const boundKey = apiKeyService.activateKeyForUser(body.apiKey, resolved.user);
+      const unlockedNames = apiKeyService.formatScopeLabels(boundKey.newlyUnlockedScopes || boundKey.scopes);
       const headers = resolved.refreshedCookie ? { "Set-Cookie": resolved.refreshedCookie } : {};
       return sendJson(
         res,
         200,
         {
           success: true,
-          message: "Kích hoạt Key API thành công! Đã mở khóa Tiếng Anh CNTT và Ôn Thi TACN 1 cho tài khoản của bạn.",
+          message: "Kích hoạt Key API thành công! Đã mở khóa: " + unlockedNames + ".",
           key: boundKey.key,
+          scopes: boundKey.scopes || [],
+          newlyUnlockedScopes: boundKey.newlyUnlockedScopes || [],
           user: sanitizeUser(resolved.user)
         },
         headers
@@ -1365,10 +1383,13 @@ function getAdminStudentsList() {
   const users = loadUsers();
   const keys = apiKeyService.loadKeys();
 
-  const keyByUser = new Map();
+  const keysByUser = new Map();
   keys.forEach(function (k) {
     if (k.boundUserId && k.status === "BOUND") {
-      keyByUser.set(k.boundUserId, k);
+      if (!keysByUser.has(k.boundUserId)) {
+        keysByUser.set(k.boundUserId, []);
+      }
+      keysByUser.get(k.boundUserId).push(k);
     }
   });
 
@@ -1381,8 +1402,19 @@ function getAdminStudentsList() {
       return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
     })
     .map(function (u) {
-      const activeKey = keyByUser.get(u.id) || null;
-      if (activeKey) unlockedCount++;
+      const userKeys = keysByUser.get(u.id) || [];
+      const activeKey = userKeys[0] || null;
+      const scopeSet = new Set();
+      userKeys.forEach(function (kr) {
+        apiKeyService.getKeyEffectiveScopes(kr).forEach(function (sc) {
+          scopeSet.add(sc);
+        });
+      });
+      const unlockedScopes = u.role === "ADMIN"
+        ? apiKeyService.ALL_SCOPE_IDS.slice()
+        : apiKeyService.ALL_SCOPE_IDS.filter(function (id) { return scopeSet.has(id); });
+
+      if (unlockedScopes.length > 0) unlockedCount++;
       if (u.isBlocked) blockedCount++;
 
       return {
@@ -1393,7 +1425,16 @@ function getAdminStudentsList() {
         phone: u.phone || "",
         role: u.role || "STUDENT",
         isBlocked: Boolean(u.isBlocked),
-        espUnlocked: Boolean(activeKey),
+        unlockedScopes: unlockedScopes,
+        activatedKeys: userKeys.map(function (kr) {
+          return {
+            id: kr.id,
+            key: kr.key,
+            scopes: apiKeyService.getKeyEffectiveScopes(kr)
+          };
+        }),
+        espUnlocked: unlockedScopes.indexOf("it_esp") !== -1,
+        hasAnyKey: unlockedScopes.length > 0,
         activatedKey: activeKey ? activeKey.key : null,
         activatedKeyId: activeKey ? activeKey.id : null,
         learningStats: normalizeLearningStats(u.learningStats),
@@ -1437,13 +1478,29 @@ function performAdminStudentAction(userId, action, payload, adminUsername) {
   const user = users[idx];
 
   if (action === "grant_key") {
-    const rec = apiKeyService.grantDirectKeyForUser(user, adminUsername || "admin");
-    return { message: "Đã cấp và gắn tự động Key " + rec.key + " cho học viên " + user.fullName + "." };
+    const reqScopes = payload && Array.isArray(payload.scopes) && payload.scopes.length
+      ? payload.scopes
+      : apiKeyService.ALL_SCOPE_IDS;
+    const rec = apiKeyService.grantDirectKeyForUser(user, reqScopes, adminUsername || "admin");
+    return {
+      message: "Đã cấp Key " + rec.key + " (" + apiKeyService.formatScopeLabels(rec.scopes) + ") cho " + user.fullName + "."
+    };
+  }
+
+  if (action === "set_scopes") {
+    const targetScopes = (payload && Array.isArray(payload.scopes)) ? payload.scopes : [];
+    const rec = apiKeyService.setUserScopesByAdmin(user, targetScopes, adminUsername || "admin");
+    if (!rec.key) {
+      return { message: "Đã thu hồi toàn bộ quyền Key API của học viên " + user.fullName + "." };
+    }
+    return {
+      message: "Đã cập nhật quyền Key API (" + apiKeyService.formatScopeLabels(rec.scopes) + ") cho " + user.fullName + "!"
+    };
   }
 
   if (action === "revoke_key") {
     apiKeyService.unbindAllKeysOfUser(user.id);
-    return { message: "Đã thu hồi quyền mở khóa Tiếng Anh CNTT của " + user.fullName + "." };
+    return { message: "Đã thu hồi toàn bộ quyền Key API của " + user.fullName + "." };
   }
 
   if (action === "toggle_block") {

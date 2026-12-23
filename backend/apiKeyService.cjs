@@ -9,12 +9,72 @@ const DATA_DIR = mongoDbManager.DATA_DIR || path.join(__dirname, "data");
 const KEYS_FILE = path.join(DATA_DIR, "api_keys.json");
 const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+const ALL_SCOPE_IDS = [
+  "roadmap48",
+  "jp_n5",
+  "jp_n4",
+  "jp_n3",
+  "jp_n2",
+  "jp_n1",
+  "ai_en",
+  "ai_jp",
+  "srs",
+  "mistake_bank",
+  "it_esp"
+];
+
+const SCOPE_LABELS = {
+  roadmap48: "48 Ngày Lấy Gốc",
+  jp_n5: "Tiếng Nhật N5",
+  jp_n4: "Tiếng Nhật N4",
+  jp_n3: "Tiếng Nhật N3",
+  jp_n2: "Tiếng Nhật N2",
+  jp_n1: "Tiếng Nhật N1",
+  ai_en: "Luyện Nói AI Anh",
+  ai_jp: "Luyện Nói AI Nhật",
+  srs: "Flashcard Nhớ Lâu",
+  mistake_bank: "Ôn Tập Câu Sai",
+  it_esp: "Tiếng Anh CNTT 1"
+};
+
 try {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(KEYS_FILE)) {
     fs.writeFileSync(KEYS_FILE, "[]", "utf8");
   }
 } catch (e) {}
+
+function normalizeScopes(rawScopes) {
+  if (!Array.isArray(rawScopes)) return [];
+  const rawStrs = rawScopes.map(function (s) { return String(s || "").trim(); }).filter(Boolean);
+  if (rawStrs.indexOf("ALL") !== -1 || rawStrs.indexOf("*") !== -1) {
+    return ALL_SCOPE_IDS.slice();
+  }
+  const set = new Set();
+  rawStrs.forEach(function (s) {
+    if (ALL_SCOPE_IDS.indexOf(s) !== -1) {
+      set.add(s);
+    }
+  });
+  return ALL_SCOPE_IDS.filter(function (id) { return set.has(id); });
+}
+
+// Key cũ tạo trước thời điểm chia quyền từng phần sẽ chỉ giữ đúng quyền Tiếng Anh CNTT 1 (it_esp) như ban đầu
+function getKeyEffectiveScopes(keyRec) {
+  if (keyRec && Array.isArray(keyRec.scopes) && keyRec.scopes.length > 0) {
+    const clean = normalizeScopes(keyRec.scopes);
+    if (clean.length > 0) return clean;
+  }
+  return ["it_esp"];
+}
+
+function formatScopeLabels(scopes) {
+  const list = normalizeScopes(scopes);
+  if (list.length === ALL_SCOPE_IDS.length) {
+    return "Toàn bộ 11 phần học (Full VIP)";
+  }
+  return list.map(function (id) { return SCOPE_LABELS[id] || id; }).join(", ");
+}
 
 function loadKeys() {
   try {
@@ -63,7 +123,6 @@ function normalizeCustomAnyhtKey(rawCustom) {
   if (!finalKey.toLowerCase().startsWith("anyht")) {
     finalKey = "anyht-" + finalKey.replace(/^[-_]+/, "");
   } else {
-    // Chuẩn hóa chữ 'anyht' ở đầu luôn viết thường đúng chuẩn
     finalKey = "anyht" + finalKey.slice(5);
   }
   return finalKey;
@@ -75,6 +134,16 @@ function generateKeys(options = {}) {
   const note = String(options.note || "").trim().slice(0, 140);
   const createdBy = String(options.createdBy || "admin");
   const customSuffix = String(options.customSuffix || "").trim();
+
+  let scopes;
+  if (options.scopes === undefined) {
+    scopes = ALL_SCOPE_IDS.slice();
+  } else {
+    scopes = normalizeScopes(options.scopes);
+    if (!scopes.length) {
+      throw new Error("Vui lòng tích chọn ít nhất 1 phần học cần mở khóa cho Key API này.");
+    }
+  }
 
   const created = [];
 
@@ -90,8 +159,9 @@ function generateKeys(options = {}) {
     const rec = {
       id: "key_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex"),
       key: customKey,
+      scopes: scopes,
       note: note,
-      status: "UNUSED", // UNUSED | BOUND | REVOKED
+      status: "UNUSED",
       boundUserId: null,
       boundUserEmail: null,
       boundUserName: null,
@@ -111,6 +181,7 @@ function generateKeys(options = {}) {
     const rec = {
       id: "key_" + Date.now() + "_" + i + "_" + crypto.randomBytes(3).toString("hex"),
       key: newKeyStr,
+      scopes: scopes.slice(),
       note: note,
       status: "UNUSED",
       boundUserId: null,
@@ -128,14 +199,34 @@ function generateKeys(options = {}) {
   return created;
 }
 
-function getUserActiveKeyRecord(userId) {
-  if (!userId) return null;
+function getUserActiveKeyRecords(userId) {
+  if (!userId) return [];
   const keys = loadKeys();
-  return (
-    keys.find(function (k) {
-      return k.boundUserId === userId && k.status === "BOUND";
-    }) || null
-  );
+  return keys.filter(function (k) {
+    return k.boundUserId === userId && k.status === "BOUND";
+  });
+}
+
+function getUserActiveKeyRecord(userId) {
+  const list = getUserActiveKeyRecords(userId);
+  return list[0] || null;
+}
+
+function getUserUnlockedScopes(userId) {
+  const records = getUserActiveKeyRecords(userId);
+  if (!records.length) return [];
+  const unionSet = new Set();
+  records.forEach(function (rec) {
+    getKeyEffectiveScopes(rec).forEach(function (sc) {
+      unionSet.add(sc);
+    });
+  });
+  return ALL_SCOPE_IDS.filter(function (id) { return unionSet.has(id); });
+}
+
+function userHasScope(userId, scopeId) {
+  if (!userId || !scopeId) return false;
+  return getUserUnlockedScopes(userId).indexOf(scopeId) !== -1;
 }
 
 function activateKeyForUser(rawKeyInput, user) {
@@ -175,7 +266,6 @@ function activateKeyForUser(rawKeyInput, user) {
     throw err;
   }
 
-  // Ràng buộc cứng: Mỗi Key API chỉ dùng được cho 1 tài khoản duy nhất
   if (target.boundUserId && target.boundUserId !== user.id) {
     const err = new Error(
       "Key API này đã được kích hoạt trên một tài khoản khác! Mỗi Key API chỉ dùng được ở 1 tài khoản duy nhất."
@@ -184,29 +274,42 @@ function activateKeyForUser(rawKeyInput, user) {
     throw err;
   }
 
-  // Nếu chính tài khoản này đã kích hoạt 1 key khác còn hiệu lực, không làm tốn key mới của học viên
-  const alreadyActive = keys.find(function (k) {
-    return k.boundUserId === user.id && k.status === "BOUND" && k.id !== target.id;
+  const targetScopes = getKeyEffectiveScopes(target);
+  if (target.boundUserId === user.id && target.status === "BOUND") {
+    return Object.assign({}, target, {
+      scopes: targetScopes,
+      newlyUnlockedScopes: targetScopes
+    });
+  }
+
+  const currentScopes = getUserUnlockedScopes(user.id);
+  const newScopes = targetScopes.filter(function (sc) {
+    return currentScopes.indexOf(sc) === -1;
   });
-  if (alreadyActive) {
+
+  if (newScopes.length === 0) {
     const err = new Error(
-      "Tài khoản của bạn đã được mở khóa sẵn bằng Key (" + alreadyActive.key + "), không cần nạp thêm Key mới."
+      "Tài khoản của bạn đã mở khóa sẵn phần học này (" + formatScopeLabels(targetScopes) + "), không cần nạp trùng Key mới!"
     );
     err.statusCode = 400;
     throw err;
   }
 
   target.status = "BOUND";
+  target.scopes = targetScopes;
   target.boundUserId = user.id;
   target.boundUserEmail = user.email || "";
   target.boundUserName = user.fullName || "";
   target.activatedAt = target.activatedAt || new Date().toISOString();
 
   saveKeys(keys);
-  return target;
+  return Object.assign({}, target, {
+    scopes: targetScopes,
+    newlyUnlockedScopes: newScopes
+  });
 }
 
-function performAdminKeyAction(keyId, action) {
+function performAdminKeyAction(keyId, action, payload) {
   const keys = loadKeys();
   const idx = keys.findIndex(function (k) {
     return k.id === keyId;
@@ -246,13 +349,29 @@ function performAdminKeyAction(keyId, action) {
     return rec;
   }
 
+  if (action === "update_scopes") {
+    const nextScopes = normalizeScopes(payload && payload.scopes);
+    if (!nextScopes.length) {
+      const err = new Error("Vui lòng chọn ít nhất 1 phần học cho Key API này.");
+      err.statusCode = 400;
+      throw err;
+    }
+    rec.scopes = nextScopes;
+    saveKeys(keys);
+    return rec;
+  }
+
   const err = new Error("Thao tác quản trị không hợp lệ.");
   err.statusCode = 400;
   throw err;
 }
 
 function getKeysWithStats() {
-  const keys = loadKeys();
+  const keys = loadKeys().map(function (k) {
+    return Object.assign({}, k, {
+      scopes: getKeyEffectiveScopes(k)
+    });
+  });
   let unused = 0;
   let bound = 0;
   let revoked = 0;
@@ -265,6 +384,9 @@ function getKeysWithStats() {
 
   return {
     keys: keys,
+    availableScopes: ALL_SCOPE_IDS.map(function (id) {
+      return { id: id, label: SCOPE_LABELS[id] || id };
+    }),
     stats: {
       total: keys.length,
       unused: unused,
@@ -274,14 +396,30 @@ function getKeysWithStats() {
   };
 }
 
-function grantDirectKeyForUser(user, createdBy) {
+function grantDirectKeyForUser(user, rawScopes, createdBy) {
   if (!user || !user.id) {
     throw new Error("Không tìm thấy thông tin học viên để cấp Key.");
   }
-  const existing = getUserActiveKeyRecord(user.id);
-  if (existing) return existing;
+  const addScopes = (Array.isArray(rawScopes) && rawScopes.length)
+    ? normalizeScopes(rawScopes)
+    : ALL_SCOPE_IDS.slice();
+  if (!addScopes.length) {
+    throw new Error("Vui lòng chọn ít nhất 1 phần học cần cấp quyền.");
+  }
 
   const keys = loadKeys();
+  const activeList = keys.filter(function (k) {
+    return k.boundUserId === user.id && k.status === "BOUND";
+  });
+
+  if (activeList.length > 0) {
+    const primary = activeList[0];
+    const merged = normalizeScopes(getKeyEffectiveScopes(primary).concat(addScopes));
+    primary.scopes = merged;
+    saveKeys(keys);
+    return primary;
+  }
+
   const existingSet = new Set(keys.map(k => String(k.key || "").toLowerCase()));
   const newKeyStr = createRandomAnyhtKey(existingSet);
   const nowIso = new Date().toISOString();
@@ -289,6 +427,7 @@ function grantDirectKeyForUser(user, createdBy) {
   const rec = {
     id: "key_" + Date.now() + "_" + crypto.randomBytes(3).toString("hex"),
     key: newKeyStr,
+    scopes: addScopes,
     note: "Admin cấp trực tiếp cho " + (user.email || user.fullName || user.id),
     status: "BOUND",
     boundUserId: user.id,
@@ -301,6 +440,39 @@ function grantDirectKeyForUser(user, createdBy) {
   keys.unshift(rec);
   saveKeys(keys);
   return rec;
+}
+
+function setUserScopesByAdmin(user, rawScopes, createdBy) {
+  if (!user || !user.id) {
+    throw new Error("Không tìm thấy thông tin học viên.");
+  }
+  const nextScopes = normalizeScopes(rawScopes);
+  if (!nextScopes.length) {
+    unbindAllKeysOfUser(user.id);
+    return { key: null, scopes: [] };
+  }
+
+  const keys = loadKeys();
+  const activeList = keys.filter(function (k) {
+    return k.boundUserId === user.id && k.status === "BOUND";
+  });
+
+  if (activeList.length > 0) {
+    const primary = activeList[0];
+    primary.scopes = nextScopes;
+    // Gỡ các key phụ thừa của cùng học viên để tập quyền khớp tuyệt đối với lựa chọn của Admin
+    for (let i = 1; i < activeList.length; i++) {
+      activeList[i].status = "UNUSED";
+      activeList[i].boundUserId = null;
+      activeList[i].boundUserEmail = null;
+      activeList[i].boundUserName = null;
+      activeList[i].activatedAt = null;
+    }
+    saveKeys(keys);
+    return primary;
+  }
+
+  return grantDirectKeyForUser(user, nextScopes, createdBy);
 }
 
 function unbindAllKeysOfUser(userId) {
@@ -321,12 +493,21 @@ function unbindAllKeysOfUser(userId) {
 }
 
 module.exports = {
+  ALL_SCOPE_IDS: ALL_SCOPE_IDS,
+  SCOPE_LABELS: SCOPE_LABELS,
+  normalizeScopes: normalizeScopes,
+  getKeyEffectiveScopes: getKeyEffectiveScopes,
+  formatScopeLabels: formatScopeLabels,
   loadKeys: loadKeys,
   generateKeys: generateKeys,
   getUserActiveKeyRecord: getUserActiveKeyRecord,
+  getUserActiveKeyRecords: getUserActiveKeyRecords,
+  getUserUnlockedScopes: getUserUnlockedScopes,
+  userHasScope: userHasScope,
   activateKeyForUser: activateKeyForUser,
   performAdminKeyAction: performAdminKeyAction,
   getKeysWithStats: getKeysWithStats,
   grantDirectKeyForUser: grantDirectKeyForUser,
+  setUserScopesByAdmin: setUserScopesByAdmin,
   unbindAllKeysOfUser: unbindAllKeysOfUser
 };

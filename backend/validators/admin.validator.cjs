@@ -23,19 +23,21 @@ const mongoConnectSchema = Joi.object({
 const generateKeysSchema = Joi.object({
   count: Joi.number().integer().min(1).max(50).default(1),
   customSuffix: Joi.string().trim().max(40).allow("").optional(),
-  note: Joi.string().trim().max(200).allow("").optional()
+  note: Joi.string().trim().max(200).allow("").optional(),
+  scopes: Joi.array().items(Joi.string().trim()).min(1).optional()
 }).unknown(true);
 
 const keyActionSchema = Joi.object({
   id: Joi.string().trim().required(),
-  action: Joi.string().valid("revoke", "restore", "unbind", "delete").required().messages({
+  action: Joi.string().valid("revoke", "restore", "unbind", "delete", "update_scopes").required().messages({
     "any.only": "Thao tác Key API không hợp lệ."
-  })
+  }),
+  payload: Joi.object().optional()
 }).unknown(true);
 
 const studentActionSchema = Joi.object({
   userId: Joi.string().trim().required(),
-  action: Joi.string().valid("grant_key", "revoke_key", "toggle_block", "reset_password", "delete_user").required().messages({
+  action: Joi.string().valid("grant_key", "set_scopes", "revoke_key", "toggle_block", "reset_password", "delete_user").required().messages({
     "any.only": "Thao tác quản lý học viên không hợp lệ."
   }),
   payload: Joi.object().optional()

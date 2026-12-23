@@ -1271,9 +1271,141 @@ window.App = {
     `;
   },
 
-  hasEspKeyAccess() {
+  KEY_SCOPE_META: {
+    roadmap48: {
+      id: "roadmap48",
+      short: "48 Ngày Lấy Gốc",
+      title: "Lộ Trình 48 Ngày Lấy Gốc Tiếng Anh",
+      badge: "KEY API RIÊNG • 48 NGÀY TIẾNG ANH",
+      icon: "fa-layer-group",
+      heroCls: "from-slate-950 via-emerald-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 48 bài giảng video, lý thuyết ngữ pháp, từ vựng IPA, bài luyện nghe & bài thi vượt ải từng ngày."
+    },
+    jp_n5: {
+      id: "jp_n5",
+      short: "Tiếng Nhật N5",
+      title: "Tiếng Nhật JLPT N5 — Sơ Cấp 1 (Bài 1–25)",
+      badge: "KEY API RIÊNG • JLPT N5 (初級Ⅰ)",
+      icon: "N5",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-rose-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 25 bài học N5, Bảng chữ cái Kana, Sổ tay Kanji N5, Video bài giảng và Bộ đề thi thử JLPT N5."
+    },
+    jp_n4: {
+      id: "jp_n4",
+      short: "Tiếng Nhật N4",
+      title: "Tiếng Nhật JLPT N4 — Sơ Cấp 2 (Bài 26–50)",
+      badge: "KEY API RIÊNG • JLPT N4 (初級Ⅱ)",
+      icon: "N4",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-indigo-950 to-slate-900",
+      desc: "Mở khóa trọn bộ Bài 26–50, 7 Thể động từ & Kính ngữ N4, Chữ Hán N4, Đề kỹ năng và Phòng thi thử JLPT N4."
+    },
+    jp_n3: {
+      id: "jp_n3",
+      short: "Tiếng Nhật N3",
+      title: "Tiếng Nhật JLPT N3 — Trung Cấp (Chương 1–20)",
+      badge: "KEY API RIÊNG • JLPT N3 (中級)",
+      icon: "N3",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-emerald-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 20 Chương N3, Chuyên đề Đọc hiểu – Nghe hiểu, Kanji N3, 177 Đề kỹ năng & Thi thử JLPT N3."
+    },
+    jp_n2: {
+      id: "jp_n2",
+      short: "Tiếng Nhật N2",
+      title: "Tiếng Nhật JLPT N2 — Trung Thượng Cấp (Chương 1–20)",
+      badge: "KEY API RIÊNG • JLPT N2 (準上級)",
+      icon: "N2",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-violet-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 20 Chương N2, Góc chuyên gia, Chữ Hán N2, 60 Đề kỹ năng & Phòng thi thử JLPT N2."
+    },
+    jp_n1: {
+      id: "jp_n1",
+      short: "Tiếng Nhật N1",
+      title: "Tiếng Nhật JLPT N1 — Thượng Cấp Đỉnh Cao (Chương 1–21)",
+      badge: "KEY API RIÊNG • JLPT N1 (最上級)",
+      icon: "N1",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-amber-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 21 Chương N1, Ngữ pháp học thuật, 315 Kanji N1, 76 Đề kỹ năng & 6 Đề thi thử JLPT N1."
+    },
+    ai_en: {
+      id: "ai_en",
+      short: "Luyện Nói AI Anh",
+      title: "Phòng Luyện Nói Tiếng Anh 1-1 Cùng AI",
+      badge: "KEY API RIÊNG • AI SPEAKING TIẾNG ANH",
+      icon: "fa-microphone-lines",
+      heroCls: "from-slate-950 via-indigo-950 to-slate-900",
+      desc: "Mở khóa phòng luyện phát âm ELSA Lab, Nhập vai 48 Ngày và Gọi thoại rảnh tay 1-1 sửa lỗi Vietlish cùng AI."
+    },
+    ai_jp: {
+      id: "ai_jp",
+      short: "Luyện Nói AI Nhật",
+      title: "Phòng Luyện Nói Tiếng Nhật 1-1 Cùng AI Sensei (N5–N1)",
+      badge: "KEY API RIÊNG • AI KAIWA TIẾNG NHẬT",
+      icon: "会話",
+      isTextIcon: true,
+      heroCls: "from-slate-950 via-rose-950 to-slate-900",
+      desc: "Mở khóa phòng Shadowing giọng Nhật ja-JP, Nhập vai 111 bài JLPT và Đối thoại 1-1 chấm sửa trợ từ & kính ngữ."
+    },
+    srs: {
+      id: "srs",
+      short: "Flashcard Nhớ Lâu",
+      title: "Hệ Thống Flashcard Ghi Nhớ Dài Hạn (SM-2)",
+      badge: "KEY API RIÊNG • FLASHCARD SM-2",
+      icon: "fa-bolt-lightning",
+      heroCls: "from-slate-950 via-violet-950 to-slate-900",
+      desc: "Mở khóa bộ thẻ nhớ ngắt quãng SM-2 4 chế độ (Lật thẻ 3D, Trắc nghiệm phản xạ, Nghe gõ chính tả & Kho bộ thẻ)."
+    },
+    mistake_bank: {
+      id: "mistake_bank",
+      short: "Ôn Tập Câu Sai",
+      title: "Sổ Tay Ôn Tập & Khắc Phục Câu Sai Thông Minh",
+      badge: "KEY API RIÊNG • SỔ TAY CÂU SAI",
+      icon: "fa-rotate",
+      heroCls: "from-slate-950 via-rose-950 to-slate-900",
+      desc: "Mở khóa hệ thống tự động thu thập lỗi sai từ các bài kiểm tra & đề thi thử để luyện lại tới khi thành thạo 100%."
+    },
+    it_esp: {
+      id: "it_esp",
+      short: "Tiếng Anh CNTT 1",
+      title: "Tiếng Anh Chuyên Ngành CNTT 1 & Ôn Thi TACN 1",
+      badge: "KEY API RIÊNG • TIẾNG ANH CNTT 1",
+      icon: "fa-laptop-code",
+      heroCls: "from-slate-950 via-cyan-950 to-slate-900",
+      desc: "Mở khóa trọn bộ 8 Unit Tiếng Anh Chuyên Ngành CNTT 1, Đề cương ôn tập và Phòng thi thử cuối kỳ 70 câu."
+    }
+  },
+
+  getUserUnlockedScopes() {
     const u = this.getAuthenticatedUser();
-    return Boolean(u && (u.espUnlocked === true || u.role === "ADMIN"));
+    if (!u) return [];
+    const allIds = Object.keys(this.KEY_SCOPE_META);
+    if (u.role === "ADMIN") return allIds;
+    if (Array.isArray(u.unlockedScopes)) {
+      return u.unlockedScopes.filter(id => allIds.includes(id));
+    }
+    return u.espUnlocked === true ? ["it_esp"] : [];
+  },
+
+  hasKeyScope(scopeId) {
+    if (!scopeId) return false;
+    return this.getUserUnlockedScopes().includes(scopeId);
+  },
+
+  hasAnyJpLevelKey() {
+    return ["jp_n5", "jp_n4", "jp_n3", "jp_n2", "jp_n1"].some(sc => this.hasKeyScope(sc));
+  },
+
+  getJpLevelScopeId(lvl) {
+    const map = { N5: "jp_n5", N4: "jp_n4", N3: "jp_n3", N2: "jp_n2", N1: "jp_n1" };
+    return map[lvl] || "jp_n5";
+  },
+
+  hasEspKeyAccess() {
+    return this.hasKeyScope("it_esp");
   },
 
   onAuthStateChanged(authUser) {
@@ -1328,7 +1460,7 @@ window.App = {
       return;
     }
 
-    const inputEl = document.getElementById("espApiKeyInput");
+    const inputEl = document.getElementById("moduleApiKeyInput") || document.getElementById("espApiKeyInput");
     const rawKey = String(inputEl ? inputEl.value : this.state.keyGateInput || "").trim();
     this.state.keyGateInput = rawKey;
 
@@ -1379,12 +1511,27 @@ window.App = {
       this.state.keyGateSubmitting = false;
       this.state.keyGateInput = "";
       this.state.keyGateError = "";
+      this.closeAppModal();
+
+      // Nếu học viên vừa kích hoạt Key của 1 cấp Tiếng Nhật (N5..N1), tự chuyển sang đúng cấp vừa mở khóa
+      const newScopes = Array.isArray(data.newlyUnlockedScopes) ? data.newlyUnlockedScopes : (data.scopes || []);
+      const jpMapRev = { jp_n5: "N5", jp_n4: "N4", jp_n3: "N3", jp_n2: "N2", jp_n1: "N1" };
+      if (this.state.activeTab === "japanese_n5") {
+        const curLvl = this.getActiveJpLevel ? this.getActiveJpLevel() : "N5";
+        if (!this.hasKeyScope(this.getJpLevelScopeId(curLvl))) {
+          const unlockedJpScope = newScopes.find(s => jpMapRev[s]);
+          if (unlockedJpScope && typeof this.switchJpLevel === "function") {
+            this.switchJpLevel(jpMapRev[unlockedJpScope]);
+          }
+        }
+      }
+
       window.AudioEngine?.playTone?.("success");
       this.updateSidebarStats();
       this.renderSidebarEspFolders?.();
       this.render();
       this.toast(
-        `Đã kích hoạt <strong>${data.key}</strong>! Mở khóa thành công Tiếng Anh CNTT & Ôn Thi TACN 1.`,
+        data.message || `Đã kích hoạt <strong>${data.key}</strong> thành công!`,
         "success"
       );
     } catch (err) {
@@ -1395,13 +1542,10 @@ window.App = {
     }
   },
 
-  renderEspKeyGate(targetTab) {
+  renderModuleKeyGate(scopeId, extraTopHtml = "") {
     const authUser = this.getAuthenticatedUser();
-    const isTacn1 = targetTab === "tacn1_final";
-    const featureName = isTacn1
-      ? "Ôn Thi Cuối Kỳ — Tiếng Anh Chuyên Ngành 1"
-      : "Tiếng Anh Chuyên Ngành CNTT";
-
+    const meta = this.KEY_SCOPE_META[scopeId] || this.KEY_SCOPE_META.roadmap48;
+    const unlockedScopes = this.getUserUnlockedScopes();
     const escHtml = s =>
       String(s || "")
         .replace(/&/g, "&amp;")
@@ -1409,139 +1553,172 @@ window.App = {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
+    const ownedChips = unlockedScopes.length
+      ? unlockedScopes.map(id => {
+          const m = this.KEY_SCOPE_META[id];
+          return `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">✓ ${escHtml(m ? m.short : id)}</span>`;
+        }).join("")
+      : "";
+
     return `
-      <div class="max-w-xl mx-auto py-4 sm:py-6 view-animate">
-        <div class="academic-card overflow-hidden border-slate-200 shadow-lg">
-          <!-- Header Banner -->
-          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-7 space-y-2.5 relative overflow-hidden">
-            <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-indigo-500/15 blur-2xl pointer-events-none"></div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-300 text-[11px] font-extrabold">
-              <i class="fa-solid fa-lock text-[10px]"></i>
-              <span>Yêu Cầu Key Kích Hoạt</span>
-            </div>
-            <h1 class="text-lg sm:text-xl font-display font-extrabold leading-snug text-white">
-              Mở Khóa ${featureName}
-            </h1>
-            <p class="text-xs text-slate-300 leading-relaxed">
-              Kích hoạt 1 lần để mở khóa trọn bộ <strong class="text-white">Tiếng Anh CNTT</strong> và <strong class="text-white">Ôn Thi TACN 1</strong>. Vui lòng <strong class="text-amber-300">inbox trực tiếp cho Admin</strong> để lấy mã Key API.
-            </p>
-          </div>
-
-          <div class="p-6 sm:p-7 space-y-5 bg-white">
-            <!-- BƯỚC 1: ĐĂNG NHẬP -->
-            <div class="p-4 rounded-2xl border ${
-              authUser
-                ? "bg-emerald-50/60 border-emerald-200"
-                : "bg-amber-50/70 border-amber-200"
-            } space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold ${authUser ? "text-emerald-800" : "text-amber-900"} flex items-center gap-2">
-                  <span class="w-5 h-5 rounded-full ${
-                    authUser ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"
-                  } text-[11px] flex items-center justify-center font-mono">
-                    ${authUser ? "✓" : "1"}
+      <div class="space-y-4 view-animate">
+        ${extraTopHtml}
+        <div id="moduleKeyRequiredGate" data-required-scope="${escHtml(scopeId)}" class="max-w-xl mx-auto py-2 sm:py-5">
+          <div class="academic-card overflow-hidden border-slate-200 shadow-xl">
+            <div class="bg-gradient-to-br ${meta.heroCls} jp-hero-pattern text-white p-6 sm:p-7 space-y-3 relative overflow-hidden">
+              <div class="absolute -right-10 -top-10 w-48 h-48 rounded-full bg-white/10 blur-3xl pointer-events-none"></div>
+              <div class="relative z-10 space-y-2.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200 text-[11px] font-extrabold">
+                  <i class="fa-solid fa-key text-[10px]"></i>
+                  <span>${escHtml(meta.badge)}</span>
+                </div>
+                <div class="flex items-start gap-3.5 pt-0.5">
+                  <span class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 text-white flex items-center justify-center ${meta.isTextIcon ? "font-jp font-black text-base" : "text-lg"} shrink-0 shadow-inner">
+                    ${meta.isTextIcon ? escHtml(meta.icon) : `<i class="fa-solid ${meta.icon}"></i>`}
                   </span>
-                  <span>Bước 1: Đăng nhập tài khoản</span>
-                </span>
-                ${
-                  authUser
-                    ? `<button type="button" onclick="window.AuthSystem && window.AuthSystem.openModal('login')" class="text-[11px] font-bold text-indigo-600 hover:underline">Đổi tài khoản</button>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-900 text-[10px] font-extrabold">Chưa đăng nhập</span>`
-                }
-              </div>
-
-              ${
-                authUser
-                  ? `
-                <div class="flex items-center gap-3 pl-7">
-                  <div class="min-w-0">
-                    <p class="text-xs font-extrabold text-slate-900 truncate">${escHtml(authUser.fullName)}</p>
-                    <p class="text-[11px] text-slate-600 font-mono truncate">${escHtml(authUser.email)}</p>
+                  <div class="space-y-1 min-w-0">
+                    <h1 class="text-lg sm:text-xl font-display font-extrabold leading-snug text-white">
+                      Mở Khóa ${escHtml(meta.title)}
+                    </h1>
+                    <p class="text-xs text-slate-200/90 leading-relaxed">
+                      ${escHtml(meta.desc)}
+                    </p>
                   </div>
                 </div>
-              `
-                  : `
-                <p class="text-xs text-slate-700 leading-relaxed pl-7">
-                  Đăng nhập tài khoản để gắn quyền mở khóa cố định cho riêng bạn.
-                </p>
-                <div class="flex flex-wrap gap-2.5 pl-7 pt-0.5">
-                  <button
-                    type="button"
-                    onclick="window.AuthSystem && window.AuthSystem.openModal('login')"
-                    class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition inline-flex items-center gap-2"
-                  >
-                    <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-                    <span>Đăng nhập</span>
-                  </button>
-                  <button
-                    type="button"
-                    onclick="window.AuthSystem && window.AuthSystem.openModal('register')"
-                    class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-bold transition"
-                  >
-                    Tạo tài khoản
-                  </button>
-                </div>
-              `
-              }
+              </div>
             </div>
 
-            <!-- BƯỚC 2: NHẬP KEY API -->
-            <form onsubmit="event.preventDefault(); App.submitActivateEspKey()" class="space-y-3 ${!authUser ? "opacity-60" : ""}">
-              <label for="espApiKeyInput" class="text-xs font-extrabold text-slate-900 flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-mono">2</span>
-                <span>Bước 2: Nhập mã Key API</span>
-              </label>
-
-              ${
-                this.state.keyGateError
-                  ? `
-                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-start gap-2.5">
-                  <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
-                  <span>${escHtml(this.state.keyGateError)}</span>
+            <div class="p-6 sm:p-7 space-y-5 bg-white">
+              <div class="p-3.5 rounded-2xl border bg-slate-50/90 border-slate-200/90 space-y-2">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-extrabold text-slate-800 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-mono">✓</span>
+                    <span>Tài khoản: ${escHtml(authUser ? authUser.fullName : "Học viên")}</span>
+                  </span>
+                  <span class="text-[11px] font-mono text-slate-500 truncate max-w-[180px]">${escHtml(authUser ? authUser.email : "")}</span>
                 </div>
-              `
-                  : ""
-              }
-
-              <div class="relative">
-                <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-indigo-500 text-xs"></i>
-                <input
-                  id="espApiKeyInput"
-                  type="text"
-                  ${!authUser || this.state.keyGateSubmitting ? "disabled" : ""}
-                  autocomplete="off"
-                  spellcheck="false"
-                  value="${escHtml(this.state.keyGateInput || "")}"
-                  oninput="App.onKeyGateInput(this.value)"
-                  placeholder="${authUser ? "Nhập mã Key API do Admin cấp..." : "Đăng nhập tài khoản trước khi nhập Key..."}"
-                  class="w-full pl-10 pr-4 py-3.5 rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900 disabled:cursor-not-allowed"
-                />
+                ${ownedChips ? `
+                  <div class="pt-1.5 border-t border-slate-200/70 space-y-1">
+                    <span class="text-[10.5px] font-bold text-slate-500 block">Các phần tài khoản bạn đã mở khóa (${unlockedScopes.length}/11):</span>
+                    <div class="flex flex-wrap gap-1">${ownedChips}</div>
+                  </div>
+                ` : `
+                  <p class="text-[11px] text-amber-800 bg-amber-50/80 border border-amber-200/70 px-2.5 py-1.5 rounded-xl">
+                    Tài khoản của bạn hiện chưa kích hoạt Key API cho phần học nào.
+                  </p>
+                `}
               </div>
 
-              <button
-                type="submit"
-                ${!authUser || this.state.keyGateSubmitting ? "disabled" : ""}
-                class="w-full py-3.5 rounded-xl font-display font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 ${
-                  authUser
-                    ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md cursor-pointer"
-                    : "bg-slate-200 text-slate-400 cursor-not-allowed"
-                }"
-              >
-                <i class="fa-solid ${this.state.keyGateSubmitting ? "fa-spinner fa-spin" : "fa-unlock-keyhole"}"></i>
-                <span>${this.state.keyGateSubmitting ? "Đang kiểm tra..." : "Kích Hoạt Mở Khóa"}</span>
-              </button>
-            </form>
+              <form onsubmit="event.preventDefault(); App.submitActivateEspKey()" class="space-y-3">
+                <label for="moduleApiKeyInput" class="text-xs font-extrabold text-slate-900 flex items-center justify-between gap-2">
+                  <span class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-mono">🔑</span>
+                    <span>Nhập mã Key API mở khóa <span class="text-indigo-700">${escHtml(meta.short)}</span></span>
+                  </span>
+                  <span class="text-[10px] font-bold text-slate-400">1 Key / 1 Tài khoản</span>
+                </label>
 
-            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span class="font-medium text-slate-600"><i class="fa-regular fa-comment-dots text-indigo-500 mr-1"></i>Chưa có mã? Hãy <strong>inbox Admin</strong> để nhận Key API.</span>
-              <button type="button" onclick="App.switchTab('dashboard')" class="font-bold text-slate-700 hover:text-indigo-600 self-start sm:self-auto">
-                ← Về Tổng quan
-              </button>
+                ${this.state.keyGateError ? `
+                  <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-start gap-2.5">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+                    <span>${escHtml(this.state.keyGateError)}</span>
+                  </div>
+                ` : ""}
+
+                <div class="relative">
+                  <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-amber-600 text-xs"></i>
+                  <input
+                    id="moduleApiKeyInput"
+                    type="text"
+                    ${this.state.keyGateSubmitting ? "disabled" : ""}
+                    autocomplete="off"
+                    spellcheck="false"
+                    value="${escHtml(this.state.keyGateInput || "")}"
+                    oninput="App.onKeyGateInput(this.value)"
+                    placeholder="Nhập mã anyht-XXXX-XXXX-XXXX do Admin cấp..."
+                    class="w-full pl-10 pr-4 py-3.5 rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  ${this.state.keyGateSubmitting ? "disabled" : ""}
+                  class="w-full py-3.5 rounded-xl font-display font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md cursor-pointer"
+                >
+                  <i class="fa-solid ${this.state.keyGateSubmitting ? "fa-spinner fa-spin" : "fa-unlock-keyhole"}"></i>
+                  <span>${this.state.keyGateSubmitting ? "Đang kiểm tra Key API..." : `Kích Hoạt Mở Khóa ${escHtml(meta.short)}`}</span>
+                </button>
+              </form>
+
+              <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span class="font-medium text-slate-600"><i class="fa-regular fa-comment-dots text-indigo-500 mr-1"></i>Muốn học phần này? Hãy <strong>inbox Admin</strong> để được cấp Key API riêng!</span>
+                <button type="button" onclick="App.switchTab('dashboard')" class="font-bold text-slate-700 hover:text-indigo-600 self-start sm:self-auto">
+                  ← Về Tổng quan
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     `;
+  },
+
+  openQuickKeyActivationModal() {
+    const authUser = this.getAuthenticatedUser();
+    if (!authUser) {
+      window.AuthSystem?.openModal?.("login");
+      return;
+    }
+    const mount = document.getElementById("appModalContainer");
+    if (!mount) return;
+    const unlocked = this.getUserUnlockedScopes();
+    const allIds = Object.keys(this.KEY_SCOPE_META);
+
+    mount.innerHTML = `
+      <div class="fixed inset-0 z-[10008] bg-slate-900/60 backdrop-blur-[2px] flex items-center justify-center p-4" onclick="if(event.target===this) App.closeAppModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 view-animate">
+          <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 block">KÍCH HOẠT THÊM HỌC PHẦN MỚI</span>
+              <h3 class="text-base font-display font-extrabold">Nạp Key API Mở Khóa Từng Phần (${unlocked.length}/${allIds.length})</h3>
+            </div>
+            <button type="button" onclick="App.closeAppModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="space-y-1.5">
+              <span class="text-[11px] font-extrabold text-slate-700 block">Trạng thái 11 phần học trên tài khoản của bạn:</span>
+              <div class="flex flex-wrap gap-1.5">
+                ${allIds.map(id => {
+                  const m = this.KEY_SCOPE_META[id];
+                  const on = unlocked.includes(id);
+                  return `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${on ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-slate-50 border-slate-200 text-slate-400"}">${on ? "✓" : "🔒"} ${m.short}</span>`;
+                }).join("")}
+              </div>
+            </div>
+            <form onsubmit="event.preventDefault(); App.submitActivateEspKey()" class="space-y-3">
+              <input
+                id="moduleApiKeyInput"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Dán mã anyht-XXXX-XXXX-XXXX do Admin cấp..."
+                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono text-xs sm:text-sm font-bold text-slate-900"
+              />
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">Inbox Admin để lấy mã Key cho phần bạn muốn học.</span>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-display font-extrabold shadow-sm transition shrink-0">
+                  Kích Hoạt Key
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderEspKeyGate(targetTab) {
+    return this.renderModuleKeyGate("it_esp");
   },
 
   updateSidebarStats() {
@@ -1551,8 +1728,33 @@ window.App = {
     if (archiveGroupEl) {
       archiveGroupEl.classList.toggle("hidden", !showArchive);
     }
+    const srsUnlocked = this.hasKeyScope("srs");
     const srsBadge = document.getElementById("srsBadge");
-    if (srsBadge) srsBadge.textContent = this.state.srsCards.length;
+    if (srsBadge) {
+      if (srsUnlocked) {
+        srsBadge.className = "text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200/80 shrink-0";
+        srsBadge.textContent = this.state.srsCards.length;
+      } else {
+        srsBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-0.5";
+        srsBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
+      }
+    }
+
+    const aiEnUnlocked = this.hasKeyScope("ai_en");
+    const aiJpUnlocked = this.hasKeyScope("ai_jp");
+    const aiNavBadge = document.getElementById("aiSpeakingNavBadge");
+    if (aiNavBadge) {
+      if (aiEnUnlocked && aiJpUnlocked) {
+        aiNavBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0";
+        aiNavBadge.textContent = "EN·JP";
+      } else if (aiEnUnlocked || aiJpUnlocked) {
+        aiNavBadge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0";
+        aiNavBadge.textContent = aiEnUnlocked ? "EN ✓" : "JP ✓";
+      } else {
+        aiNavBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-0.5";
+        aiNavBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
+      }
+    }
 
     const espUnlocked = this.hasEspKeyAccess();
     const itEspBadge = document.getElementById("itEspBadge");
@@ -1583,23 +1785,41 @@ window.App = {
 
     const jpSideAiBadge = document.getElementById("jpSideAiBadge");
     if (jpSideAiBadge) {
-      if (espUnlocked) {
-        jpSideAiBadge.className = "text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200";
+      if (aiJpUnlocked) {
+        jpSideAiBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0";
         jpSideAiBadge.innerHTML = "✓ Key";
       } else {
-        jpSideAiBadge.className = "text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-0.5";
+        jpSideAiBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-0.5";
         jpSideAiBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
       }
     }
 
     const done48Count = Object.values(this.state.completedRoadmapDays).filter(Boolean).length;
+    const roadmapUnlocked = this.hasKeyScope("roadmap48");
     const roadmapBadge = document.getElementById("roadmap48Badge");
-    if (roadmapBadge) roadmapBadge.textContent = `${done48Count}/48`;
+    if (roadmapBadge) {
+      if (roadmapUnlocked) {
+        roadmapBadge.className = "text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0";
+        roadmapBadge.textContent = `${done48Count}/48`;
+      } else {
+        roadmapBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-0.5";
+        roadmapBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
+      }
+    }
 
     const doneJpCount = typeof this.getJpCompletedCount === "function" ? this.getJpCompletedCount() : 0;
-    const totalJpCount = typeof this.getJpTotalLessonsCount === "function" ? this.getJpTotalLessonsCount() : 50;
+    const totalJpCount = typeof this.getJpTotalLessonsCount === "function" ? this.getJpTotalLessonsCount() : 111;
+    const anyJpUnlocked = this.hasAnyJpLevelKey();
     const jpBadge = document.getElementById("japaneseN5Badge");
-    if (jpBadge) jpBadge.textContent = `${doneJpCount}/${totalJpCount}`;
+    if (jpBadge) {
+      if (anyJpUnlocked) {
+        jpBadge.className = "text-[10.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80";
+        jpBadge.textContent = `${doneJpCount}/${totalJpCount}`;
+      } else {
+        jpBadge.className = "text-[9.5px] font-mono font-extrabold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-0.5";
+        jpBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Key</span>';
+      }
+    }
     if (typeof this.syncJpSidebar === "function") this.syncJpSidebar();
 
     const xpFormatted = Math.max(0, Number(this.state.user.xp) || 0).toLocaleString("vi-VN");
@@ -1969,6 +2189,16 @@ window.App = {
     }
 
     this.state.activeTab = tab;
+    if (tab === "japanese_n5" && this.isUserAuthenticated()) {
+      const curJpLvl = typeof this.getActiveJpLevel === "function" ? this.getActiveJpLevel() : "N5";
+      if (!this.hasKeyScope(this.getJpLevelScopeId(curJpLvl))) {
+        const firstUnlockedLvl = ["N5", "N4", "N3", "N2", "N1"].find(lv => this.hasKeyScope(this.getJpLevelScopeId(lv)));
+        if (firstUnlockedLvl && typeof this.switchJpLevel === "function") {
+          this.state.activeJpLevel = firstUnlockedLvl;
+          this.syncJpLevelDefaults?.(firstUnlockedLvl, this.state.jpLastLessonByLevel?.[firstUnlockedLvl]);
+        }
+      }
+    }
     const isJpContext = tab === "japanese_n5" || (tab === "ai_speaking" && window.AiSpeakingCoach && window.AiSpeakingCoach.lang === "ja");
     this.state.jpSidebarExpanded = isJpContext;
     this.syncJpSidebarAccordion();
@@ -2047,19 +2277,36 @@ window.App = {
     }
 
     if (this.state.activeTab === "dashboard") main.innerHTML = this.renderDashboard();
-    else if (this.state.activeTab === "roadmap48") main.innerHTML = this.renderRoadmap48();
-    else if (this.state.activeTab === "japanese_n5") main.innerHTML = this.renderJapaneseN5();
-    else if (this.state.activeTab === "it_esp_2") main.innerHTML = this.renderItEsp2ComingSoon();
-    else if (this.state.activeTab === "archive") main.innerHTML = this.renderArchiveHub();
-    else if (this.state.activeTab === "it_esp") {
+    else if (this.state.activeTab === "roadmap48") {
+      main.innerHTML = this.hasKeyScope("roadmap48")
+        ? this.renderRoadmap48()
+        : this.renderModuleKeyGate("roadmap48");
+    } else if (this.state.activeTab === "japanese_n5") {
+      const jpLvl = typeof this.getActiveJpLevel === "function" ? this.getActiveJpLevel() : "N5";
+      const jpScope = this.getJpLevelScopeId(jpLvl);
+      main.innerHTML = this.hasKeyScope(jpScope)
+        ? this.renderJapaneseN5()
+        : this.renderModuleKeyGate(jpScope, typeof this.renderJpLevelGateSwitcherHtml === "function" ? this.renderJpLevelGateSwitcherHtml() : "");
+    } else if (this.state.activeTab === "it_esp_2") main.innerHTML = this.renderItEsp2ComingSoon();
+    else if (this.state.activeTab === "archive") {
+      main.innerHTML = this.hasKeyScope("it_esp")
+        ? this.renderArchiveHub()
+        : this.renderModuleKeyGate("it_esp");
+    } else if (this.state.activeTab === "it_esp") {
       main.innerHTML = this.renderArchivedModuleBanner("Tiếng Anh Chuyên Ngành CNTT 1 (Unit 1–8 & Đề cương)") +
-        (this.hasEspKeyAccess() ? this.renderItEsp() : this.renderEspKeyGate("it_esp"));
+        (this.hasKeyScope("it_esp") ? this.renderItEsp() : this.renderModuleKeyGate("it_esp"));
     } else if (this.state.activeTab === "tacn1_final") {
       main.innerHTML = this.renderArchivedModuleBanner("Ôn Tập & Thi Thử Cuối Kỳ — Tiếng Anh Chuyên Ngành 1") +
-        (this.hasEspKeyAccess() ? this.renderTacn1Final() : this.renderEspKeyGate("tacn1_final"));
-    } else if (this.state.activeTab === "srs") main.innerHTML = this.renderSrs();
-    else if (this.state.activeTab === "mistake_bank") main.innerHTML = this.renderMistakeBank();
-    else if (this.state.activeTab === "admin") main.innerHTML = this.renderAdmin();
+        (this.hasKeyScope("it_esp") ? this.renderTacn1Final() : this.renderModuleKeyGate("it_esp"));
+    } else if (this.state.activeTab === "srs") {
+      main.innerHTML = this.hasKeyScope("srs")
+        ? this.renderSrs()
+        : this.renderModuleKeyGate("srs");
+    } else if (this.state.activeTab === "mistake_bank") {
+      main.innerHTML = this.hasKeyScope("mistake_bank")
+        ? this.renderMistakeBank()
+        : this.renderModuleKeyGate("mistake_bank");
+    } else if (this.state.activeTab === "admin") main.innerHTML = this.renderAdmin();
 
     if (this.state.typingFocusedKey) {
       const activeInput = document.getElementById(`input-${this.state.typingFocusedKey}`);
